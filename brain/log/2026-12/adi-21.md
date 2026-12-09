@@ -1,3 +1,25 @@
+## 2026-12-10 · F-06 · Root `bun run test` green (595 tests) + CI on every PR; Playwright pending
+
+- **Did:** F-09 merged as PR #3; set to `done`. Started F-06 on branch `f-06-tests-ci` (3 commits so far).
+  - `8ca9393`: fixed custom slab/shelf colors rendering white ([issue](../../issues/node-material-clone-drops-color.md)).
+  - `e147a9d`: `bun run test` runs every package's tests. Also made `check-types` depend on `^build`.
+  - `c74eec26`: `.github/workflows/ci.yml` runs Biome on changed files, then build, typecheck and tests, on every PR. It replaces `mcp-ci.yml`.
+- **Result:** 595 unit tests pass (core 166, mcp 281, nodes 126, editor 11, apps/editor 8, viewer 3). Before: 7 failures, 2 test files that couldn't load, and 3 packages with no test script. `bun run check-types` (9 packages) and `bun run build` (7 tasks) pass; no env vars needed.
+- **Hit:**
+  - `three-mesh-bvh` 0.9.9's CommonJS build crashes under Bun: [bun-test-superclass-is-not-a-constructor](../../issues/bun-test-superclass-is-not-a-constructor.md).
+  - `bun test` in `core` and `viewer` also ran the compiled tests in `dist/`, doubling every count. `bunfig.toml` `[test] root = "src"` fixes it.
+  - Three tests were stale against deliberate upstream changes:
+    - stair openings grew in `3800bd7`;
+    - the spawn icon became an image in `6a1d853`;
+    - the registry drift test compared nothing, because `z.literal().default()` has no `.value`.
+
+    Each was confirmed by running the tests against the historical code before changing them.
+- **Blocked:** adding `@playwright/test` (a new dependency) was refused by Claude's permission check; it needs @adi-21's approval.
+- **Learned:**
+  - `bun test` is Bun's runner for the current folder; the repo-wide script is `bun run test`. Likewise, `bun build` is the bundler, not our build (SETUP.md had this wrong).
+  - Biome's `ci --changed --since=origin/<base>` lets CI enforce lint without first cleaning ~19 old errors in untouched files.
+- **Next:** with Playwright approved, port the headless 2D smoke test (render, zoom, draw a wall, Escape) to `apps/editor/e2e/` and add a CI job. Then open the PR.
+
 ## 2026-12-10 · F-09 (part 2, done) · FloorplanPanel → 22 feature hooks; file is 785 lines
 
 - **Did:** split the 4,770-line `FloorplanPanel` body, in its original order, into 22 hooks in `packages/editor/src/components/editor/floorplan/panel/` (`517726c`). `FloorplanPanel` now calls them in order, then renders the unchanged JSX. Layout and rules: [0003](../../decisions/0003-floorplan-panel-feature-hooks.md). Done on the same branch as part 1, at @adi-21's request: one branch for all of F-09.
