@@ -1,3 +1,19 @@
+## 2026-12-10 · F-00 · Audited the 2D editor; resolved every `?` in ROADMAP
+
+- **Did:** audited the code (not a click-through) for the 7 unknown items and wrote each verdict, with `file:line` evidence, into its ROADMAP row.
+- **Result:** done. 1 exists, 4 partial, 2 new:
+  - P1-B05 curved walls **exists** (midpoint handle, `packages/nodes/src/wall/curve-tool.tsx`)
+  - P1-A03 grid **partial**: adapts to zoom, no rulers, no custom spacing
+  - P1-A11 context menu **partial**: floating action menu only; right-click suppressed (`floorplan-panel.tsx:8360`)
+  - P1-B04 wall ops **partial**: auto split and merge only (`wall-drafting.ts:96`, `node-actions.ts:161`)
+  - P1-J02 image export **partial**: 3D-canvas PNG screenshot only (`editor-commands.tsx:403`)
+  - P1-A06 arrow nudge **new**
+  - F-04 schema versioning **new**: no schema stamp; the store's `version` is a save counter
+- **Hit:** nothing blocking. With zsh, quote `--include='*.ts'` in grep, or it fails with "no matches found".
+- **Learned:** the 2D plan is SVG, but "Take Screenshot" grabs the first `<canvas>` (3D), so 2D image export (P1-J02) needs its own SVG → raster path, not that command. Wall merging happens inside `deleteNodesAction`, so manual merge/trim tools (P1-B04) can reuse `buildWallMergePlans`.
+- **Next:** a designer should still click through `/scene` in 2D during Phase 1 testing to confirm the "partial" verdicts feel right. Assign the other ★ Foundations items (F-01, F-02, F-03, F-06, F-07, F-09).
+- **Refs:** ROADMAP rows F-04, P1-A03, P1-A06, P1-A11, P1-B04, P1-B05, P1-J02
+
 ## 2026-12-10 · roadmap · Own roadmap and team brain set up
 
 - **Did:** compared our fork with upstream `pascalorg/editor`: 1,465 commits behind at v1.1.6, with 35 conflicting files in a trial merge. Decided to build on our own roadmap. Wrote `ROADMAP.md` (Foundations, Phases 1–6, guardrails G1–G13, the India/UAE region reference, an upstream prior-art appendix) and set up `brain/` with templates, two decisions and three known issues. Added the `brain` skill and the brain rules to `AGENTS.md`. Pointed `open-pr` at our fork.

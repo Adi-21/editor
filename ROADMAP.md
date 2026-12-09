@@ -89,11 +89,11 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| F-00 | ★ Audit the 2D editor and fill in every `?` in the *Today* column of Phase 1 (30–60 min of clicking through `/scene` in 2D) | — | todo | — |
+| F-00 | ★ Audit the 2D editor and fill in every `?` in the *Today* column of Phase 1 (30–60 min of clicking through `/scene` in 2D). Done 2026-12-10 from a code audit; see `brain/log/2026-12/adi-21.md` | — | done | adi-21 |
 | F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | todo | — |
 | F-02 | ★ Units module: one length/area formatter and parser (ft-in with fractions, mm/cm/m, sq ft/sq m/sq yd, expressions like `12' + 6"`) shared by 2D, 3D, panels and exports. It replaces `formatLength`/`formatArea` inside `floorplan-panel.tsx` | partial | todo | — |
 | F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table | new | todo | — |
-| F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI | ? | todo | — |
+| F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI. Today there's no schema stamp, only ad-hoc per-node fallbacks (e.g. `packages/core/src/schema/nodes/dormer.ts:111`); the SQLite store's `version` counts saves, it isn't a schema version | new | todo | — |
 | F-05 | Tenancy fields: `workspaceId`, `createdBy` and `updatedBy` on persisted scenes and assets, with one default workspace for now | new | todo | — |
 | F-06 | ★ Tests and CI: a root `bun test`, Playwright for the 2D flows, and CI on every PR running `check-types`, `bun run build` and the tests. Today there are 79 unit test files, and CI covers only MCP and releases | partial | todo | — |
 | F-07 | ★ Our own asset pipeline: the asset metadata standard (G10), our own storage/CDN, licence fields. Stop hot-linking Pascal's catalog bucket. Start with about 20 curated CC0 assets, then the region packs | partial | todo | — |
@@ -123,15 +123,15 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 |---|---|---|---|---|
 | P1-A01 | ★ Smooth pan/zoom: trackpad pinch, two-finger pan, zoom-to-cursor, inertia, 60 fps on the budget scene | partial | todo | — |
 | P1-A02 | ★ Snapping and smart guides: endpoints, midpoints, perpendicular, parallel, extension lines, equal spacing; guide lines stay visible; hold a key to disable | partial | todo | — |
-| P1-A03 | Rulers and an adaptive grid (ft-in or metric ticks), configurable spacing | ? | todo | — |
+| P1-A03 | Rulers and an adaptive grid (ft-in or metric ticks), configurable spacing. Today the grid adapts its minor/major steps to zoom (`getVisibleGridSteps`, `floorplan-panel.tsx:5369`) and has a show/hide toggle; there are no edge rulers and no custom spacing | partial | todo | — |
 | P1-A04 | Multi-select (marquee and Shift), align and distribute, group/ungroup | partial | todo | — |
 | P1-A05 | Copy, paste and duplicate with offset; mirror; rotate (90° and free) | partial | todo | — |
-| P1-A06 | Arrow-key nudge: 1" or 10 mm; with Shift, 1' or 100 mm | ? | todo | — |
+| P1-A06 | Arrow-key nudge: 1" or 10 mm; with Shift, 1' or 100 mm. Today arrow keys only step values inside number inputs | new | todo | — |
 | P1-A07 | Layers panel: tree, lock, hide, rename, reorder | partial | todo | — |
 | P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02 | new | todo | — |
 | P1-A09 | Undo/redo that never loses work, including multi-step drags | exists | todo | — |
 | P1-A10 | Keyboard shortcuts familiar to Figma and AutoCAD users, plus a cheat sheet | partial | todo | — |
-| P1-A11 | Context menu (right-click or long-press) with common actions | ? | todo | — |
+| P1-A11 | Context menu (right-click or long-press) with common actions. Today a floating action menu appears on selection, but the context-menu UI primitive (`ui/primitives/context-menu.tsx`) is unused and right-click is suppressed in the plan (`floorplan-panel.tsx:8360`) | partial | todo | — |
 | P1-A12 | Image/PDF underlay: import a plan, calibrate the scale from a known dimension, trace over it (reference-scale calibration exists in `floorplan-panel.tsx`) | partial | todo | — |
 
 ### 1.B Walls and structure
@@ -141,8 +141,8 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | P1-B01 | ★ Wall chaining: type the length and angle while drawing (`12'6"` then Enter); auto-close a room | partial | todo | — |
 | P1-B02 | ★ Region wall presets (230/115 mm IN, 200/100 mm AE) and wall alignment (centre, inner face, outer face) | partial | todo | — |
 | P1-B03 | Clean L/T/X junctions; wall fill (poché) and hatch styles for print (fill done in `76be68a`) | partial | todo | — |
-| P1-B04 | Split, merge, extend and trim walls | ? | todo | — |
-| P1-B05 | Curved walls | ? | todo | — |
+| P1-B04 | Split, merge, extend and trim walls. Today these only happen automatically: drawing into a wall splits it (`tools/wall/wall-drafting.ts:96`), and deleting a wall merges its collinear neighbours (`core/src/store/actions/node-actions.ts:161`). There are no manual tools | partial | todo | — |
+| P1-B05 | Curved walls: drag a wall's midpoint handle to bend it (`curveOffset`, `packages/nodes/src/wall/curve-tool.tsx`); the handle is hidden on walls that host openings (`nodes/src/wall/floorplan.ts:146`) | exists | todo | — |
 | P1-B06 | Columns and beams in plan; optional structural grid | partial | todo | — |
 | P1-B07 | Parapets, low walls, half-height partitions, arches and doorless openings | partial | todo | — |
 | P1-B08 | Multiple floors: add or copy a floor; show the floor below as a reference | partial | todo | — |
@@ -215,7 +215,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
 | P1-J01 | ★ PDF export: A4/A3, 1:50, 1:100 or fit-to-page, title block, black-and-white or colour. There's no PDF infrastructure yet | new | todo | — |
-| P1-J02 | ★ PNG/JPG export sized for WhatsApp and Instagram | ? | todo | — |
+| P1-J02 | ★ PNG/JPG export sized for WhatsApp and Instagram. Today "Take Screenshot" in the command palette saves the first `<canvas>` on the page (the 3D view) as a PNG at screen size (`ui/command-palette/editor-commands.tsx:403`); there's no 2D plan image, no JPG and no size presets | partial | todo | — |
 | P1-J03 | DXF export, for handing off to AutoCAD | new | todo | — |
 | P1-J04 | DXF import: an architect's CAD plan becomes editable walls (stretch; overlaps P2-B) | new | todo | — |
 | P1-J05 | Read-only share link (the Share menu exists from the redesign) | partial | todo | — |
