@@ -1,5 +1,7 @@
 # Pascal Editor — UX Redesign Strategy & Spec
 
+> **Plan superseded 2026-12-10 by [`ROADMAP.md`](../ROADMAP.md)** ([decision 0002](../brain/decisions/0002-phase-order-2d-first.md)). This doc's phase plan no longer applies. Its personas, visual language and palette sections remain the design reference.
+
 > **Audience-first redesign aimed at professional interior designers.**
 > Templates ship alongside the blank canvas. A real color/material system replaces
 > the current neutral shell. AR/USDZ export turns scenes into shareable artifacts.

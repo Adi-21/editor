@@ -2,6 +2,8 @@
 
 <!-- A brief description of the change. Link to a related issue if applicable: Fixes #123 -->
 
+Roadmap: <!-- item ID from ROADMAP.md, e.g. P1-B01 -->
+
 ## How to test
 
 <!-- Steps for reviewers to verify this change works -->
@@ -25,3 +27,5 @@ Drag and drop a video or paste a link here.
 - [ ] My code follows the existing code style (run `bun check` to verify)
 - [ ] I've updated relevant documentation (if applicable)
 - [ ] This PR targets the `main` branch
+- [ ] ROADMAP status and `brain/` (log, plus any issues, experiments or decisions) are updated
+- [ ] No ROADMAP Guardrail (G1–G13) is broken

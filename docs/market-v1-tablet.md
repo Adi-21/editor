@@ -1,5 +1,7 @@
 # Pascal — Market v1: Tablet-First Floorplan → 3D
 
+> **Plan superseded 2026-12-10 by [`ROADMAP.md`](../ROADMAP.md)** ([decision 0002](../brain/decisions/0002-phase-order-2d-first.md)). 2D comes first now, and tablet moves to Phase 3. This doc's phase plan (B0–B8) no longer applies. Its drawing model (§6), 2D → 3D moment (§8), plan symbology (§4.5.1) and auto-furnish approach (§4.5.3) remain the design reference for Phases 1–3.
+
 > **A focused, finger/pencil-native flow where anyone draws a house layout
 > in minutes, labels what's a wall / door / window, and taps once to walk
 > through it in 3D.**
