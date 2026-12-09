@@ -49,6 +49,7 @@ export {
   createMaterial,
   createMaterialFromPresetRef,
   createSurfaceRoleMaterial,
+  createUncachedMaterial,
   DEFAULT_CEILING_MATERIAL,
   DEFAULT_DOOR_MATERIAL,
   DEFAULT_ROOF_MATERIAL,

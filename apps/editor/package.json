@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome lint",
-    "check-types": "next typegen && tsc --noEmit"
+    "check-types": "next typegen && tsc --noEmit",
+    "test": "bun test",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@iconify/react": "^6.0.2",
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@pascal/typescript-config": "*",
+    "@playwright/test": "1.65.2",
     "@types/howler": "^2.2.12",
     "@types/node": "^22.19.12",
     "@types/react": "19.2.2",

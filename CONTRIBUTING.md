@@ -48,7 +48,7 @@ A key rule: **`packages/viewer` must never import from `apps/editor`**. The view
 
 1. **Fork the repo** and create a branch from `main`
 2. **Make your changes** and test locally with `bun dev`
-3. **Run `bun check`** to make sure linting passes
+3. **Run `bun check`, `bun check-types` and `bun run test`** (and `bun run test:e2e` if you changed the 2D editor). CI runs all of these, plus the full build, on every PR (Biome only on the files you changed)
 4. **Open a PR** with a clear description of what changed and why
 5. **Link related issues** if applicable (e.g., "Fixes #42")
 

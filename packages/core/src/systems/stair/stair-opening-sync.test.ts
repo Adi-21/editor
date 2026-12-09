@@ -78,11 +78,12 @@ describe('syncAutoStairOpenings', () => {
     const building = BuildingNode.parse({ name: 'Building' })
     const ground = LevelNode.parse({ name: 'Ground', level: 0, parentId: building.id })
     const upper = LevelNode.parse({ name: 'Upper', level: 1, parentId: building.id })
+    // Must contain the whole auto opening: the flight (z 0.2 to 2.8) plus the 0.15 m minimum buffer.
     const manualOpening: Array<[number, number]> = [
-      [1.2, 0.8],
-      [2.8, 0.8],
-      [2.8, 2.9],
-      [1.2, 2.9],
+      [1.2, 0.02],
+      [2.8, 0.02],
+      [2.8, 2.98],
+      [1.2, 2.98],
     ]
     const sourceCeiling = CeilingNode.parse({
       name: 'Source Ceiling',
@@ -205,11 +206,12 @@ describe('syncAutoStairOpenings', () => {
     const building = BuildingNode.parse({ name: 'Building' })
     const ground = LevelNode.parse({ name: 'Ground', level: 0, parentId: building.id })
     const upper = LevelNode.parse({ name: 'Upper', level: 1, parentId: building.id })
+    // Must contain the whole auto opening: the flight (z 0.2 to 2.8) plus the 0.15 m minimum buffer.
     const manualOpening: Array<[number, number]> = [
-      [1.2, 0.8],
-      [2.8, 0.8],
-      [2.8, 2.9],
-      [1.2, 2.9],
+      [1.2, 0.02],
+      [2.8, 0.02],
+      [2.8, 2.98],
+      [1.2, 2.98],
     ]
     const staleAutoOpening: Array<[number, number]> = [
       [1.5, 1],

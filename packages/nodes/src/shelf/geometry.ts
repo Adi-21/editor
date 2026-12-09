@@ -2,7 +2,7 @@ import { getMaterialPresetByRef } from '@pascal-app/core'
 import {
   applyMaterialPresetToMaterials,
   createDefaultMaterial,
-  createMaterial,
+  createUncachedMaterial,
   DEFAULT_SHELF_MATERIAL,
   type RenderShading,
 } from '@pascal-app/viewer'
@@ -52,7 +52,7 @@ function getShelfMaterial(node: ShelfNode, shading: RenderShading): Material {
   const material = preset
     ? createDefaultMaterial('#ffffff', 0.5, shading)
     : node.material
-      ? createMaterial(node.material, shading).clone()
+      ? createUncachedMaterial(node.material, shading)
       : DEFAULT_SHELF_MATERIAL(shading).clone()
 
   if (preset) {
