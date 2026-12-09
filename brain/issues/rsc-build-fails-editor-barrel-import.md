@@ -21,4 +21,4 @@ solved: 2026-05-19 by @adi-21
 - Keep helpers that import the barrel in `'use client'` modules. That's how the 2026-05-19 fix worked: `lib/palettes.ts` was made barrel-free, `createSceneWithPalette` moved to `lib/create-scene-with-palette.ts` (`'use client'`), and `'use client'` was added to `settings-panel/index.tsx` and `keyboard-shortcuts-dialog.tsx`. `components/scene-card.tsx` needs `'use client'` for the same reason.
 
 ## Prevent it next time
-**Always validate with `cd apps/editor && bun run build`**, which catches RSC errors on every route in one pass, not just `tsc`. Covered by F-06 (CI runs the build on every PR).
+**Always validate with `bunx turbo run build --filter=editor`**, which catches RSC errors on every route in one pass, not just `tsc`. (Building inside `apps/editor` directly fails on a fresh clone; see [app-build-cant-resolve-workspace-package](app-build-cant-resolve-workspace-package.md).) Covered by F-06 (CI runs the build on every PR).
