@@ -11,15 +11,19 @@ type EditorUi = {
 // Any other console error or uncaught exception fails the test.
 const EXPECTED_WITHOUT_GPU = /WebGPU|WebGL|getSupportedExtensions/
 
-async function openFloorplan(page: Page, ui: EditorUi) {
+async function openFloorplan(page: Page, ui: EditorUi, unit: 'metric' | 'imperial' = 'metric') {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.addInitScript((state) => {
-    localStorage.setItem('pascal-editor-ui-preferences', JSON.stringify({ state, version: 0 }))
-  }, ui)
+  await page.addInitScript(
+    ({ state, unit }) => {
+      localStorage.setItem('pascal-editor-ui-preferences', JSON.stringify({ state, version: 0 }))
+      localStorage.setItem('viewer-preferences', JSON.stringify({ state: { unit }, version: 0 }))
+    },
+    { state: ui, unit },
+  )
   await page.goto('/')
 
   const svg = page.locator('svg').filter({ has: page.locator('[data-floorplan-scene]') })
@@ -42,6 +46,9 @@ async function drawHorizontalWall(page: Page, center: { x: number; y: number }) 
 }
 
 const levelIsEmpty = (page: Page): Locator => page.getByText('No elements on this level')
+
+const planText = (page: Page, text: RegExp): Locator =>
+  page.locator('svg text').filter({ hasText: text })
 
 test('renders the 2D plan and zooms with the mouse wheel', async ({ page }) => {
   const { svg, center, unexpectedErrors } = await openFloorplan(page, {
@@ -70,6 +77,75 @@ test('draws a wall with the wall tool', async ({ page }) => {
   await drawHorizontalWall(page, center)
 
   await expect(page.getByText('Wall 1')).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+const WALL_LABELS = {
+  metric: /^\d+(\.\d+)?m$/,
+  imperial: /^\d+'\d+"$/,
+} as const
+
+for (const [unit, label] of Object.entries(WALL_LABELS) as Array<
+  [keyof typeof WALL_LABELS, RegExp]
+>) {
+  test(`labels a selected wall's length in ${unit} units`, async ({ page }) => {
+    const { center, unexpectedErrors } = await openFloorplan(
+      page,
+      { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+      unit,
+    )
+    await drawHorizontalWall(page, center)
+    await page.mouse.click(center.x, center.y)
+
+    await expect(planText(page, label)).toBeVisible()
+    const otherLabel = unit === 'metric' ? WALL_LABELS.imperial : WALL_LABELS.metric
+    await expect(planText(page, otherLabel)).toHaveCount(0)
+    expect(unexpectedErrors()).toEqual([])
+  })
+}
+
+test(`typing 10'6" into a wall's length resizes it`, async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  await drawHorizontalWall(page, center)
+  await page.mouse.click(center.x, center.y)
+
+  const length = page.getByText('Length', { exact: true }).locator('xpath=../..')
+  await length.locator('.cursor-text').click()
+  await length.locator('input').fill(`10'6"`)
+  await length.locator('input').press('Enter')
+
+  await expect(planText(page, /^10'6"$/)).toBeVisible()
+  await expect(length).toContainText('3.20')
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a closed room is labelled with its area in square feet', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  const corners = [
+    { x: center.x - 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y + 160 },
+    { x: center.x - 200, y: center.y + 160 },
+  ]
+  for (const [index, start] of corners.entries()) {
+    const end = corners[(index + 1) % corners.length]!
+    await page.mouse.move(start.x, start.y, { steps: 4 })
+    await page.mouse.click(start.x, start.y)
+    await page.mouse.move(end.x, end.y, { steps: 8 })
+    await page.mouse.click(end.x, end.y)
+  }
+  await page.keyboard.press('Escape')
+
+  await expect(planText(page, /^Room 1$/)).toBeVisible()
+  await expect(planText(page, /^\d+ sq ft$/)).toBeVisible()
   expect(unexpectedErrors()).toEqual([])
 })
 
