@@ -50,6 +50,7 @@ The editor works fully without any environment variables.
 | `bun check:fix` | Auto-fix lint and format issues |
 | `bun check-types` | TypeScript type checking (builds the packages it needs first) |
 | `bun run test` | Unit tests in every package (plain `bun test` only runs Bun's test runner in the current folder) |
+| `bun run test:e2e` | Playwright tests of the 2D editor against the production build (run `bunx turbo run build --filter=editor` first) |
 
 ## Contributing
 

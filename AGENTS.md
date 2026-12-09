@@ -55,4 +55,4 @@ Invoke the `review-architecture` skill (`.agents/skills/review-architecture/SKIL
 - After two consecutive tool failures, stop and change approach.
 - Don't introduce backwards-compatibility shims, dead code, or speculative abstractions.
 - Don't write new comments unless they explain a non-obvious *why*.
-- Validate app changes with `bunx turbo run build --filter=editor` (builds the workspace packages first, then the app) — `tsc` alone misses Server Component boundary errors. Run `bun run test` (all packages) before opening a PR; CI (`.github/workflows/ci.yml`) runs lint on changed files, build, typecheck and tests.
+- Validate app changes with `bunx turbo run build --filter=editor` (builds the workspace packages first, then the app) — `tsc` alone misses Server Component boundary errors. Run `bun run test` (all packages) before opening a PR; CI (`.github/workflows/ci.yml`) runs lint on changed files, build, typecheck, unit tests and the Playwright 2D tests (`bun run test:e2e`, in `apps/editor/e2e/`).
