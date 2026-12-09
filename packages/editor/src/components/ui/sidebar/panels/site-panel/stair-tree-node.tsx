@@ -1,4 +1,11 @@
-import { type AnyNodeId, type StairNode, type StairSegmentNode, useScene } from '@pascal-app/core'
+import {
+  type AnyNodeId,
+  formatLength,
+  lengthUnitFor,
+  type StairNode,
+  type StairSegmentNode,
+  useScene,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { AnimatePresence } from 'motion/react'
 import Image from 'next/image'
@@ -166,6 +173,7 @@ function StairSegmentTreeNode({
   const isSelected = useViewer((state) => state.selection.selectedIds.includes(node.id))
   const isHovered = useViewer((state) => state.hoveredId === node.id)
   const setSelection = useViewer((state) => state.setSelection)
+  const unit = useViewer((state) => state.unit)
   const setHoveredId = useViewer((state) => state.setHoveredId)
   const { startDrag, isDragging } = useTreeNodeDrag()
 
@@ -178,21 +186,21 @@ function StairSegmentTreeNode({
     [node.id, isDragging, setSelection],
   )
 
+  const size = (metres: number) => formatLength(metres, lengthUnitFor(unit), { decimals: 1 })
+  const typeLabel = node.segmentType === 'stair' ? 'Flight' : 'Landing'
+  const defaultName = `${typeLabel} (${size(node.width)}×${size(node.length)})`
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (e.button !== 0) return
-      const typeLabel = node.segmentType === 'stair' ? 'Flight' : 'Landing'
-      const label = `${typeLabel} (${node.width.toFixed(1)}×${node.length.toFixed(1)}m)`
-      startDrag(node.id, node.type, node.parentId as string, label, e.clientX, e.clientY)
+      startDrag(node.id, node.type, node.parentId as string, defaultName, e.clientX, e.clientY)
     },
-    [node.id, node.type, node.parentId, node.segmentType, node.width, node.length, startDrag],
+    [node.id, node.type, node.parentId, defaultName, startDrag],
   )
 
   const handleStartEditing = useCallback(() => setIsEditing(true), [])
   const handleStopEditing = useCallback(() => setIsEditing(false), [])
 
-  const typeLabel = node.segmentType === 'stair' ? 'Flight' : 'Landing'
-  const defaultName = `${typeLabel} (${node.width.toFixed(1)}×${node.length.toFixed(1)}m)`
 
   return (
     <div data-drop-child={node.id}>

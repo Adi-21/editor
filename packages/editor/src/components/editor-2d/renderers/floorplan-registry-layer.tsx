@@ -11,6 +11,7 @@ import {
   nodeRegistry,
   pauseSceneHistory,
   resumeSceneHistory,
+  type UnitSystem,
   useInteractive,
   useLiveNodeOverrides,
   useLiveTransforms,
@@ -108,6 +109,7 @@ export const FloorplanRegistryLayer = memo(function FloorplanRegistryLayer() {
   const setHoveredId = useViewer((s) => s.setHoveredId)
   const setSelection = useViewer((s) => s.setSelection)
   const nodes = useScene((s) => s.nodes)
+  const unitSystem = useViewer((s) => s.unit)
   const renderCtx = useFloorplanRender()
   const movingNode = useEditor((s) => s.movingNode)
   const setMovingNode = useEditor((s) => s.setMovingNode)
@@ -238,6 +240,7 @@ export const FloorplanRegistryLayer = memo(function FloorplanRegistryLayer() {
           hovered,
           moving,
           palette: renderCtx?.palette,
+          unitSystem,
         })
         const geometry = (builder as (n: AnyNode, c: GeometryContext) => FloorplanGeometry | null)(
           effectiveNode,
@@ -274,6 +277,7 @@ export const FloorplanRegistryLayer = memo(function FloorplanRegistryLayer() {
     hoveredId,
     movingNode?.id,
     renderCtx?.palette,
+    unitSystem,
   ])
 
   // ── Generic 2D affordance dispatch ─────────────────────────────────
@@ -1140,6 +1144,7 @@ function buildContext(
     hovered: boolean
     moving: boolean
     palette: FloorplanPalette | undefined
+    unitSystem: UnitSystem
   },
 ): GeometryContext {
   const resolve = <N = AnyNode>(id: AnyNodeId): N | undefined => nodes[id] as N | undefined
@@ -1180,6 +1185,7 @@ function buildContext(
           hovered: viewState.hovered,
           moving: viewState.moving,
           palette: viewState.palette,
+          unitSystem: viewState.unitSystem,
         }
       : undefined,
   }

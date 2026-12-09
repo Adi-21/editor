@@ -1,11 +1,10 @@
 'use client'
 
-import type { AnyNodeId, GuideNode } from '@pascal-app/core'
+import { type AnyNodeId, formatLength, type GuideNode, parseLength } from '@pascal-app/core'
 import { useCallback, useEffect } from 'react'
 import { guideEmitter } from '../../../../lib/guide-events'
 import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { FLOORPLAN_GUIDE_MIN_SCALE } from '../constants'
-import { convertReferenceLengthToMeters, formatReferenceScaleLabel } from '../format'
 import type { UseFloorplanPanelStateResult } from './use-panel-state'
 import type { UseFloorplanSceneEntriesResult } from './use-scene-entries'
 
@@ -50,7 +49,7 @@ export function useFloorplanReferenceScale({
   guideById,
 }: UseFloorplanReferenceScaleInput) {
   useEffect(() => {
-    setReferenceScaleUnit(unit === 'imperial' ? 'feet' : 'meters')
+    setReferenceScaleUnit(unit === 'imperial' ? 'ft' : 'm')
   }, [unit, setReferenceScaleUnit])
 
   const startReferenceScaleForGuide = useCallback(
@@ -137,12 +136,11 @@ export function useFloorplanReferenceScale({
       return
     }
 
-    const displayLength = Number(referenceScaleValue)
-    if (!(displayLength > 0)) {
+    const realLengthMeters = parseLength(referenceScaleValue, referenceScaleUnit)
+    if (realLengthMeters === null || !(realLengthMeters > 0)) {
       return
     }
 
-    const realLengthMeters = convertReferenceLengthToMeters(displayLength, referenceScaleUnit)
     const requestedScaleFactor = realLengthMeters / pendingReferenceScale.measuredLengthUnits
     const currentGuideScale = guide.scale > 0 ? guide.scale : 1
     const nextGuideScale = Math.max(
@@ -181,7 +179,10 @@ export function useFloorplanReferenceScale({
           realLengthMeters,
           measuredLengthUnits: scaledMeasuredLengthUnits,
           metersPerUnit,
-          label: formatReferenceScaleLabel(displayLength, referenceScaleUnit),
+          label: formatLength(
+            realLengthMeters,
+            referenceScaleUnit === 'ft' ? 'ft-in' : referenceScaleUnit,
+          ),
         },
       } as Partial<GuideNode>,
     )

@@ -1,9 +1,11 @@
 import {
   type FloorplanGeometry,
+  formatLength,
   type GeometryContext,
   getWallCurveFrameAt,
   getWallCurveLength,
   isCurvedWall,
+  lengthUnitFor,
   sampleWallCenterline,
 } from '@pascal-app/core'
 import type { FenceNode } from './schema'
@@ -366,7 +368,7 @@ export function buildFenceFloorplan(node: FenceNode, ctx: GeometryContext): Floo
         kind: 'dimension-label',
         cx: midX,
         cy: midZ,
-        text: `${Number.parseFloat(length.toFixed(2))}m`,
+        text: formatLength(length, lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric')),
         angle: Math.atan2(dz, dx),
       })
     }

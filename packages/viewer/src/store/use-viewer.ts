@@ -1,6 +1,13 @@
 'use client'
 
-import type { AnyNode, BaseNode, BuildingNode, LevelNode, ZoneNode } from '@pascal-app/core'
+import type {
+  AnyNode,
+  BaseNode,
+  BuildingNode,
+  LevelNode,
+  UnitSystem,
+  ZoneNode,
+} from '@pascal-app/core'
 import type { Object3D } from 'three'
 
 import { create } from 'zustand'
@@ -62,8 +69,8 @@ type ViewerState = {
   shadows: boolean
   setShadows: (shadows: boolean) => void
 
-  unit: 'metric' | 'imperial'
-  setUnit: (unit: 'metric' | 'imperial') => void
+  unit: UnitSystem
+  setUnit: (unit: UnitSystem) => void
 
   levelMode: 'stacked' | 'exploded' | 'solo' | 'manual'
   setLevelMode: (mode: 'stacked' | 'exploded' | 'solo' | 'manual') => void
@@ -138,8 +145,7 @@ const useViewer = create<ViewerState>()(
       setSceneTheme: (id) => set({ sceneTheme: id }),
 
       timeOfDay: 0.25, // bright-morning default
-      setTimeOfDay: (value) =>
-        set({ timeOfDay: Math.max(0, Math.min(1, value)) }),
+      setTimeOfDay: (value) => set({ timeOfDay: Math.max(0, Math.min(1, value)) }),
 
       renderContext: 'editor',
       setRenderContext: (context) => set({ renderContext: context }),

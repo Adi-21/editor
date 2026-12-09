@@ -1,6 +1,6 @@
 'use client'
 
-import { type AnyNode, type CeilingNode, useScene } from '@pascal-app/core'
+import { type AnyNode, areaUnitFor, type CeilingNode, formatArea, useScene } from '@pascal-app/core'
 import {
   ActionButton,
   ActionGroup,
@@ -26,6 +26,7 @@ import { useCallback, useEffect, useRef } from 'react'
 export function CeilingPanel() {
   const selectedId = useViewer((s) => s.selection.selectedIds[0])
   const setSelection = useViewer((s) => s.setSelection)
+  const unit = useViewer((s) => s.unit)
   const editingHole = useEditor((s) => s.editingHole)
   const setEditingHole = useEditor((s) => s.setEditingHole)
   const setMovingNode = useEditor((s) => s.setMovingNode)
@@ -176,7 +177,7 @@ export function CeilingPanel() {
       <PanelSection title="Info">
         <div className="flex items-center justify-between px-2 py-1 text-muted-foreground text-sm">
           <span>Area</span>
-          <span className="font-mono text-white">{area.toFixed(2)} m²</span>
+          <span className="font-mono text-white">{formatArea(area, areaUnitFor(unit), 2)}</span>
         </div>
       </PanelSection>
 
@@ -206,7 +207,7 @@ export function CeilingPanel() {
                       Hole {index + 1} {isEditing && '(Editing)'}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
-                      {holeArea.toFixed(2)} m² · {hole.length} pts ·{' '}
+                      {formatArea(holeArea, areaUnitFor(unit), 2)} · {hole.length} pts ·{' '}
                       {isAutoHole ? autoLabel : 'Manual'}
                     </p>
                   </div>

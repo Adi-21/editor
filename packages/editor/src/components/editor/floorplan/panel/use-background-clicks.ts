@@ -1,6 +1,6 @@
 'use client'
 
-import { type AnyNodeId, useScene } from '@pascal-app/core'
+import { type AnyNodeId, formatLength, lengthUnitFor, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { type MouseEvent as ReactMouseEvent, useCallback } from 'react'
 import useEditor from '../../../../store/use-editor'
@@ -8,7 +8,6 @@ import { snapWallDraftPoint } from '../../../tools/wall/wall-drafting'
 import { resolveFloorplanBackgroundSelection } from '../../floorplan-background-selection'
 import { useFloorplanBackgroundPlacement } from '../../use-floorplan-background-placement'
 import { useFloorplanHitTesting } from '../../use-floorplan-hit-testing'
-import { formatNumber } from '../format'
 import { getSnappedFloorplanPoint, snapPolygonDraftPoint, toPoint2D } from '../geometry'
 import { getOpeningCenterLine } from '../openings'
 import { getSelectionModifierKeys } from '../selection'
@@ -253,8 +252,8 @@ export function useFloorplanBackgroundClicks({
           end: planPoint,
           measuredLengthUnits,
         })
-        setReferenceScaleValue(formatNumber(measuredLengthUnits, 2))
-        setReferenceScaleUnit(unit === 'imperial' ? 'feet' : 'meters')
+        setReferenceScaleValue(formatLength(measuredLengthUnits, lengthUnitFor(unit)))
+        setReferenceScaleUnit(unit === 'imperial' ? 'ft' : 'm')
         setReferenceScaleDraft(null)
         setCursorPoint(null)
         return

@@ -1,6 +1,6 @@
 'use client'
 
-import { useScene } from '@pascal-app/core'
+import { lengthToUnit, parseLength, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../lib/utils'
@@ -34,7 +34,7 @@ export function MetricControl({
 }: MetricControlProps) {
   const viewerUnit = useViewer((state) => state.unit)
   const isImperial = viewerUnit === 'imperial' && unit === 'm'
-  const multiplier = isImperial ? 3.280_84 : 1
+  const multiplier = isImperial ? lengthToUnit(1, 'ft') : 1
   const displayUnit = isImperial ? 'ft' : unit
 
   const displayValue = value * multiplier
@@ -195,14 +195,18 @@ export function MetricControl({
   }, [])
 
   const submitValue = useCallback(() => {
-    const numValue = Number.parseFloat(inputValue)
-    if (Number.isNaN(numValue)) {
+    // Length fields take `10'6"`, `3.2m` or `12' + 6"`; a bare number is in the shown unit.
+    const typed =
+      unit === 'm'
+        ? parseLength(inputValue, isImperial ? 'ft' : 'm')
+        : Number.parseFloat(inputValue)
+    if (typed === null || Number.isNaN(typed)) {
       setInputValue((value * multiplier).toFixed(precision))
     } else {
-      applyCommittedValue(clamp(numValue / multiplier))
+      applyCommittedValue(clamp(typed))
     }
     setIsEditing(false)
-  }, [inputValue, applyCommittedValue, clamp, multiplier, value, precision])
+  }, [inputValue, unit, isImperial, applyCommittedValue, clamp, multiplier, value, precision])
 
   const handleInputBlur = useCallback(() => {
     submitValue()
