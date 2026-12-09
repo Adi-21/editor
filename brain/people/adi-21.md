@@ -3,7 +3,7 @@
 **Focus areas:** product owner: owns the roadmap, runs the weekly triage, assigns Foundations and Phase 1 work.
 
 ## Now
-- `F-06`: tests and CI. Since 2026-12-10, on branch `f-06-tests-ci`. Unit tests (595) and the CI workflow are done; Playwright is waiting on approval for the new dependency.
+- `F-06`: in review. Branch `f-06-tests-ci` is pushed; the PR still needs opening.
 
 ## Next
 - Assign owners to the ★ Foundations items (F-00, F-01, F-02, F-03, F-06, F-07, F-09) and the first Phase 1 ★ items.
@@ -13,8 +13,8 @@
 - Region defaults (wall thickness, door sizes, area rules) need confirming by practising designers in India and the UAE.
 
 ## Recently done (last 5)
+- 2026-12-10 `F-06`: `bun run test` (595 unit tests) and `bun run test:e2e` (Playwright, 2D) green; CI on every PR; fixed custom slab/shelf colors rendering white
 - 2026-12-10 `F-09` (PR #3, merged): `floorplan-panel.tsx` 8,643 → 785 lines. Removed 1,028 dead lines, moved helpers to `components/editor/floorplan/`, and split the component into 22 hooks in `floorplan/panel/` ([0003](../decisions/0003-floorplan-panel-feature-hooks.md))
 - 2026-12-10 `F-00`: audited the 2D editor and resolved all 7 `?` entries in ROADMAP (1 exists, 4 partial, 2 new)
 - 2026-12-10: created `ROADMAP.md` and `brain/`; decided to stop syncing with upstream ([0001](../decisions/0001-own-roadmap-no-upstream-sync.md)) and set the phase order ([0002](../decisions/0002-phase-order-2d-first.md)).
 - 2026-06-14: Vercel-ready deploy (`d8a0430`).
-- 2026-06-09: Beeaver rebrand (`128d8e1`, `18cb443`).

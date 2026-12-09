@@ -1,3 +1,19 @@
+## 2026-12-10 · F-06 (done) · Playwright 2D tests in CI; F-06 ready for review
+
+- **Did:**
+  - @adi-21 approved and installed `@playwright/test` 1.65.2. It uses Chromium build 1255, which was already cached, so nothing downloaded.
+  - Added `apps/editor/playwright.config.ts` and `apps/editor/e2e/floorplan.e2e.ts`: render + wheel zoom; draw a wall → "Wall 1"; click the wall + Delete → level empty. They run against the production build (`next start` on port 3100).
+  - CI installs headless Chromium (`--only-shell`), runs the suite, and uploads the report and traces on failure (`4ca23a2`).
+- **Result:** F-06 done; PR pending.
+  - e2e 3/3 pass, and 15/15 with `--repeat-each=5`.
+  - Unit tests 595/595; check-types 9/9; build passes; Biome clean on changed files.
+- **Learned:**
+  - The toolbar's tool buttons are icon-only with no accessible names. Tests open the editor in a known state by seeding `localStorage['pascal-editor-ui-preferences']` (`{ phase, mode, tool, viewMode }`) rather than clicking icons. Giving tool buttons `aria-label`s would help users (G8/G9) and tests alike.
+  - Failing tests on any console error except the known no-GPU one catches runtime regressions that assertions miss.
+  - CI has only been run locally (same commands); its first real run is the F-06 PR itself.
+- **Next:** merge F-06 → set `done`. New 2D features should add an e2e test next to `floorplan.e2e.ts`.
+- **Refs:** `8ca9393`, `e147a9d`, `c74eec26`, `4ca23a2`
+
 ## 2026-12-10 · F-06 · Root `bun run test` green (595 tests) + CI on every PR; Playwright pending
 
 - **Did:** F-09 merged as PR #3; set to `done`. Started F-06 on branch `f-06-tests-ci` (3 commits so far).
