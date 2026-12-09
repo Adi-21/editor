@@ -55,4 +55,4 @@ Invoke the `review-architecture` skill (`.agents/skills/review-architecture/SKIL
 - After two consecutive tool failures, stop and change approach.
 - Don't introduce backwards-compatibility shims, dead code, or speculative abstractions.
 - Don't write new comments unless they explain a non-obvious *why*.
-- Validate app changes with `cd apps/editor && bun run build` — `tsc` alone misses Server Component boundary errors.
+- Validate app changes with `bunx turbo run build --filter=editor` (builds the workspace packages first, then the app) — `tsc` alone misses Server Component boundary errors.

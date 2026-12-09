@@ -1,3 +1,17 @@
+## 2026-12-10 · F-09 (part 1) · floorplan-panel.tsx 8,643 → 5,019 lines
+
+- **Did:** branch `f-09-split-floorplan`, two commits.
+  - `836267a`: deleted 62 unreachable declarations (1,028 lines: zone label components, panel-layout persistence, roof/fence helpers, `formatArea`…), leftovers from when drawing moved to `packages/nodes`.
+  - `77bb6b5`: moved the 211 remaining helpers into `packages/editor/src/components/editor/floorplan/` (12 modules plus 6 `layers/*.tsx`). `FloorplanPanel` keeps its file and its export.
+- **Result:** part 1 done. tsc 0 errors (baseline 0), biome lint clean (baseline clean), production build passes (14 routes), no import cycles, and all 212 declarations unchanged (whitespace-insensitive diff; only two signatures re-wrapped).
+- **Hit:** a fresh clone's app build fails with `Can't resolve '@pascal-app/mcp/storage'` until the packages are built. Logged as [app-build-cant-resolve-workspace-package](../../issues/app-build-cant-resolve-workspace-package.md); `AGENTS.md` now says to validate with `bunx turbo run build --filter=editor`.
+- **Learned:**
+  - For big mechanical moves, use the TypeScript compiler (`checker.getSymbolAtLocation` on every identifier) to get each top-level declaration's dependencies. That gives the dead-code set (anything unreachable from the exports) and lets you generate imports per module. Prove the move by comparing each declaration's text before and after.
+  - Two traps: identifiers inside `typeof X` must count as type uses (or you get value imports in `types.ts`), and shorthand `{ foo }` needs `getShorthandAssignmentValueSymbol`.
+  - The scripts lived in the session scratchpad and aren't committed.
+- **Next:** part 2: split `FloorplanPanel` (~4,770 lines, one component) into hooks (viewport/pan-zoom, selection, drafting, guides) and sub-components. That needs a careful read, as its own PR.
+- **Refs:** `836267a`, `77bb6b5`
+
 ## 2026-12-10 · F-00 · Audited the 2D editor; resolved every `?` in ROADMAP
 
 - **Did:** audited the code (not a click-through) for the 7 unknown items and wrote each verdict, with `file:line` evidence, into its ROADMAP row.
