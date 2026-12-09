@@ -1,3 +1,20 @@
+## 2026-12-10 · F-09 (part 2, done) · FloorplanPanel → 22 feature hooks; file is 785 lines
+
+- **Did:** split the 4,770-line `FloorplanPanel` body, in its original order, into 22 hooks in `packages/editor/src/components/editor/floorplan/panel/` (`517726c`). `FloorplanPanel` now calls them in order, then renders the unchanged JSX. Layout and rules: [0003](../../decisions/0003-floorplan-panel-feature-hooks.md). Done on the same branch as part 1, at @adi-21's request: one branch for all of F-09.
+- **Result:** F-09 done; PR pending.
+  - `floorplan-panel.tsx` 5,019 → 785 lines (8,643 at the start of F-09); the largest hook is 584 lines.
+  - Same 375 statements, same order, so the same hooks and effects run in the same sequence.
+  - tsc 0 errors; biome 0 diagnostics even at info level; production build passes.
+  - Headless smoke test of the built app in 2D: plan renders, hover, wheel zoom, drew a wall ("Wall 1"), Escape back to select. No errors except the 3D viewer's GPU init in a GPU-less browser.
+- **Hit:** moving code into hooks gave 167 `useExhaustiveDependencies` infos. Setters and refs passed in as parameters no longer look stable to Biome. Fixed by appending exactly those names (105 setters, 50 refs, 1 constant) to the dependency arrays; identity is stable, so nothing re-runs. Never use Biome's "unsafe fix" here: it adds `ref.current`, which does change behaviour.
+- **Learned:**
+  - A component can be cut into hooks safely at any statement boundary where no earlier statement references a later binding. The TypeScript checker finds those boundaries in seconds; here, there were no forward references at all.
+  - Typing hook inputs as `Pick<ReturnType<typeof useEarlierHook>, …>` gave 0 type errors on the first try, with no hand-written types.
+  - Playwright's cached `chrome-headless-shell` plus a ~60-line Chrome DevTools Protocol script works as a smoke test even when the Chrome extension is unreachable.
+- **Found (not fixed, out of scope):** in `floorplan/panel/use-scene-entries.ts`, `hasPendingItemMeshFootprints` is the constant `false`. That makes its effect in `use-move-previews.ts` dead, and the legacy stair list is always empty (registry-driven now). Candidates for a cleanup pass.
+- **Next:** open the PR for `f-09-split-floorplan` (3 code commits + brain); set F-09 to `done` when merged.
+- **Refs:** `836267a`, `77bb6b5`, `517726c`
+
 ## 2026-12-10 · F-09 (part 1) · floorplan-panel.tsx 8,643 → 5,019 lines
 
 - **Did:** branch `f-09-split-floorplan`, two commits.
