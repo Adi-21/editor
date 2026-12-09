@@ -25,6 +25,7 @@ Required on every review. Read the remaining pages on demand when the diff touch
 - `wiki/architecture/spatial-queries.md`
 - `wiki/architecture/node-schemas.md`
 - `wiki/architecture/events.md`
+- `wiki/architecture/units.md` — any diff that shows a length or area, or parses one
 
 If anything in the diff looks like a new dispatch surface or registry concept, also skim the live charter at `plans/editor-node-registry.md` (in the private-editor repo) — it owns the current contract and which kind sits at which migration stage.
 

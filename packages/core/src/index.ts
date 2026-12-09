@@ -61,6 +61,18 @@ export {
   wallTouchesOthers,
 } from './lib/space-detection'
 export {
+  type AreaUnit,
+  areaUnitFor,
+  formatArea,
+  formatLength,
+  type LengthFormat,
+  type LengthUnit,
+  lengthToUnit,
+  lengthUnitFor,
+  parseLength,
+  type UnitSystem,
+} from './lib/units'
+export {
   getCatalogMaterialById,
   getLibraryMaterialIdFromRef,
   getMaterialPresetByRef,
