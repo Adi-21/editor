@@ -45,10 +45,11 @@ The editor works fully without any environment variables.
 | Command | Description |
 |---------|-------------|
 | `bun dev` | Start the development server |
-| `bun build` | Build all packages |
+| `bun run build` | Build all packages and apps (plain `bun build` is Bun's bundler, not this script) |
 | `bun check` | Lint and format check (Biome) |
 | `bun check:fix` | Auto-fix lint and format issues |
-| `bun check-types` | TypeScript type checking |
+| `bun check-types` | TypeScript type checking (builds the packages it needs first) |
+| `bun run test` | Unit tests in every package (plain `bun test` only runs Bun's test runner in the current folder) |
 
 ## Contributing
 
