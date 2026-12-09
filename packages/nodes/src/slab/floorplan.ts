@@ -1,6 +1,8 @@
 import {
+  areaUnitFor,
   type FloorplanGeometry,
   type FloorplanPoint,
+  formatArea,
   type GeometryContext,
   getRenderableSlabPolygon,
   type SlabNode,
@@ -113,7 +115,7 @@ export function buildSlabFloorplan(node: SlabNode, ctx: GeometryContext): Floorp
     }
     children.push({
       kind: 'text',
-      text: formatArea(area),
+      text: formatArea(area, areaUnitFor(ctx.viewState?.unitSystem ?? 'metric')),
       x: centroid[0],
       y: displayName ? centroid[1] + lineGap / 2 : centroid[1],
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
@@ -208,12 +210,4 @@ function polygonCentroid(points: ReadonlyArray<readonly [number, number]>): [num
     sy += y
   }
   return [sx / points.length, sy / points.length]
-}
-
-function formatArea(squareMetres: number): string {
-  // Metric default — the toolbar unit toggle is read by other systems for
-  // length labels; area is m² here to keep the slab emitter self-contained
-  // (no extra context plumbing). Imperial sq ft can be wired in once the
-  // unit makes it into `GeometryContext`.
-  return `${squareMetres.toFixed(squareMetres < 10 ? 1 : 0)} m²`
 }

@@ -3,11 +3,13 @@ import {
   calculateLevelMiters,
   type FloorplanGeometry,
   type FloorplanPoint,
+  formatLength,
   type GeometryContext,
   getWallCurveLength,
   getWallMidpointHandlePoint,
   getWallPlanFootprint,
   isCurvedWall,
+  lengthUnitFor,
   type WallNode,
 } from '@pascal-app/core'
 
@@ -29,10 +31,6 @@ function floorplanWallThickness(wall: WallNode): number {
 
 function exaggerateWallThickness(wall: WallNode): WallNode {
   return { ...wall, thickness: floorplanWallThickness(wall) }
-}
-
-function formatLengthMetric(meters: number): string {
-  return `${Number.parseFloat(meters.toFixed(2))}m`
 }
 
 /**
@@ -166,6 +164,7 @@ export function buildWallFloorplan(node: WallNode, ctx: GeometryContext): Floorp
     // centroid (matches the legacy `getWallMeasurementOverlay`).
     const length = getWallCurveLength(node)
     if (length >= 0.1) {
+      const text = formatLength(length, lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric'))
       const dx = node.end[0] - node.start[0]
       const dz = node.end[1] - node.start[1]
       const midX = (node.start[0] + node.end[0]) / 2
@@ -176,7 +175,7 @@ export function buildWallFloorplan(node: WallNode, ctx: GeometryContext): Floorp
           kind: 'dimension-label',
           cx: midX,
           cy: midZ,
-          text: formatLengthMetric(length),
+          text,
           angle: Math.atan2(dz, dx),
         })
       } else {
@@ -197,7 +196,7 @@ export function buildWallFloorplan(node: WallNode, ctx: GeometryContext): Floorp
           offsetNormal: [nx * facingAway, nz * facingAway],
           offsetDistance: 0.42,
           extensionOvershoot: 0.12,
-          text: formatLengthMetric(length),
+          text,
         })
       }
     }

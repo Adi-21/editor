@@ -3,9 +3,11 @@ import {
   type AnyNodeId,
   type CeilingEvent,
   emitter,
+  formatLength,
   type GridEvent,
   getScaledDimensions,
   type ItemEvent,
+  lengthUnitFor,
   resolveLevelId,
   type ShelfEvent,
   sceneRegistry,
@@ -49,17 +51,6 @@ import type { PlacementState, TransitionResult } from './placement-types'
 import type { DraftNodeHandle } from './use-draft-node'
 
 const DEFAULT_DIMENSIONS: [number, number, number] = [1, 1, 1]
-
-function formatMeasurement(value: number, unit: 'metric' | 'imperial') {
-  if (unit === 'imperial') {
-    const feet = value * 3.280_84
-    const wholeFeet = Math.floor(feet)
-    const inches = Math.round((feet - wholeFeet) * 12)
-    if (inches === 12) return `${wholeFeet + 1}'0"`
-    return `${wholeFeet}'${inches}"`
-  }
-  return `${Number.parseFloat(value.toFixed(2))}m`
-}
 
 type PreviewBounds = {
   min: [number, number, number]
@@ -1647,9 +1638,9 @@ export function usePlacementCoordinator(config: PlacementCoordinatorConfig): Rea
   const initialDepthGuideGeometry = useMemo(() => createLineGeometry(), [])
   const initialHeightGuideGeometry = useMemo(() => createLineGeometry(), [])
   const currentDimensionBounds = dimensionBounds ?? initialDimensionBounds
-  const widthLabel = formatMeasurement(currentDimensionBounds.dimensions[0], unit)
-  const depthLabel = formatMeasurement(currentDimensionBounds.dimensions[2], unit)
-  const heightLabel = formatMeasurement(currentDimensionBounds.dimensions[1], unit)
+  const widthLabel = formatLength(currentDimensionBounds.dimensions[0], lengthUnitFor(unit))
+  const depthLabel = formatLength(currentDimensionBounds.dimensions[2], lengthUnitFor(unit))
+  const heightLabel = formatLength(currentDimensionBounds.dimensions[1], lengthUnitFor(unit))
   const widthLabelPosition: [number, number, number] = [
     currentDimensionBounds.center[0],
     0.04,

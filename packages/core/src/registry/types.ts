@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { BufferGeometry, Object3D } from 'three'
 import type { ZodObject, z } from 'zod'
+import type { UnitSystem } from '../lib/units'
 import type { MaterialSchema } from '../schema/material'
 import type { AnyNode, AnyNodeId } from '../schema/types'
 
@@ -69,6 +70,8 @@ export type GeometryContext = {
      * to import `useViewer.theme` themselves.
      */
     palette: FloorplanPalette
+    /** How dimension and area labels are written; geometry stays in metres. */
+    unitSystem: UnitSystem
   }
 }
 

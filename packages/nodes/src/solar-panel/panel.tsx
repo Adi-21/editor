@@ -3,6 +3,8 @@
 import {
   type AnyNode,
   type AnyNodeId,
+  formatLength,
+  lengthUnitFor,
   type RoofSegmentNode,
   SOLAR_PANEL_PRESET_LABELS,
   SOLAR_PANEL_PRESETS,
@@ -58,6 +60,7 @@ function num(value: unknown, fallback: number): number {
 export default function SolarPanelPanel() {
   const selectedId = useViewer((s) => s.selection.selectedIds[0])
   const setSelection = useViewer((s) => s.setSelection)
+  const unit = useViewer((s) => s.unit)
   const updateNode = useScene((s) => s.updateNode)
   const deleteNode = useScene((s) => s.deleteNode)
 
@@ -177,7 +180,8 @@ export default function SolarPanelPanel() {
   if (!(node && node.type === 'solar-panel' && selectedId)) return null
 
   const activePreset = node.panelTypePreset
-  const formatDims = (w: number, h: number) => `${w.toFixed(2)} × ${h.toFixed(2)} m`
+  const formatDims = (w: number, h: number) =>
+    `${formatLength(w, lengthUnitFor(unit))} × ${formatLength(h, lengthUnitFor(unit))}`
 
   return (
     <PanelWrapper

@@ -3,8 +3,10 @@ import {
   type AnyNodeId,
   type DoorNode,
   type FloorplanGeometry,
+  formatLength,
   type GeometryContext,
   isCurvedWall,
+  lengthUnitFor,
   type WallNode,
   type WindowNode,
 } from '@pascal-app/core'
@@ -95,6 +97,7 @@ export function buildOpeningPlacementDimensions(
   ]
 
   const out: FloorplanGeometry[] = []
+  const lengthUnit = lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric')
 
   const leftDistance = startDist - leftFromDist
   if (leftDistance >= 0.01) {
@@ -105,7 +108,7 @@ export function buildOpeningPlacementDimensions(
       offsetNormal: outwardNormal,
       offsetDistance: FLOORPLAN_WALL_OUTER_MEASUREMENT_OFFSET,
       extensionOvershoot: 0.12,
-      text: `${Number.parseFloat(leftDistance.toFixed(2))}m`,
+      text: formatLength(leftDistance, lengthUnit),
       stroke: '#f97316',
     })
   }
@@ -119,7 +122,7 @@ export function buildOpeningPlacementDimensions(
       offsetNormal: outwardNormal,
       offsetDistance: FLOORPLAN_WALL_OUTER_MEASUREMENT_OFFSET,
       extensionOvershoot: 0.12,
-      text: `${Number.parseFloat(rightDistance.toFixed(2))}m`,
+      text: formatLength(rightDistance, lengthUnit),
       stroke: '#f97316',
     })
   }

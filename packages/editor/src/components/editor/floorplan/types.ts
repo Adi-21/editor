@@ -6,6 +6,7 @@ import type {
   FenceNode,
   GuideNode,
   ItemNode,
+  LengthUnit,
   LevelNode,
   Point2D,
   RoofNode,
@@ -136,7 +137,7 @@ export type GuideTransformDraft = {
   rotation: number
 }
 
-export type ReferenceScaleUnit = 'meters' | 'centimeters' | 'feet' | 'inches'
+export type ReferenceScaleUnit = Extract<LengthUnit, 'm' | 'cm' | 'ft' | 'in'>
 
 export type ReferenceScaleDraft = {
   guideId: GuideNode['id']

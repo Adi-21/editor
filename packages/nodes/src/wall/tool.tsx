@@ -1,9 +1,11 @@
 import {
   calculateLevelMiters,
   emitter,
+  formatLength,
   type GridEvent,
   getWallMiterBoundaryPoints,
   type LevelNode,
+  lengthUnitFor,
   type Point2D,
   useScene,
   type WallMiterData,
@@ -85,17 +87,6 @@ type AngleSource = {
   arcCenter: WallPlanPoint
   connectedVector: WallPlanPoint
   draftVector: WallPlanPoint
-}
-
-function formatMeasurement(value: number, unit: 'metric' | 'imperial') {
-  if (unit === 'imperial') {
-    const feet = value * 3.280_84
-    const wholeFeet = Math.floor(feet)
-    const inches = Math.round((feet - wholeFeet) * 12)
-    if (inches === 12) return `${wholeFeet + 1}'0"`
-    return `${wholeFeet}'${inches}"`
-  }
-  return `${Number.parseFloat(value.toFixed(2))}m`
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -340,7 +331,7 @@ function getDraftMeasurementState(
   const length = Math.hypot(dx, dz)
   if (length < 0.01) return null
   return {
-    lengthLabel: formatMeasurement(length, unit),
+    lengthLabel: formatLength(length, lengthUnitFor(unit)),
     lengthPosition: [(start[0] + end[0]) / 2, baseY + DRAFT_LABEL_Y, (start[1] + end[1]) / 2],
     angleLabels: getDraftAngleLabels(start, end, walls, baseY),
   }

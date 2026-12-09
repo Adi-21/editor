@@ -3,7 +3,10 @@
 import {
   type AnyNodeId,
   type BuildingNode,
+  formatLength,
   type LevelNode,
+  lengthUnitFor,
+  parseLength,
   type SiteNode,
   useScene,
 } from '@pascal-app/core'
@@ -33,7 +36,7 @@ import {
   FLOORPLAN_WALL_STROKE_WIDTH,
   noopFloorplanStairHandler,
 } from './floorplan/constants'
-import { convertReferenceLengthToMeters, formatMeasurement, formatNumber } from './floorplan/format'
+import { formatNumber } from './floorplan/format'
 import { toSvgX, toSvgY } from './floorplan/geometry'
 import { FloorplanGridLayer } from './floorplan/layers/grid-layer'
 import {
@@ -326,10 +329,10 @@ export function FloorplanPanel() {
         : activeDraftAnchorPoint
           ? palette.draftStroke
           : palette.cursor
-  const pendingReferenceDisplayLength = Number(referenceScaleValue)
+  const typedReferenceLength = parseLength(referenceScaleValue, referenceScaleUnit)
   const pendingReferenceRealLengthMeters =
-    pendingReferenceScale && pendingReferenceDisplayLength > 0
-      ? convertReferenceLengthToMeters(pendingReferenceDisplayLength, referenceScaleUnit)
+    pendingReferenceScale && typedReferenceLength !== null && typedReferenceLength > 0
+      ? typedReferenceLength
       : null
   const pendingReferenceMetersPerUnit =
     pendingReferenceScale && pendingReferenceRealLengthMeters
@@ -342,9 +345,11 @@ export function FloorplanPanel() {
   const referenceScaleInputError =
     referenceScaleValue.trim() === ''
       ? 'Enter the real length of the line.'
-      : pendingReferenceDisplayLength > 0
-        ? null
-        : 'Length must be greater than 0.'
+      : typedReferenceLength === null
+        ? `Enter a number, or a length like 12'6" or 3.8m.`
+        : typedReferenceLength > 0
+          ? null
+          : 'Length must be greater than 0.'
   return (
     <div
       className="pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-background/95"
@@ -415,7 +420,7 @@ export function FloorplanPanel() {
                 Drawn line
               </div>
               <div className="mt-1 font-medium text-sm">
-                {formatMeasurement(pendingReferenceScale.measuredLengthUnits, unit)}
+                {formatLength(pendingReferenceScale.measuredLengthUnits, lengthUnitFor(unit))}
               </div>
             </div>
 
@@ -430,16 +435,9 @@ export function FloorplanPanel() {
                     'h-9 rounded-lg border bg-background px-3 text-sm outline-none transition focus:border-foreground/40',
                     referenceScaleInputError ? 'border-destructive/60' : 'border-border',
                   )}
-                  inputMode="decimal"
-                  onBlur={() => {
-                    const value = Number(referenceScaleValue)
-                    if (!(value > 0)) {
-                      setReferenceScaleValue('0.0001')
-                    }
-                  }}
                   onChange={(event) => setReferenceScaleValue(event.target.value)}
-                  step="any"
-                  type="number"
+                  spellCheck={false}
+                  type="text"
                   value={referenceScaleValue}
                 />
                 <select
@@ -449,10 +447,10 @@ export function FloorplanPanel() {
                   }
                   value={referenceScaleUnit}
                 >
-                  <option value="meters">Meters</option>
-                  <option value="centimeters">Centimeters</option>
-                  <option value="feet">Feet</option>
-                  <option value="inches">Inches</option>
+                  <option value="m">Meters</option>
+                  <option value="cm">Centimeters</option>
+                  <option value="ft">Feet</option>
+                  <option value="in">Inches</option>
                 </select>
               </div>
               <span
@@ -462,7 +460,7 @@ export function FloorplanPanel() {
                 )}
               >
                 {referenceScaleInputError ??
-                  'Any decimal works. Use the known real length, not the drawn value.'}
+                  'A bare number uses the unit on the right. Use the known real length, not the drawn value.'}
               </span>
             </label>
 

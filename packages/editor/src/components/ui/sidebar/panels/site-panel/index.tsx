@@ -1,9 +1,13 @@
 import {
   type AnyNode,
   type AnyNodeId,
+  areaUnitFor,
   type BuildingNode,
   emitter,
+  formatArea,
+  formatLength,
   type GuideNode,
+  lengthUnitFor,
   LevelNode,
   type ScanNode,
   type SiteNode,
@@ -92,6 +96,7 @@ const PropertyLineSection = memo(function PropertyLineSection() {
   const updateNode = useScene((state) => state.updateNode)
   const mode = useEditor((state) => state.mode)
   const setMode = useEditor((state) => state.setMode)
+  const unit = useViewer((state) => state.unit)
 
   if (!siteNode) return null
 
@@ -165,10 +170,14 @@ const PropertyLineSection = memo(function PropertyLineSection() {
       {/* Measurements */}
       <div className="relative flex gap-3 pr-3 pb-2 pl-10">
         <div className="text-muted-foreground text-xs">
-          Area: <span className="text-foreground">{area.toFixed(1)} m²</span>
+          Area:{' '}
+          <span className="text-foreground">{formatArea(area, areaUnitFor(unit), 1)}</span>
         </div>
         <div className="text-muted-foreground text-xs">
-          Perimeter: <span className="text-foreground">{perimeter.toFixed(1)} m</span>
+          Perimeter:{' '}
+          <span className="text-foreground">
+            {formatLength(perimeter, lengthUnitFor(unit), { decimals: 1 })}
+          </span>
         </div>
       </div>
 
@@ -1092,6 +1101,7 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
   const updateNode = useScene((state) => state.updateNode)
   const selectedZoneId = useViewer((state) => state.selection.zoneId)
   const hoveredId = useViewer((state) => state.hoveredId)
+  const unit = useViewer((state) => state.unit)
   const setSelection = useViewer((state) => state.setSelection)
   const setHoveredId = useViewer((state) => state.setHoveredId)
   const setPhase = useEditor((state) => state.setPhase)
@@ -1108,8 +1118,8 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
     }
   }, [isSelected])
 
-  const area = calculatePolygonArea(zone.polygon).toFixed(1)
-  const defaultName = `Zone (${area}m²)`
+  const area = formatArea(calculatePolygonArea(zone.polygon), areaUnitFor(unit), 1)
+  const defaultName = `Zone (${area})`
 
   const handleClick = () => {
     setSelection({ zoneId: zone.id })

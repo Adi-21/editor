@@ -1,3 +1,31 @@
+## 2026-12-10 · F-02 · Units module; lengths and areas follow the unit toggle everywhere
+
+- **Did:** F-06 merged (PR #4) → `done`.
+  - Built `packages/core/src/lib/units.ts`:
+    - `formatLength`: ft-in with ½…1/16" fractions, plus ft, in, m, cm and mm.
+    - `formatArea`: m², sq ft and sq yd.
+    - `parseLength`: `10'6"`, `10'-6"`, `5'6`, `6 1/2"`, `3.2m`, `1m 20cm`, `+ - * /` and brackets.
+  - Replaced 7 copies of `formatMeasurement`, 6 hard-coded `m`/`m²` label sites and 2 copies of the conversion constants.
+  - The 2D builders (wall, fence, opening dimensions, room labels) get the unit via `GeometryContext.viewState.unitSystem` ([0004](../../decisions/0004-units-module.md)).
+  - `MetricControl` and `SliderControl` parse typed lengths.
+  - The reference-scale "Real length" field accepts `12'6"`.
+  - Wiki page: `wiki/architecture/units.md`.
+- **Result:**
+  - 60 new unit tests (core 166 → 226; all 655 pass).
+  - e2e 3 → 7 tests (metric and imperial wall labels, typed `10'6"` resizes a wall, closed room labelled in sq ft); 21/21 over `--repeat-each=3`.
+  - check-types 9/9; build passes.
+  - Metric labels keep their values. Only spacing and trailing zeros changed in a few places: tree names `Zone (12.5 m²)`, site `Perimeter 45.3m`, stair/roof `1.2m×3.5m`, solar panel `1.7m × 1m`, and the reference label `3.5m`.
+- **Fixed on the way:**
+  - In imperial mode, 2D wall/fence/opening labels and every area showed metric.
+  - The reference-scale field pre-filled the drawn length in metres while its dropdown said Feet.
+  - An invalid reference length was silently replaced with `0.0001` on blur; it now shows an error instead.
+- **Learned:**
+  - `biome.json` excludes `**/components/ui`, so files there are never formatted or linted; format them by hand.
+  - The wall dimension in 2D only renders while the wall is selected.
+  - The wall tool takes two clicks per wall, and Escape leaves the tool.
+- **Not done (by design):** `SliderControl` fields (261 of them, e.g. wall Length/Height) still *show* metres in imperial mode. That's P1-A08, whose row now says so.
+- **Next:** PR for F-02. Next candidates: F-04 (schema versioning), or P1-F01/P1-A08, which build directly on this.
+
 ## 2026-12-10 · F-06 (done) · Playwright 2D tests in CI; F-06 ready for review
 
 - **Did:**

@@ -19,6 +19,7 @@ Canonical rules for code that touches `packages/core`, `packages/viewer`, `packa
 | [spatial-queries](spatial-queries.md) | Placement validation (`canPlaceOnFloor`/`Wall`/`Ceiling`) for tools |
 | [node-schemas](node-schemas.md) | Zod schema pattern for node types, `createNode`, `updateNode` |
 | [events](events.md) | Typed event bus — emitting and listening to node and grid events |
+| [units](units.md) | Showing and typing lengths and areas: `formatLength` / `formatArea` / `parseLength`, metres inside |
 | [creating-rules](creating-rules.md) | How to add or update a page in this folder |
 
 ## Reading order for an architecture review

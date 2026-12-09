@@ -1,4 +1,11 @@
-import { type AnyNodeId, type RoofNode, type RoofSegmentNode, useScene } from '@pascal-app/core'
+import {
+  type AnyNodeId,
+  formatLength,
+  lengthUnitFor,
+  type RoofNode,
+  type RoofSegmentNode,
+  useScene,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { AnimatePresence } from 'motion/react'
 import Image from 'next/image'
@@ -172,6 +179,7 @@ function RoofSegmentTreeNode({
   const isSelected = useViewer((state) => state.selection.selectedIds.includes(node.id))
   const isHovered = useViewer((state) => state.hoveredId === node.id)
   const setSelection = useViewer((state) => state.setSelection)
+  const unit = useViewer((state) => state.unit)
   const setHoveredId = useViewer((state) => state.setHoveredId)
   const { startDrag, isDragging } = useTreeNodeDrag()
 
@@ -202,19 +210,20 @@ function RoofSegmentTreeNode({
     [node.id, isDragging, setSelection],
   )
 
+  const size = (metres: number) => formatLength(metres, lengthUnitFor(unit), { decimals: 1 })
+  const roofLabel = node.roofType.charAt(0).toUpperCase() + node.roofType.slice(1)
+  const defaultName = `${roofLabel} (${size(node.width)}×${size(node.depth)})`
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (e.button !== 0) return
-      const label = `${node.roofType.charAt(0).toUpperCase() + node.roofType.slice(1)} (${node.width.toFixed(1)}×${node.depth.toFixed(1)}m)`
-      startDrag(node.id, node.type, node.parentId as string, label, e.clientX, e.clientY)
+      startDrag(node.id, node.type, node.parentId as string, defaultName, e.clientX, e.clientY)
     },
-    [node.id, node.type, node.parentId, node.roofType, node.width, node.depth, startDrag],
+    [node.id, node.type, node.parentId, defaultName, startDrag],
   )
 
   const handleStartEditing = useCallback(() => setIsEditing(true), [])
   const handleStopEditing = useCallback(() => setIsEditing(false), [])
-
-  const defaultName = `${node.roofType.charAt(0).toUpperCase() + node.roofType.slice(1)} (${node.width.toFixed(1)}x${node.depth.toFixed(1)}m)`
 
   const hasAccessories = accessoryIds.length > 0
 
