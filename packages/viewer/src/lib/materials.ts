@@ -452,6 +452,21 @@ export function createMaterial(
     return materialCache.get(cacheKey)!
   }
 
+  const threeMaterial = createUncachedMaterial(material, shading)
+  materialCache.set(cacheKey, threeMaterial)
+  return threeMaterial
+}
+
+/**
+ * A new material the caller owns and may mutate. Use it instead of
+ * `createMaterial(...).clone()`: cloning a three.js node material drops its
+ * color, roughness, metalness and texture map.
+ */
+export function createUncachedMaterial(
+  material?: MaterialSchema,
+  shading: RenderShading = 'rendered',
+): THREE.Material {
+  const props = resolveMaterial(material)
   const map = getTexture(material)
   const materialParams: {
     color: string
@@ -477,7 +492,6 @@ export function createMaterial(
           metalness: props.metalness,
         })
 
-  materialCache.set(cacheKey, threeMaterial)
   return threeMaterial
 }
 

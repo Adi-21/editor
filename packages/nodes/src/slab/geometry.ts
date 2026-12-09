@@ -3,8 +3,8 @@ import {
   applyMaterialPresetToMaterials,
   type ColorPreset,
   createDefaultMaterial,
-  createMaterial,
   createSurfaceRoleMaterial,
+  createUncachedMaterial,
   DEFAULT_SLAB_MATERIAL,
   generateSlabGeometry,
   type RenderShading,
@@ -56,7 +56,7 @@ function getSlabMaterial(
   const material = preset
     ? createDefaultMaterial('#ffffff', 0.5, shading)
     : node.material
-      ? createMaterial(node.material, shading).clone()
+      ? createUncachedMaterial(node.material, shading)
       : DEFAULT_SLAB_MATERIAL(shading).clone()
 
   if (preset) {
