@@ -1,5 +1,7 @@
 # Pascal Editor — Progress Log
 
+> **Archived 2026-12-10.** This log covers work up to 2026-06. New progress goes in [`brain/log/`](../brain/log/), and the plan is [`ROADMAP.md`](../ROADMAP.md). Keep this file for history only; don't add to it.
+
 > Two parallel tracks, same engine / scene graph:
 > - **Track A — UX redesign** (interior designers). Strategy: [`docs/ux-redesign.md`](./ux-redesign.md).
 > - **Track B — Market v1: tablet-first floorplan → 3D**. Strategy: [`docs/market-v1-tablet.md`](./market-v1-tablet.md).

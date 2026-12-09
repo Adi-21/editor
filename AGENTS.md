@@ -1,6 +1,12 @@
-# Agent Instructions — `pascalorg/editor`
+# Agent Instructions — Beeaver
 
-Public, open-source home of `@pascal-app/{core,viewer,editor,mcp}` and the standalone editor app. Consumed both as npm packages and (in `pascalorg/private-editor`) as a git submodule.
+Beeaver turns 2D floor plans into 3D designs, for India and the UAE. It's built on a fork of the Pascal editor engine (`pascalorg/editor`, MIT). We follow our own roadmap and do **not** sync with upstream (`brain/decisions/0001-own-roadmap-no-upstream-sync.md`). Internal package names stay `@pascal-app/*`.
+
+## Roadmap & team brain (every task)
+
+- **What to build:** `ROADMAP.md`. Every piece of work maps to an item ID; claim the item before you start. Its Guardrails (G1–G13) apply to every change.
+- **Shared memory:** `brain/` records who is doing what, progress, issues and fixes, experiments, decisions and ideas. Run the `brain` skill when you start a roadmap item; when you hit or solve a non-obvious problem, run an experiment, make a lasting decision or have an idea; and **always before ending a session**.
+- Before debugging an error from scratch, grep `brain/issues/` for its message.
 
 ## Repo Shape
 
@@ -40,7 +46,7 @@ Read the relevant page in `wiki/architecture/` **before** writing code. The page
 
 ## When reviewing a PR
 
-Invoke the `review-architecture` skill (`.agents/skills/review-architecture/SKILL.md`). It loads the required architecture pages, fetches the diff, classifies each new file by layer, and reports findings grouped by severity.
+Invoke the `review-architecture` skill (`.agents/skills/review-architecture/SKILL.md`). It loads the required architecture pages, fetches the diff, classifies each new file by layer, and reports findings grouped by severity. Also check the change against the ROADMAP Guardrails.
 
 ## Operating rules
 
@@ -49,3 +55,4 @@ Invoke the `review-architecture` skill (`.agents/skills/review-architecture/SKIL
 - After two consecutive tool failures, stop and change approach.
 - Don't introduce backwards-compatibility shims, dead code, or speculative abstractions.
 - Don't write new comments unless they explain a non-obvious *why*.
+- Validate app changes with `cd apps/editor && bun run build` — `tsc` alone misses Server Component boundary errors.
