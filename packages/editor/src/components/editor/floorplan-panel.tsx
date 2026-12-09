@@ -16,7 +16,6 @@ import {
   type GuideNode,
   getRenderableSlabPolygon,
   getWallChordFrame,
-  getWallCurveLength,
   getWallPlanFootprint,
   type ItemNode,
   isCurvedWall,
@@ -57,7 +56,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { useShallow } from 'zustand/react/shallow'
 import {
   buildFloorplanItemEntry,
@@ -70,8 +68,7 @@ import {
 import { guideEmitter } from '../../lib/guide-events'
 import { sfxEmitter } from '../../lib/sfx-bus'
 import { cn } from '../../lib/utils'
-import type { GuideUiState } from '../../store/use-editor'
-import useEditor from '../../store/use-editor'
+import useEditor, { type GuideUiState } from '../../store/use-editor'
 import { FloorplanCursorIndicatorOverlay as Editor2dFloorplanCursorIndicatorOverlay } from '../editor-2d/floorplan-cursor-indicator-overlay'
 import { FloorplanSiteKeyHandler } from '../editor-2d/floorplan-hotkey-handlers'
 import { FloorplanRegistryActionMenu } from '../editor-2d/floorplan-registry-action-menu'
@@ -103,7 +100,6 @@ import {
   WALL_GRID_STEP,
   type WallPlanPoint,
 } from '../tools/wall/wall-drafting'
-
 import { PALETTE_COLORS } from '../ui/primitives/color-dot'
 import { resolveFloorplanBackgroundSelection } from './floorplan-background-selection'
 import { useFloorplanBackgroundPlacement } from './use-floorplan-background-placement'
@@ -119,7 +115,6 @@ const PANEL_MIN_HEIGHT = 320
 const PANEL_DEFAULT_WIDTH = 560
 const PANEL_DEFAULT_HEIGHT = 360
 const PANEL_MARGIN = 16
-const PANEL_DEFAULT_BOTTOM_OFFSET = 96
 const MIN_GRID_SCREEN_SPACING = 12
 const GRID_COORDINATE_PRECISION = 6
 const MAJOR_GRID_STEP = WALL_GRID_STEP * 2
@@ -128,7 +123,6 @@ const FLOORPLAN_MAJOR_GRID_STROKE_WIDTH = 0.26
 const FLOORPLAN_WALL_THICKNESS_SCALE = 1.18
 const FLOORPLAN_MIN_VISIBLE_WALL_THICKNESS = 0.13
 const FLOORPLAN_MAX_EXTRA_THICKNESS = 0.035
-const FLOORPLAN_PANEL_LAYOUT_STORAGE_KEY = 'pascal-editor-floorplan-panel-layout'
 const EMPTY_WALL_MITER_DATA = calculateLevelMiters([])
 const EDITOR_CURSOR = "url('/cursor.svg') 4 2, default"
 const FLOORPLAN_CURSOR_INDICATOR_LINE_HEIGHT = 18
@@ -137,12 +131,6 @@ const FLOORPLAN_CURSOR_BADGE_OFFSET_Y = 14
 const FLOORPLAN_CURSOR_MARKER_CORE_RADIUS_PX = 3
 const FLOORPLAN_CURSOR_MARKER_GLOW_RADIUS_PX = 10
 const FLOORPLAN_DRAFT_ANCHOR_RADIUS_PX = 7
-const FLOORPLAN_ENDPOINT_HANDLE_RADIUS_PX = 7
-const FLOORPLAN_ENDPOINT_HANDLE_SELECTED_RADIUS_PX = 8
-const FLOORPLAN_ENDPOINT_HANDLE_ACTIVE_RADIUS_PX = 9
-const FLOORPLAN_ENDPOINT_HANDLE_DOT_RADIUS_PX = 3
-const FLOORPLAN_ENDPOINT_HANDLE_ACTIVE_DOT_RADIUS_PX = 4
-const FLOORPLAN_CURVE_HANDLE_DOT_RADIUS_PX = 3
 const FLOORPLAN_POLYGON_VERTEX_RADIUS_PX = 6.5
 const FLOORPLAN_POLYGON_VERTEX_ACTIVE_RADIUS_PX = 7.5
 const FLOORPLAN_POLYGON_VERTEX_DOT_RADIUS_PX = 2.5
@@ -160,13 +148,10 @@ const FLOORPLAN_WALL_HIT_STROKE_WIDTH = 18
 const FLOORPLAN_WALL_STROKE_WIDTH = '1'
 const FLOORPLAN_OPENING_HIT_STROKE_WIDTH = 16
 const noopFloorplanStairHandler = () => {}
-const FLOORPLAN_OPENING_STROKE_WIDTH = 0.05
 const FLOORPLAN_ENDPOINT_HIT_STROKE_WIDTH = 18
 const FLOORPLAN_ENDPOINT_HOVER_GLOW_STROKE_WIDTH = 16
 const FLOORPLAN_ENDPOINT_HOVER_RING_STROKE_WIDTH = 7
 const FLOORPLAN_MARQUEE_DRAG_THRESHOLD_PX = 4
-const FLOORPLAN_ACTION_MENU_HORIZONTAL_PADDING = 60
-const FLOORPLAN_ACTION_MENU_MIN_ANCHOR_Y = 56
 const FLOORPLAN_DEFAULT_WINDOW_LOCAL_Y = 1.5
 
 // Match the guide plane footprint used in the 3D renderer so the 2D overlay aligns.
@@ -237,21 +222,6 @@ type ViewportBounds = {
 type OpeningNode = WindowNode | DoorNode
 
 type WallEndpoint = 'start' | 'end'
-
-type FloorplanCursorIndicator =
-  | {
-      kind: 'asset'
-      iconSrc: string
-    }
-  | {
-      kind: 'icon'
-      icon: string
-    }
-
-type PersistedPanelLayout = {
-  rect: PanelRect
-  viewport: ViewportBounds
-}
 
 type FloorplanSelectionBounds = {
   minX: number
@@ -627,44 +597,6 @@ const resizeCursorByDirection: Record<ResizeDirection, string> = {
   sw: 'nesw-resize',
 }
 
-const resizeHandleConfigurations: Array<{
-  direction: ResizeDirection
-  className: string
-}> = [
-  {
-    direction: 'n',
-    className: 'absolute top-0 left-4 right-4 z-20 h-2 cursor-ns-resize',
-  },
-  {
-    direction: 's',
-    className: 'absolute right-4 bottom-0 left-4 z-20 h-2 cursor-ns-resize',
-  },
-  {
-    direction: 'e',
-    className: 'absolute top-4 right-0 bottom-4 z-20 w-2 cursor-ew-resize',
-  },
-  {
-    direction: 'w',
-    className: 'absolute top-4 bottom-4 left-0 z-20 w-2 cursor-ew-resize',
-  },
-  {
-    direction: 'ne',
-    className: 'absolute top-0 right-0 z-20 h-4 w-4 cursor-nesw-resize',
-  },
-  {
-    direction: 'nw',
-    className: 'absolute top-0 left-0 z-20 h-4 w-4 cursor-nwse-resize',
-  },
-  {
-    direction: 'se',
-    className: 'absolute right-0 bottom-0 z-20 h-4 w-4 cursor-nwse-resize',
-  },
-  {
-    direction: 'sw',
-    className: 'absolute bottom-0 left-0 z-20 h-4 w-4 cursor-nesw-resize',
-  },
-]
-
 const guideCornerSigns: Record<GuideCorner, { x: -1 | 1; y: -1 | 1 }> = {
   nw: { x: -1, y: -1 },
   ne: { x: 1, y: -1 },
@@ -708,41 +640,6 @@ function toPoint2D(point: WallPlanPoint): Point2D {
 
 function toWallPlanPoint(point: Point2D): WallPlanPoint {
   return [point.x, point.y]
-}
-
-function getFloorplanEdgeNormal(start: WallPlanPoint, end: WallPlanPoint): WallPlanPoint | null {
-  const dx = end[0] - start[0]
-  const dy = end[1] - start[1]
-  const length = Math.hypot(dx, dy)
-  if (length < 1e-6) {
-    return null
-  }
-
-  return [-dy / length, dx / length]
-}
-
-function moveFloorplanPolygonEdge(
-  polygon: WallPlanPoint[],
-  edgeIndex: number,
-  edgeNormal: WallPlanPoint,
-  initialPlanPoint: WallPlanPoint,
-  nextPlanPoint: WallPlanPoint,
-): WallPlanPoint[] {
-  if (polygon.length < 2) {
-    return polygon
-  }
-
-  const edgeStartIndex = edgeIndex
-  const edgeEndIndex = (edgeStartIndex + 1) % polygon.length
-  const deltaX = nextPlanPoint[0] - initialPlanPoint[0]
-  const deltaY = nextPlanPoint[1] - initialPlanPoint[1]
-  const normalDistance = deltaX * edgeNormal[0] + deltaY * edgeNormal[1]
-
-  return polygon.map((point, index) =>
-    index === edgeStartIndex || index === edgeEndIndex
-      ? [point[0] + edgeNormal[0] * normalDistance, point[1] + edgeNormal[1] * normalDistance]
-      : point,
-  )
 }
 
 function toSvgX(value: number): number {
@@ -1093,171 +990,6 @@ function getFloorplanSelectionBounds(
   }
 }
 
-function isPointInsideSelectionBounds(point: Point2D, bounds: FloorplanSelectionBounds) {
-  return (
-    point.x >= bounds.minX &&
-    point.x <= bounds.maxX &&
-    point.y >= bounds.minY &&
-    point.y <= bounds.maxY
-  )
-}
-
-function isPointInsidePolygon(point: Point2D, polygon: Point2D[]) {
-  let isInside = false
-
-  for (
-    let currentIndex = 0, previousIndex = polygon.length - 1;
-    currentIndex < polygon.length;
-    previousIndex = currentIndex, currentIndex += 1
-  ) {
-    const current = polygon[currentIndex]
-    const previous = polygon[previousIndex]
-
-    if (!(current && previous)) {
-      continue
-    }
-
-    const intersects =
-      current.y > point.y !== previous.y > point.y &&
-      point.x <
-        ((previous.x - current.x) * (point.y - current.y)) / (previous.y - current.y) + current.x
-
-    if (intersects) {
-      isInside = !isInside
-    }
-  }
-
-  return isInside
-}
-
-function getLineOrientation(start: Point2D, end: Point2D, point: Point2D) {
-  return (end.x - start.x) * (point.y - start.y) - (end.y - start.y) * (point.x - start.x)
-}
-
-function isPointOnSegment(point: Point2D, start: Point2D, end: Point2D) {
-  const epsilon = 1e-9
-
-  return (
-    Math.abs(getLineOrientation(start, end, point)) <= epsilon &&
-    point.x >= Math.min(start.x, end.x) - epsilon &&
-    point.x <= Math.max(start.x, end.x) + epsilon &&
-    point.y >= Math.min(start.y, end.y) - epsilon &&
-    point.y <= Math.max(start.y, end.y) + epsilon
-  )
-}
-
-function doSegmentsIntersect(
-  firstStart: Point2D,
-  firstEnd: Point2D,
-  secondStart: Point2D,
-  secondEnd: Point2D,
-) {
-  const orientation1 = getLineOrientation(firstStart, firstEnd, secondStart)
-  const orientation2 = getLineOrientation(firstStart, firstEnd, secondEnd)
-  const orientation3 = getLineOrientation(secondStart, secondEnd, firstStart)
-  const orientation4 = getLineOrientation(secondStart, secondEnd, firstEnd)
-
-  const hasProperIntersection =
-    ((orientation1 > 0 && orientation2 < 0) || (orientation1 < 0 && orientation2 > 0)) &&
-    ((orientation3 > 0 && orientation4 < 0) || (orientation3 < 0 && orientation4 > 0))
-
-  if (hasProperIntersection) {
-    return true
-  }
-
-  return (
-    isPointOnSegment(secondStart, firstStart, firstEnd) ||
-    isPointOnSegment(secondEnd, firstStart, firstEnd) ||
-    isPointOnSegment(firstStart, secondStart, secondEnd) ||
-    isPointOnSegment(firstEnd, secondStart, secondEnd)
-  )
-}
-
-function doesPolygonIntersectSelectionBounds(polygon: Point2D[], bounds: FloorplanSelectionBounds) {
-  if (polygon.length === 0) {
-    return false
-  }
-
-  if (polygon.some((point) => isPointInsideSelectionBounds(point, bounds))) {
-    return true
-  }
-
-  const boundsCorners: [Point2D, Point2D, Point2D, Point2D] = [
-    { x: bounds.minX, y: bounds.minY },
-    { x: bounds.maxX, y: bounds.minY },
-    { x: bounds.maxX, y: bounds.maxY },
-    { x: bounds.minX, y: bounds.maxY },
-  ]
-
-  if (boundsCorners.some((corner) => isPointInsidePolygon(corner, polygon))) {
-    return true
-  }
-
-  const boundsEdges = [
-    [boundsCorners[0], boundsCorners[1]],
-    [boundsCorners[1], boundsCorners[2]],
-    [boundsCorners[2], boundsCorners[3]],
-    [boundsCorners[3], boundsCorners[0]],
-  ] as const
-
-  for (let index = 0; index < polygon.length; index += 1) {
-    const start = polygon[index]
-    const end = polygon[(index + 1) % polygon.length]
-
-    if (!(start && end)) {
-      continue
-    }
-
-    for (const [edgeStart, edgeEnd] of boundsEdges) {
-      if (doSegmentsIntersect(start, end, edgeStart, edgeEnd)) {
-        return true
-      }
-    }
-  }
-
-  return false
-}
-
-function getDistanceToWallSegment(point: Point2D, start: WallPlanPoint, end: WallPlanPoint) {
-  const dx = end[0] - start[0]
-  const dy = end[1] - start[1]
-  const lengthSquared = dx * dx + dy * dy
-
-  if (lengthSquared <= Number.EPSILON) {
-    return Math.hypot(point.x - start[0], point.y - start[1])
-  }
-
-  const projection = clamp(
-    ((point.x - start[0]) * dx + (point.y - start[1]) * dy) / lengthSquared,
-    0,
-    1,
-  )
-  const projectedX = start[0] + dx * projection
-  const projectedY = start[1] + dy * projection
-
-  return Math.hypot(point.x - projectedX, point.y - projectedY)
-}
-
-function normalizePlanVector(vector: Point2D): Point2D | null {
-  const length = Math.hypot(vector.x, vector.y)
-  if (length <= 1e-9) {
-    return null
-  }
-
-  return {
-    x: vector.x / length,
-    y: vector.y / length,
-  }
-}
-
-function dotPlanVectors(a: Point2D, b: Point2D) {
-  return a.x * b.x + a.y * b.y
-}
-
-function crossPlanVectors(a: Point2D, b: Point2D) {
-  return a.x * b.y - a.y * b.x
-}
-
 function getViewportBounds(): ViewportBounds {
   if (typeof window === 'undefined') {
     return {
@@ -1296,106 +1028,6 @@ function constrainPanelRect(rect: PanelRect, bounds: ViewportBounds): PanelRect 
   )
 
   return { x, y, width, height }
-}
-
-function getPanelPositionRatios(rect: PanelRect, bounds: ViewportBounds) {
-  const availableX = Math.max(bounds.width - rect.width - PANEL_MARGIN * 2, 0)
-  const availableY = Math.max(bounds.height - rect.height - PANEL_MARGIN * 2, 0)
-
-  return {
-    xRatio: availableX > 0 ? (rect.x - PANEL_MARGIN) / availableX : 0.5,
-    yRatio: availableY > 0 ? (rect.y - PANEL_MARGIN) / availableY : 0.5,
-  }
-}
-
-function adaptPanelRectToBounds(
-  rect: PanelRect,
-  previousBounds: ViewportBounds,
-  nextBounds: ViewportBounds,
-): PanelRect {
-  const normalizedRect = constrainPanelRect(rect, previousBounds)
-  const { xRatio, yRatio } = getPanelPositionRatios(normalizedRect, previousBounds)
-  const { minWidth, maxWidth, minHeight, maxHeight } = getPanelSizeLimits(nextBounds)
-  const width = clamp(normalizedRect.width, minWidth, maxWidth)
-  const height = clamp(normalizedRect.height, minHeight, maxHeight)
-  const availableX = Math.max(nextBounds.width - width - PANEL_MARGIN * 2, 0)
-  const availableY = Math.max(nextBounds.height - height - PANEL_MARGIN * 2, 0)
-
-  return constrainPanelRect(
-    {
-      x: PANEL_MARGIN + availableX * xRatio,
-      y: PANEL_MARGIN + availableY * yRatio,
-      width,
-      height,
-    },
-    nextBounds,
-  )
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
-function isValidPanelRect(value: unknown): value is PanelRect {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    isFiniteNumber((value as PanelRect).x) &&
-    isFiniteNumber((value as PanelRect).y) &&
-    isFiniteNumber((value as PanelRect).width) &&
-    isFiniteNumber((value as PanelRect).height)
-  )
-}
-
-function isValidViewportBounds(value: unknown): value is ViewportBounds {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    isFiniteNumber((value as ViewportBounds).width) &&
-    isFiniteNumber((value as ViewportBounds).height)
-  )
-}
-
-function readPersistedPanelLayout(currentBounds: ViewportBounds): PanelRect | null {
-  if (typeof window === 'undefined') {
-    return null
-  }
-
-  try {
-    const rawLayout = window.localStorage.getItem(FLOORPLAN_PANEL_LAYOUT_STORAGE_KEY)
-    if (!rawLayout) {
-      return null
-    }
-
-    const parsedLayout = JSON.parse(rawLayout) as Partial<PersistedPanelLayout>
-    if (!(isValidPanelRect(parsedLayout.rect) && isValidViewportBounds(parsedLayout.viewport))) {
-      return null
-    }
-
-    return adaptPanelRectToBounds(parsedLayout.rect, parsedLayout.viewport, currentBounds)
-  } catch {
-    return null
-  }
-}
-
-function writePersistedPanelLayout(layout: PersistedPanelLayout) {
-  if (typeof window === 'undefined') {
-    return
-  }
-
-  window.localStorage.setItem(FLOORPLAN_PANEL_LAYOUT_STORAGE_KEY, JSON.stringify(layout))
-}
-
-function getInitialPanelRect(bounds: ViewportBounds): PanelRect {
-  return constrainPanelRect(
-    {
-      x: bounds.width - PANEL_DEFAULT_WIDTH - PANEL_MARGIN,
-      y: bounds.height - PANEL_DEFAULT_HEIGHT - PANEL_DEFAULT_BOTTOM_OFFSET,
-      width: PANEL_DEFAULT_WIDTH,
-      height: PANEL_DEFAULT_HEIGHT,
-    },
-    bounds,
-  )
 }
 
 function movePanelRect(
@@ -1481,29 +1113,6 @@ function rotatePlanVector(x: number, y: number, rotation: number): [number, numb
   return rotateSharedPlanVector(x, y, rotation)
 }
 
-function getPolygonBounds(points: Point2D[]) {
-  let minX = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-
-  for (const point of points) {
-    minX = Math.min(minX, point.x)
-    maxX = Math.max(maxX, point.x)
-    minY = Math.min(minY, point.y)
-    maxY = Math.max(maxY, point.y)
-  }
-
-  return {
-    minX,
-    maxX,
-    minY,
-    maxY,
-    width: maxX - minX,
-    height: maxY - minY,
-  }
-}
-
 function rotateSvgPoint(point: SvgPoint, rotationDegrees: number): SvgPoint {
   if (rotationDegrees === 0) {
     return point
@@ -1542,61 +1151,6 @@ function projectSvgPointToSurface(
   return {
     x: ((svgPoint.x - viewBox.minX) / viewBox.width) * surfaceSize.width,
     y: ((svgPoint.y - viewBox.minY) / viewBox.height) * surfaceSize.height,
-  }
-}
-
-function getFloorplanActionMenuPosition(
-  points: Point2D[],
-  viewBox: { minX: number; minY: number; width: number; height: number },
-  surfaceSize: { width: number; height: number },
-  rotationDegrees = 0,
-) {
-  if (points.length === 0) {
-    return null
-  }
-
-  let minX = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-
-  for (const point of points) {
-    const svgPoint = rotateSvgPoint(toSvgPoint(point), rotationDegrees)
-    minX = Math.min(minX, svgPoint.x)
-    maxX = Math.max(maxX, svgPoint.x)
-    minY = Math.min(minY, svgPoint.y)
-    maxY = Math.max(maxY, svgPoint.y)
-  }
-
-  if (
-    !(
-      Number.isFinite(minX) &&
-      Number.isFinite(maxX) &&
-      Number.isFinite(minY) &&
-      Number.isFinite(maxY)
-    )
-  ) {
-    return null
-  }
-
-  if (
-    maxX < viewBox.minX ||
-    minX > viewBox.minX + viewBox.width ||
-    maxY < viewBox.minY ||
-    minY > viewBox.minY + viewBox.height
-  ) {
-    return null
-  }
-
-  const anchorX = (((minX + maxX) / 2 - viewBox.minX) / viewBox.width) * surfaceSize.width
-  const anchorY = ((minY - viewBox.minY) / viewBox.height) * surfaceSize.height
-
-  return {
-    x: Math.min(
-      Math.max(anchorX, FLOORPLAN_ACTION_MENU_HORIZONTAL_PADDING),
-      surfaceSize.width - FLOORPLAN_ACTION_MENU_HORIZONTAL_PADDING,
-    ),
-    y: Math.max(anchorY, FLOORPLAN_ACTION_MENU_MIN_ANCHOR_Y),
   }
 }
 
@@ -1719,82 +1273,8 @@ function getColumnPlanFootprint(column: ColumnNode): Point2D[] {
   })
 }
 
-function interpolatePlanPoint(start: Point2D, end: Point2D, t: number): Point2D {
-  return {
-    x: start.x + (end.x - start.x) * t,
-    y: start.y + (end.y - start.y) * t,
-  }
-}
-
 function getPlanPointDistance(start: Point2D, end: Point2D): number {
   return Math.hypot(end.x - start.x, end.y - start.y)
-}
-
-function getPointToSegmentDistanceSquared(point: Point2D, start: Point2D, end: Point2D): number {
-  const dx = end.x - start.x
-  const dy = end.y - start.y
-  const lengthSquared = dx * dx + dy * dy
-  if (lengthSquared <= Number.EPSILON) {
-    return (point.x - start.x) ** 2 + (point.y - start.y) ** 2
-  }
-
-  const t = clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1)
-  const projection = {
-    x: start.x + dx * t,
-    y: start.y + dy * t,
-  }
-
-  return (point.x - projection.x) ** 2 + (point.y - projection.y) ** 2
-}
-
-function getClosestPolygonEdgeIndex(point: Point2D, polygon: Point2D[]): number {
-  let closestIndex = 0
-  let closestDistanceSquared = Number.POSITIVE_INFINITY
-
-  for (let index = 0; index < polygon.length; index += 1) {
-    const start = polygon[index]
-    const end = polygon[(index + 1) % polygon.length]
-    if (!(start && end)) {
-      continue
-    }
-
-    const distanceSquared = getPointToSegmentDistanceSquared(point, start, end)
-    if (distanceSquared < closestDistanceSquared) {
-      closestDistanceSquared = distanceSquared
-      closestIndex = index
-    }
-  }
-
-  return closestIndex
-}
-
-function getClosestPolygonVertexIndex(point: Point2D, polygon: Point2D[]): number {
-  let closestIndex = 0
-  let closestDistanceSquared = Number.POSITIVE_INFINITY
-
-  for (let index = 0; index < polygon.length; index += 1) {
-    const vertex = polygon[index]
-    if (!vertex) {
-      continue
-    }
-
-    const distanceSquared = (point.x - vertex.x) ** 2 + (point.y - vertex.y) ** 2
-    if (distanceSquared < closestDistanceSquared) {
-      closestDistanceSquared = distanceSquared
-      closestIndex = index
-    }
-  }
-
-  return closestIndex
-}
-
-function movePlanPointTowards(start: Point2D, end: Point2D, distance: number): Point2D {
-  const totalDistance = getPlanPointDistance(start, end)
-  if (totalDistance <= Number.EPSILON || distance <= 0) {
-    return start
-  }
-
-  return interpolatePlanPoint(start, end, Math.min(1, distance / totalDistance))
 }
 
 function getNormalizedFloorplanStairSweepAngle(stair: StairNode) {
@@ -1859,16 +1339,6 @@ function getFloorplanCurvedStairHitPolygon(stair: StairNode): Point2D[] {
   return [...outerPoints, ...innerPoints.reverse()]
 }
 
-function isPointInsidePolygonWithHoles(
-  point: Point2D,
-  polygon: Point2D[],
-  holes: Point2D[][] = [],
-) {
-  return (
-    isPointInsidePolygon(point, polygon) && !holes.some((hole) => isPointInsidePolygon(point, hole))
-  )
-}
-
 function isPointNearPlanPoint(a: WallPlanPoint, b: WallPlanPoint, threshold = 0.25) {
   return Math.abs(a[0] - b[0]) < threshold && Math.abs(a[1] - b[1]) < threshold
 }
@@ -1916,96 +1386,6 @@ function snapPolygonDraftPoint({
   }
 
   return calculatePolygonSnapPoint(start, snappedPoint)
-}
-
-function pointMatchesWallPlanPoint(
-  point: Point2D | undefined,
-  planPoint: WallPlanPoint,
-  epsilon = 1e-6,
-): boolean {
-  if (!point) {
-    return false
-  }
-
-  return Math.abs(point.x - planPoint[0]) <= epsilon && Math.abs(point.y - planPoint[1]) <= epsilon
-}
-
-function getFloorplanFenceLength(fence: FenceNode) {
-  return isCurvedWall(fence)
-    ? getWallCurveLength(fence)
-    : Math.hypot(fence.end[0] - fence.start[0], fence.end[1] - fence.start[1])
-}
-
-function getFloorplanFenceMarkerTs(fence: FenceNode) {
-  const fenceLength = getFloorplanFenceLength(fence)
-  if (fenceLength <= 0.24) {
-    return [0.5]
-  }
-
-  const spacing = clamp(
-    fence.style === 'privacy' ? fence.postSpacing * 0.72 : fence.postSpacing,
-    0.34,
-    1.5,
-  )
-  const inset = clamp(
-    Math.max(fence.postSize * 1.25, fence.edgeInset * 10),
-    0.18,
-    Math.min(0.48, fenceLength * 0.22),
-  )
-  const usableLength = Math.max(fenceLength - inset * 2, 0)
-
-  if (usableLength <= 0.001) {
-    return [0.5]
-  }
-
-  const markerCount = Math.max(1, Math.min(24, Math.floor(usableLength / spacing) + 1))
-  if (markerCount === 1) {
-    return [0.5]
-  }
-
-  return Array.from({ length: markerCount }, (_, index) =>
-    clamp((inset + (usableLength * index) / (markerCount - 1)) / fenceLength, 0.08, 0.92),
-  )
-}
-
-function getWallHoverSidePaths(polygon: Point2D[], wall: WallNode): [string, string] | null {
-  if (polygon.length < 4) {
-    return null
-  }
-
-  if (isCurvedWall(wall) && polygon.length >= 6 && polygon.length % 2 === 0) {
-    const sidePointCount = polygon.length / 2
-    const rightSidePath = buildSvgPolylinePath(polygon.slice(0, sidePointCount))
-    const leftSidePath = buildSvgPolylinePath(polygon.slice(sidePointCount).reverse())
-
-    if (!(rightSidePath && leftSidePath)) {
-      return null
-    }
-
-    return [rightSidePath, leftSidePath]
-  }
-
-  const startRight = polygon[0]
-  const endRight = polygon[1]
-  const hasEndCenterPoint = pointMatchesWallPlanPoint(polygon[2], wall.end)
-  const endLeft = polygon[hasEndCenterPoint ? 3 : 2]
-  const lastPoint = polygon[polygon.length - 1]
-  const hasStartCenterPoint = pointMatchesWallPlanPoint(lastPoint, wall.start)
-  const startLeft = polygon[hasStartCenterPoint ? polygon.length - 2 : polygon.length - 1]
-
-  if (!(startRight && endRight && endLeft && startLeft)) {
-    return null
-  }
-
-  const svgStartRight = toSvgPoint(startRight)
-  const svgEndRight = toSvgPoint(endRight)
-  const svgStartLeft = toSvgPoint(startLeft)
-  const svgEndLeft = toSvgPoint(endLeft)
-
-  const rightSidePath = `M ${svgStartRight.x} ${svgStartRight.y} L ${svgEndRight.x} ${svgEndRight.y}`
-  const leftSidePath = `M ${svgStartLeft.x} ${svgStartLeft.y} L ${svgEndLeft.x} ${svgEndLeft.y}`
-
-  return [rightSidePath, leftSidePath]
 }
 
 function buildDraftWall(levelId: string, start: WallPlanPoint, end: WallPlanPoint): WallNode {
@@ -2076,32 +1456,6 @@ function buildWallWithUpdatedEndpoints(
     start,
     end,
   }
-}
-
-function getLinkedWallSnapshots(
-  walls: WallNode[],
-  wallId: WallNode['id'],
-  originalStart: WallPlanPoint,
-  originalEnd: WallPlanPoint,
-): LinkedWallSnapshot[] {
-  return walls
-    .filter((wall) => {
-      if (wall.id === wallId) {
-        return false
-      }
-
-      return (
-        pointsEqual(wall.start, originalStart) ||
-        pointsEqual(wall.start, originalEnd) ||
-        pointsEqual(wall.end, originalStart) ||
-        pointsEqual(wall.end, originalEnd)
-      )
-    })
-    .map((wall) => ({
-      id: wall.id,
-      start: [...wall.start] as WallPlanPoint,
-      end: [...wall.end] as WallPlanPoint,
-    }))
 }
 
 function getLinkedWallUpdates(
@@ -2198,72 +1552,6 @@ function formatReferenceScaleLabel(value: number, unit: ReferenceScaleUnit) {
   return `${formatNumber(value)} ${getReferenceScaleUnitLabel(unit)}`
 }
 
-function getPolygonAreaAndCentroid(polygon: Point2D[]) {
-  let cx = 0
-  let cy = 0
-  let area = 0
-
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const p1 = polygon[j]!
-    const p2 = polygon[i]!
-    const f = p1.x * p2.y - p2.x * p1.y
-    cx += (p1.x + p2.x) * f
-    cy += (p1.y + p2.y) * f
-    area += f
-  }
-
-  area /= 2
-
-  if (Math.abs(area) < 1e-9) {
-    return { area: 0, centroid: polygon[0] ?? { x: 0, y: 0 } }
-  }
-
-  cx /= 6 * area
-  cy /= 6 * area
-
-  return { area: Math.abs(area), centroid: { x: cx, y: cy } }
-}
-
-function getSlabArea(polygon: Point2D[], holes: Point2D[][]) {
-  const outer = getPolygonAreaAndCentroid(polygon)
-  let totalArea = outer.area
-  for (const hole of holes) {
-    totalArea -= getPolygonAreaAndCentroid(hole).area
-  }
-  return { area: Math.max(0, totalArea), centroid: outer.centroid }
-}
-
-function formatArea(
-  areaSqM: number,
-  unit: 'metric' | 'imperial',
-  metersPerUnit: number | null = null,
-) {
-  const scaledAreaSqM =
-    metersPerUnit && metersPerUnit > 0 ? areaSqM * metersPerUnit * metersPerUnit : areaSqM
-
-  if (unit === 'imperial') {
-    const areaSqFt = scaledAreaSqM * 10.763_910_4
-    return (
-      <>
-        {Math.round(areaSqFt).toLocaleString()}
-        <tspan dx="0.12em">ft</tspan>
-        <tspan baselineShift="super" fontSize="0.75em">
-          2
-        </tspan>
-      </>
-    )
-  }
-  return (
-    <>
-      {Number.parseFloat(scaledAreaSqM.toFixed(1))}
-      <tspan dx="0.12em">m</tspan>
-      <tspan baselineShift="super" fontSize="0.75em">
-        2
-      </tspan>
-    </>
-  )
-}
-
 function getOpeningFootprint(wall: WallNode, node: WindowNode | DoorNode): Point2D[] {
   const [x1, z1] = wall.start
   const [x2, z2] = wall.end
@@ -2329,21 +1617,6 @@ function getOpeningCenterLine(polygon: Point2D[]) {
       y: (p2!.y + p3!.y) / 2,
     },
   }
-}
-
-function isOpeningPlanFlipped(rotation: [number, number, number]) {
-  const normalized =
-    ((((rotation[1] % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) + 1e-6) % (Math.PI * 2)
-
-  return normalized > Math.PI / 2 && normalized < (Math.PI * 3) / 2
-}
-
-function getFlippedHingesSide(hingesSide: DoorNode['hingesSide']) {
-  return hingesSide === 'left' ? 'right' : 'left'
-}
-
-function getFlippedSwingDirection(swingDirection: DoorNode['swingDirection']) {
-  return swingDirection === 'inward' ? 'outward' : 'inward'
 }
 
 function normalizeGridCoordinate(value: number): number {
@@ -2661,107 +1934,6 @@ function FloorplanGuideImage({
       />
     </g>
   )
-}
-
-function worldToBuildingLocalPlanPoint(
-  worldPosition: [number, number, number],
-  buildingOrigin: [number, number, number],
-  buildingRotationY: number,
-): Point2D {
-  const dx = worldPosition[0] - buildingOrigin[0]
-  const dz = worldPosition[2] - buildingOrigin[2]
-  const cos = Math.cos(buildingRotationY)
-  const sin = Math.sin(buildingRotationY)
-
-  return {
-    x: dx * cos + dz * sin,
-    y: -dx * sin + dz * cos,
-  }
-}
-
-function getRoofSegmentCenter(
-  roof: RoofNode,
-  segment: RoofSegmentNode,
-  worldPositionOverride?: Point2D,
-): Point2D {
-  if (worldPositionOverride) {
-    return worldPositionOverride
-  }
-
-  const cos = Math.cos(roof.rotation)
-  const sin = Math.sin(roof.rotation)
-  const localX = segment.position[0]
-  const localZ = segment.position[2]
-
-  return {
-    x: roof.position[0] + localX * cos - localZ * sin,
-    y: roof.position[2] + localX * sin + localZ * cos,
-  }
-}
-
-function getRoofSegmentPolygon(
-  roof: RoofNode,
-  segment: RoofSegmentNode,
-  options?: {
-    localRotation?: number
-    worldPositionOverride?: Point2D
-  },
-): Point2D[] {
-  const center = getRoofSegmentCenter(roof, segment, options?.worldPositionOverride)
-  const rotation = roof.rotation + (options?.localRotation ?? segment.rotation)
-  const cos = Math.cos(rotation)
-  const sin = Math.sin(rotation)
-  const halfWidth = segment.width / 2
-  const halfDepth = segment.depth / 2
-
-  const corners: Array<[number, number]> = [
-    [-halfWidth, -halfDepth],
-    [halfWidth, -halfDepth],
-    [halfWidth, halfDepth],
-    [-halfWidth, halfDepth],
-  ]
-
-  return corners.map(([x, y]) => ({
-    x: center.x + x * cos - y * sin,
-    y: center.y + x * sin + y * cos,
-  }))
-}
-
-function getRoofSegmentRidgeLine(
-  roof: RoofNode,
-  segment: RoofSegmentNode,
-  options?: {
-    localRotation?: number
-    worldPositionOverride?: Point2D
-  },
-): FloorplanLineSegment | null {
-  if (segment.roofType === 'flat') {
-    return null
-  }
-
-  const center = getRoofSegmentCenter(roof, segment, options?.worldPositionOverride)
-  const rotation = roof.rotation + (options?.localRotation ?? segment.rotation)
-  const ridgeAxis =
-    segment.roofType === 'gable' || segment.roofType === 'gambrel'
-      ? 'x'
-      : segment.roofType === 'dutch'
-        ? segment.width >= segment.depth
-          ? 'x'
-          : 'z'
-        : 'z'
-  const axisAngle = ridgeAxis === 'x' ? rotation : rotation + Math.PI / 2
-  const halfSpan = ridgeAxis === 'x' ? segment.width / 2 : segment.depth / 2
-
-  return {
-    start: {
-      x: center.x - halfSpan * Math.cos(axisAngle),
-      y: center.y - halfSpan * Math.sin(axisAngle),
-    },
-    end: {
-      x: center.x + halfSpan * Math.cos(axisAngle),
-      y: center.y + halfSpan * Math.sin(axisAngle),
-    },
-  }
 }
 
 const FloorplanGridLayer = memo(function FloorplanGridLayer({
@@ -3293,262 +2465,6 @@ const FloorplanSiteLayer = memo(function FloorplanSiteLayer({
     />
   )
 })
-
-const FloorplanZoneLayer = memo(function FloorplanZoneLayer({
-  canSelectZones,
-  hoveredZoneId,
-  isDeleteMode,
-  onZoneHoverChange,
-  onZoneSelect,
-  palette,
-  selectedZoneId,
-  zonePolygons,
-}: {
-  canSelectZones: boolean
-  hoveredZoneId: ZoneNodeType['id'] | null
-  isDeleteMode: boolean
-  onZoneHoverChange: (zoneId: ZoneNodeType['id'] | null) => void
-  onZoneSelect: (zoneId: ZoneNodeType['id'], event: ReactMouseEvent<SVGElement>) => void
-  palette: FloorplanPalette
-  selectedZoneId: ZoneNodeType['id'] | null
-  zonePolygons: ZonePolygonEntry[]
-}) {
-  return (
-    <>
-      {zonePolygons.map(({ zone, points }) => {
-        const isSelected = selectedZoneId === zone.id
-        const isHovered = hoveredZoneId === zone.id
-        const isDeleteHovered = isDeleteMode && isHovered
-
-        return (
-          <g key={zone.id}>
-            <polygon
-              fill={isDeleteHovered ? palette.deleteFill : zone.color}
-              fillOpacity={isDeleteHovered ? 0.22 : isSelected ? 0.28 : 0.16}
-              pointerEvents="none"
-              points={points}
-              stroke={
-                isDeleteHovered
-                  ? palette.deleteStroke
-                  : isSelected
-                    ? palette.selectedStroke
-                    : zone.color
-              }
-              strokeLinejoin="round"
-              strokeOpacity={isDeleteHovered || isSelected ? 0.96 : 0.72}
-              strokeWidth={isDeleteHovered || isSelected ? '0.08' : '0.05'}
-              vectorEffect="non-scaling-stroke"
-            />
-            {canSelectZones && (
-              <polygon
-                fill="none"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onZoneSelect(zone.id, event)
-                }}
-                onPointerEnter={() => onZoneHoverChange(zone.id)}
-                onPointerLeave={() => onZoneHoverChange(null)}
-                pointerEvents="stroke"
-                points={points}
-                stroke="transparent"
-                strokeLinejoin="round"
-                strokeWidth={FLOORPLAN_WALL_HIT_STROKE_WIDTH}
-                style={{ cursor: EDITOR_CURSOR }}
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-          </g>
-        )
-      })}
-    </>
-  )
-})
-
-const FLOORPLAN_ZONE_LABEL_FONT_SIZE = 0.2
-
-function FloorplanZoneLabelInput({
-  centroid,
-  svgRef,
-  viewBox,
-  zone,
-  onDone,
-}: {
-  centroid: { x: number; y: number }
-  svgRef: React.RefObject<SVGSVGElement | null>
-  viewBox: { minX: number; minY: number; width: number; height: number }
-  zone: ZoneNodeType
-  onDone: () => void
-}) {
-  const updateNode = useScene((s) => s.updateNode)
-  const [value, setValue] = useState(zone.name)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    })
-  }, [])
-
-  const save = useCallback(() => {
-    const trimmed = value.trim()
-    if (trimmed && trimmed !== zone.name) {
-      updateNode(zone.id, { name: trimmed })
-    }
-    onDone()
-  }, [value, zone.id, zone.name, updateNode, onDone])
-
-  // Convert SVG coordinates to screen pixel position
-  const svgEl = svgRef.current
-  if (!svgEl) return null
-  const rect = svgEl.getBoundingClientRect()
-  const screenX = ((centroid.x - viewBox.minX) / viewBox.width) * rect.width + rect.left
-  const screenY = ((centroid.y - viewBox.minY) / viewBox.height) * rect.height + rect.top
-
-  return createPortal(
-    <input
-      onBlur={save}
-      onChange={(e) => setValue(e.target.value)}
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          save()
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          onDone()
-        }
-      }}
-      onMouseDown={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      ref={inputRef}
-      style={{
-        position: 'fixed',
-        left: screenX,
-        top: screenY,
-        transform: 'translate(-50%, -50%)',
-        border: 'none',
-        borderBottom: `1px solid ${zone.color}`,
-        background: 'transparent',
-        color: 'white',
-        textShadow: `-1px -1px 0 ${zone.color}, 1px -1px 0 ${zone.color}, -1px 1px 0 ${zone.color}, 1px 1px 0 ${zone.color}`,
-        outline: 'none',
-        textAlign: 'center',
-        fontSize: '14px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        padding: '2px 4px',
-        margin: 0,
-        zIndex: 100,
-        width: `${Math.max((value || zone.name || '').length + 2, 6)}ch`,
-      }}
-      type="text"
-      value={value}
-    />,
-    document.body,
-  )
-}
-
-// Pencil icon as an SVG path (Lucide pencil simplified), rendered relative to the label
-const PENCIL_ICON_SIZE = FLOORPLAN_ZONE_LABEL_FONT_SIZE * 0.6
-
-function FloorplanZoneLabel({
-  centroid,
-  onHoverChange,
-  onLabelClick,
-  zone,
-}: {
-  centroid: { x: number; y: number }
-  onHoverChange: (zoneId: ZoneNodeType['id'] | null) => void
-  onLabelClick: (zoneId: ZoneNodeType['id'], event: ReactMouseEvent<SVGElement>) => void
-  zone: ZoneNodeType
-}) {
-  const [hovered, setHovered] = useState(false)
-  const textRef = useRef<SVGTextElement>(null)
-  const [textWidth, setTextWidth] = useState(0)
-  const mode = useEditor((s) => s.mode)
-  const deleteNode = useScene((s) => s.deleteNode)
-  const setSelection = useViewer((s) => s.setSelection)
-
-  useEffect(() => {
-    if (textRef.current) {
-      setTextWidth(textRef.current.getComputedTextLength())
-    }
-  }, [])
-
-  const isDeleteMode = mode === 'delete'
-
-  return (
-    <g
-      cursor="pointer"
-      onClick={(e) => {
-        e.stopPropagation()
-        if (isDeleteMode) {
-          sfxEmitter.emit('sfx:structure-delete')
-          deleteNode(zone.id as AnyNodeId)
-          setSelection({ zoneId: null })
-          return
-        }
-        onLabelClick(zone.id, e)
-      }}
-      onPointerEnter={() => {
-        setHovered(true)
-        onHoverChange(zone.id)
-      }}
-      onPointerLeave={() => {
-        setHovered(false)
-        onHoverChange(null)
-      }}
-      pointerEvents="auto"
-      style={{ userSelect: 'none' }}
-    >
-      <text
-        dominantBaseline="central"
-        fill={isDeleteMode && hovered ? '#fecaca' : 'white'}
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fontSize={FLOORPLAN_ZONE_LABEL_FONT_SIZE}
-        fontWeight="500"
-        paintOrder="stroke"
-        ref={textRef}
-        stroke={isDeleteMode && hovered ? '#dc2626' : zone.color}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={FLOORPLAN_ZONE_LABEL_FONT_SIZE * 0.35}
-        textAnchor="middle"
-        x={centroid.x}
-        y={centroid.y}
-      >
-        {zone.name}
-      </text>
-      {/* Pencil icon — visible on hover */}
-      {hovered && textWidth > 0 && (
-        <g
-          transform={`translate(${centroid.x + textWidth / 2 + PENCIL_ICON_SIZE * 0.5}, ${centroid.y - PENCIL_ICON_SIZE / 2})`}
-        >
-          <g transform={`scale(${PENCIL_ICON_SIZE / 24})`}>
-            <path
-              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
-              fill="none"
-              paintOrder="stroke"
-              stroke={zone.color}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={3}
-            />
-            <path
-              d="m15 5 4 4"
-              fill="none"
-              stroke={zone.color}
-              strokeLinecap="round"
-              strokeWidth={3}
-            />
-          </g>
-        </g>
-      )}
-    </g>
-  )
-}
 
 const FloorplanPolygonHandleLayer = memo(function FloorplanPolygonHandleLayer({
   edgeHandles = [],
@@ -4736,10 +3652,7 @@ export function FloorplanPanel() {
   const canSelectFloorplanElevators = canSelectFloorplanItems
   const canSelectFloorplanSpawns = canSelectFloorplanItems
   const canFocusFloorplanItems =
-    mode === 'select' &&
-    floorplanSelectionTool === 'click' &&
-    !movingNode &&
-    !movingFenceEndpoint
+    mode === 'select' && floorplanSelectionTool === 'click' && !movingNode && !movingFenceEndpoint
   const canFocusFloorplanStairs = canFocusFloorplanItems
   const canFocusFloorplanSpawns = canFocusFloorplanItems
   const visibleSitePolygon = phase === 'site' ? displaySitePolygon : null
