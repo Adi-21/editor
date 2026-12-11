@@ -1,3 +1,16 @@
+## 2026-12-10 · F-02 done; evaluated sculta → not adopting
+
+- **Did:** F-02 merged (PR #5) → `done`. Evaluated https://github.com/wrong-nebula/sculta at @adi-21's request (read via GitHub; not cloned or run).
+- **Result:** Not adopting: [0005](../../decisions/0005-not-adopting-sculta.md).
+  - It's a GPL-3.0 Rust/WASM CAD-part kernel (CSG, deformers, STEP/3MF) for AI agents.
+  - It has nothing for floor plans, rooms or 2D→3D.
+  - Its overlap with us (CSG, GLB export, MCP, units) we already have, under MIT.
+- **Also:** studied sculta's *design* for procedural modelling: parameters, macros and repeats; part tags; relative placement; validate-and-reject; OK/ERR observations for AI authors. I turned that into a plan for generating our own furniture: [parametric-furniture-engine](../../ideas/parametric-furniture-engine.md).
+  - Generate the box-built carpentry: kitchens, wardrobes, beds, TV units, pooja units.
+  - Source the soft and decor items: CC0, AI image-to-3D, brands.
+  - We already have `ParametricDescriptor` (auto inspector + MCP tools for 27 kinds) and the parametric shelf kind to build on.
+- **Next:** @adi-21 to decide: add F-13 (parametric furniture engine) and start it, or do F-04 (scene schema versioning) first.
+
 ## 2026-12-10 · F-02 · Units module; lengths and areas follow the unit toggle everywhere
 
 - **Did:** F-06 merged (PR #4) → `done`.
