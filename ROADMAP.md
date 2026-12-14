@@ -13,7 +13,7 @@ We build on our fork of the Pascal engine (MIT licence) but follow **our own roa
 ## How to use this file
 
 1. **Pick** a `todo` item in the current phase. Right now that's **Foundations** and **Phase 1**. Items marked ★ are on the critical path, so do them first.
-2. **Claim** it by putting your handle in *Owner* and setting *Status* to `in-progress`, then commit. One owner per item; to pair, write `adi-21+handle`.
+2. **Claim** it by putting your handle in *Owner* and setting *Status* to `in-progress`, then commit. One owner per item; to pair, write `adi-21+handle`. An *Owner* with status `todo` means the item is **assigned but not started** — set `in-progress` on the day you pick it up.
 3. **Build** within the [Guardrails](#guardrails). Record problems, experiments and decisions in `brain/` as you go; agents do this with the `brain` skill.
 4. **Finish**: set `review` when the PR is open and `done` when it's merged, and add the PR number to the item text.
 5. **New idea?** Don't add rows yourself. Write `brain/ideas/<slug>.md`; it gets an ID at the weekly triage.
@@ -22,6 +22,14 @@ We build on our fork of the Pascal engine (MIT licence) but follow **our own roa
 **Today** (what the codebase has now): `exists` (works, may need polish) · `partial` · `new` (nothing yet) · `?` (not audited yet; see F-00)
 
 We fill in the details of the next phase once the current one is about 70% done. Phases 3–6 are deliberately epics only.
+
+### Linear mirrors this file
+
+Every item here also exists as an issue in the **Dotslashlab** Linear team, one project per phase, so day-to-day assignment and status have a board. The mirror is one-directional: **this file stays the source of truth.** If the two disagree, this file wins and Linear gets corrected.
+
+- The issue title starts with the item ID (`F-01`, `P1-B01`), so the two are always matchable. A `★` in the title and the `critical path` label mark the critical path.
+- Phase 1 and Phase 2 use Linear milestones for their sub-sections (`1.A Canvas and feel`, `2.E Auto-furnish`…).
+- When you claim, finish or drop an item, change **this file** in your PR and move the Linear issue to match. Don't add roadmap items in Linear — new ideas go to `brain/ideas/<slug>.md` and get an ID at triage (step 5 above).
 
 ---
 
@@ -90,13 +98,13 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
 | F-00 | ★ Audit the 2D editor and fill in every `?` in the *Today* column of Phase 1 (30–60 min of clicking through `/scene` in 2D). Done 2026-12-10 from a code audit; see `brain/log/2026-12/adi-21.md` | — | done | adi-21 |
-| F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | todo | — |
+| F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | todo | adityacubicles45 |
 | F-02 | ★ Units module: one length/area formatter and parser (ft-in with fractions, mm/cm/m, sq ft/sq m/sq yd, expressions like `12' + 6"`) shared by 2D, 3D, panels and exports. It replaces `formatLength`/`formatArea` inside `floorplan-panel.tsx`. **Done (branch `f-02-units`):** `packages/core/src/lib/units.ts` ([wiki](wiki/architecture/units.md), [0004](brain/decisions/0004-units-module.md)) replaced 7 copies of the ft-in formatter and every hard-coded `m`/`m²` label. Lengths and areas now follow the unit toggle in 2D, 3D, panels and the scene tree; length fields accept typed `10'6"`, `3.2m`, `12' + 6"` | exists | review | adi-21 |
-| F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table | new | todo | — |
-| F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI. Today there's no schema stamp, only ad-hoc per-node fallbacks (e.g. `packages/core/src/schema/nodes/dormer.ts:111`); the SQLite store's `version` counts saves, it isn't a schema version | new | todo | — |
+| F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table | new | todo | rinkysiwach |
+| F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI. Today there's no schema stamp, only ad-hoc per-node fallbacks (e.g. `packages/core/src/schema/nodes/dormer.ts:111`); the SQLite store's `version` counts saves, it isn't a schema version | new | todo | adi-21 |
 | F-05 | Tenancy fields: `workspaceId`, `createdBy` and `updatedBy` on persisted scenes and assets, with one default workspace for now | new | todo | — |
 | F-06 | ★ Tests and CI: a root `bun test`, Playwright for the 2D flows, and CI on every PR running `check-types`, `bun run build` and the tests. Today there are 79 unit test files, and CI covers only MCP and releases. **Done (PR #4):** `bun run test` runs 595 unit tests across 6 packages; `bun run test:e2e` runs Playwright 2D tests (render and zoom, draw a wall, select and delete). All green. CI (`.github/workflows/ci.yml`) runs Biome on changed files, then build, typecheck, unit tests and e2e, on every PR. Follow-ups: more 2D flows as Phase 1 lands; clean the ~19 older Biome errors so CI can lint the whole repo | exists | done | adi-21 |
-| F-07 | ★ Our own asset pipeline: the asset metadata standard (G10), our own storage/CDN, licence fields. Stop hot-linking Pascal's catalog bucket. Start with about 20 curated CC0 assets, then the region packs | partial | todo | — |
+| F-07 | ★ Our own asset pipeline: the asset metadata standard (G10), our own storage/CDN, licence fields. Stop hot-linking Pascal's catalog bucket. Start with about 20 curated CC0 assets, then the region packs | partial | todo | rinkysiwach |
 | F-08 | Feature flags (environment and per-user) for experiments | new | todo | — |
 | F-09 | ★ Split `packages/editor/src/components/editor/floorplan-panel.tsx` (8.6k lines) into per-feature modules, so several people can work on 2D without constant merge conflicts. Do this **before** heavy Phase 1 work. **Done on branch `f-09-split-floorplan`:** 1,028 dead lines removed, helpers moved to `components/editor/floorplan/`, and `FloorplanPanel` split into 22 feature hooks in `floorplan/panel/`. `floorplan-panel.tsx` went from 8,643 to 785 lines; the largest new file is 584. Layout and conventions: [0003](brain/decisions/0003-floorplan-panel-feature-hooks.md). PR #3 | exists | done | adi-21 |
 | F-10 | Edit log: every scene edit becomes a typed, serializable record. Today there's undo history only (zundo in `use-scene.ts`); this is the base for collaboration, agents and audit | partial | todo | — |
@@ -121,14 +129,14 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-A01 | ★ Smooth pan/zoom: trackpad pinch, two-finger pan, zoom-to-cursor, inertia, 60 fps on the budget scene | partial | todo | — |
-| P1-A02 | ★ Snapping and smart guides: endpoints, midpoints, perpendicular, parallel, extension lines, equal spacing; guide lines stay visible; hold a key to disable | partial | todo | — |
+| P1-A01 | ★ Smooth pan/zoom: trackpad pinch, two-finger pan, zoom-to-cursor, inertia, 60 fps on the budget scene | partial | todo | adi-21 |
+| P1-A02 | ★ Snapping and smart guides: endpoints, midpoints, perpendicular, parallel, extension lines, equal spacing; guide lines stay visible; hold a key to disable | partial | todo | adi-21 |
 | P1-A03 | Rulers and an adaptive grid (ft-in or metric ticks), configurable spacing. Today the grid adapts its minor/major steps to zoom (`getVisibleGridSteps`, `floorplan-panel.tsx:5369`) and has a show/hide toggle; there are no edge rulers and no custom spacing | partial | todo | — |
 | P1-A04 | Multi-select (marquee and Shift), align and distribute, group/ungroup | partial | todo | — |
 | P1-A05 | Copy, paste and duplicate with offset; mirror; rotate (90° and free) | partial | todo | — |
 | P1-A06 | Arrow-key nudge: 1" or 10 mm; with Shift, 1' or 100 mm. Today arrow keys only step values inside number inputs | new | todo | — |
 | P1-A07 | Layers panel: tree, lock, hide, rename, reorder | partial | todo | — |
-| P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02. Today every length field parses typed lengths and expressions (F-02), but `SliderControl` fields still show metres in imperial mode | partial | todo | — |
+| P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02. Today every length field parses typed lengths and expressions (F-02), but `SliderControl` fields still show metres in imperial mode | partial | todo | adi-21 |
 | P1-A09 | Undo/redo that never loses work, including multi-step drags | exists | todo | — |
 | P1-A10 | Keyboard shortcuts familiar to Figma and AutoCAD users, plus a cheat sheet | partial | todo | — |
 | P1-A11 | Context menu (right-click or long-press) with common actions. Today a floating action menu appears on selection, but the context-menu UI primitive (`ui/primitives/context-menu.tsx`) is unused and right-click is suppressed in the plan (`floorplan-panel.tsx:8360`) | partial | todo | — |
@@ -138,8 +146,8 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-B01 | ★ Wall chaining: type the length and angle while drawing (`12'6"` then Enter); auto-close a room | partial | todo | — |
-| P1-B02 | ★ Region wall presets (230/115 mm IN, 200/100 mm AE) and wall alignment (centre, inner face, outer face) | partial | todo | — |
+| P1-B01 | ★ Wall chaining: type the length and angle while drawing (`12'6"` then Enter); auto-close a room | partial | todo | adi-21 |
+| P1-B02 | ★ Region wall presets (230/115 mm IN, 200/100 mm AE) and wall alignment (centre, inner face, outer face) | partial | todo | adi-21 |
 | P1-B03 | Clean L/T/X junctions; wall fill (poché) and hatch styles for print (fill done in `76be68a`) | partial | todo | — |
 | P1-B04 | Split, merge, extend and trim walls. Today these only happen automatically: drawing into a wall splits it (`tools/wall/wall-drafting.ts:96`), and deleting a wall merges its collinear neighbours (`core/src/store/actions/node-actions.ts:161`). There are no manual tools | partial | todo | — |
 | P1-B05 | Curved walls: drag a wall's midpoint handle to bend it (`curveOffset`, `packages/nodes/src/wall/curve-tool.tsx`); the handle is hidden on walls that host openings (`nodes/src/wall/floorplan.ts:146`) | exists | todo | — |
@@ -151,7 +159,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-C01 | ★ One-tap door or window on a wall, using region size presets | partial | todo | — |
+| P1-C01 | ★ One-tap door or window on a wall, using region size presets | partial | todo | rinkysiwach |
 | P1-C02 | Door types: single, double, sliding, folding, pocket, main door; tap to flip the swing | partial | todo | — |
 | P1-C03 | Window types: sliding, casement, fixed, French, bay, ventilator; sill and lintel heights | partial | todo | — |
 | P1-C04 | Tags (D1, W1…) and a door and window schedule table | new | todo | — |
@@ -160,18 +168,18 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-D01 | ★ Rooms detected automatically from closed walls, kept live as walls change | exists | todo | — |
-| P1-D02 | ★ Room types from the region's vocabulary, with colour fills by type | partial | todo | — |
-| P1-D03 | ★ Room labels showing name, L×W (ft-in) and area; placed automatically, never overlapping (always-on labels done in `76be68a`) | partial | todo | — |
-| P1-D04 | ★ Area statement: carpet / built-up / super built-up (IN, RERA) and suite / balcony / total / BUA (AE), per unit and per floor, in sq ft, sq m or sq yd | new | todo | — |
+| P1-D01 | ★ Rooms detected automatically from closed walls, kept live as walls change | exists | todo | rinkysiwach |
+| P1-D02 | ★ Room types from the region's vocabulary, with colour fills by type | partial | todo | rinkysiwach |
+| P1-D03 | ★ Room labels showing name, L×W (ft-in) and area; placed automatically, never overlapping (always-on labels done in `76be68a`) | partial | todo | rinkysiwach |
+| P1-D04 | ★ Area statement: carpet / built-up / super built-up (IN, RERA) and suite / balcony / total / BUA (AE), per unit and per floor, in sq ft, sq m or sq yd | new | todo | rinkysiwach |
 | P1-D05 | Room properties: floor finish, ceiling height, notes (notes exist) | partial | todo | — |
 
 ### 1.E Measurement and annotation
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-E01 | ★ Dimension tool: linear, aligned and angular; snaps to walls and openings; editable | partial | todo | — |
-| P1-E02 | ★ Automatic dimension chains outside the plan: overall, openings, room by room | new | todo | — |
+| P1-E01 | ★ Dimension tool: linear, aligned and angular; snaps to walls and openings; editable | partial | todo | adityacubicles45 |
+| P1-E02 | ★ Automatic dimension chains outside the plan: overall, openings, room by room | new | todo | adityacubicles45 |
 | P1-E03 | Text, leaders/callouts, sticky notes | partial | todo | — |
 | P1-E04 | North arrow (sets the project orientation, which Vastu and sunlight need), scale bar, level marks | new | todo | — |
 | P1-E05 | Title block: project, client, designer, date, scale, sheet number | new | todo | — |
@@ -180,7 +188,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02) | partial | todo | — |
+| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02) | partial | todo | rinkysiwach |
 | P1-F02 | Precision and rounding settings for dimensions and areas | new | todo | — |
 | P1-F03 | Land units: sq yd (gaj), cents, guntha, acre for IN | new | todo | — |
 
@@ -188,9 +196,9 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-G01 | ★ True-size furniture symbols in a clean line style. All 110 catalog items have top-view PNGs today; upgrade them to crisp vector symbols | exists | todo | — |
-| P1-G02 | ★ India pack (see the region table), including a modular kitchen kit (L, U, parallel and island, with sink, hob and chimney) | new | todo | — |
-| P1-G03 | ★ UAE pack (see the region table) | new | todo | — |
+| P1-G01 | ★ True-size furniture symbols in a clean line style. All 110 catalog items have top-view PNGs today; upgrade them to crisp vector symbols | exists | todo | rinkysiwach |
+| P1-G02 | ★ India pack (see the region table), including a modular kitchen kit (L, U, parallel and island, with sink, hob and chimney) | new | todo | rinkysiwach |
+| P1-G03 | ★ UAE pack (see the region table) | new | todo | rinkysiwach |
 | P1-G04 | Sanitary and electrical symbols (switchboards, lights, fans, AC, sockets) for an electrical layout sheet (stretch) | new | todo | — |
 | P1-G05 | Clearance hints while placing: door swing, 3' (900 mm) walkways, space beside beds | new | todo | — |
 | P1-G06 | Asset browser: search, categories, region filter, favourites, recents | partial | todo | — |
@@ -199,7 +207,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-H01 | ★ Plot starters: IN (20×30, 30×40, 30×50, 40×60 ft) and AE (studio–3BR, townhouse, villa) | new | todo | — |
+| P1-H01 | ★ Plot starters: IN (20×30, 30×40, 30×50, 40×60 ft) and AE (studio–3BR, townhouse, villa) | new | todo | adityacubicles45 |
 | P1-H02 | BHK templates (1–4 BHK) as editable starting plans | new | todo | — |
 | P1-H03 | Save a selection as a reusable block (a "component"), such as a kitchen or bathroom layout | new | todo | — |
 
@@ -214,8 +222,8 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-J01 | ★ PDF export: A4/A3, 1:50, 1:100 or fit-to-page, title block, black-and-white or colour. There's no PDF infrastructure yet | new | todo | — |
-| P1-J02 | ★ PNG/JPG export sized for WhatsApp and Instagram. Today "Take Screenshot" in the command palette saves the first `<canvas>` on the page (the 3D view) as a PNG at screen size (`ui/command-palette/editor-commands.tsx:403`); there's no 2D plan image, no JPG and no size presets | partial | todo | — |
+| P1-J01 | ★ PDF export: A4/A3, 1:50, 1:100 or fit-to-page, title block, black-and-white or colour. There's no PDF infrastructure yet | new | todo | adityacubicles45 |
+| P1-J02 | ★ PNG/JPG export sized for WhatsApp and Instagram. Today "Take Screenshot" in the command palette saves the first `<canvas>` on the page (the 3D view) as a PNG at screen size (`ui/command-palette/editor-commands.tsx:403`); there's no 2D plan image, no JPG and no size presets | partial | todo | adityacubicles45 |
 | P1-J03 | DXF export, for handing off to AutoCAD | new | todo | — |
 | P1-J04 | DXF import: an architect's CAD plan becomes editable walls (stretch; overlaps P2-B) | new | todo | — |
 | P1-J05 | Read-only share link (the Share menu exists from the redesign) | partial | todo | — |
@@ -224,7 +232,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-K01 | ★ Autosave and version history (restore any version); needs F-01 | new | todo | — |
+| P1-K01 | ★ Autosave and version history (restore any version); needs F-01 | new | todo | adityacubicles45 |
 | P1-K02 | Performance test: the budget scene (3BHK + 300 items) at 60 fps, plus a 500-wall stress plan | new | todo | — |
 | P1-K03 | End-to-end tests for the core 2D flows (draw a room, add a door, dimension, export); needs F-06 | new | todo | — |
 | P1-K04 | Onboarding: a first-plan tutorial that takes under 3 minutes | new | todo | — |
@@ -403,4 +411,5 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 ## Roadmap changelog
 
+- **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.
