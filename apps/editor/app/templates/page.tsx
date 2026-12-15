@@ -1,6 +1,11 @@
 'use client'
 
-import { TEMPLATES, type TemplateEntry, type TemplateMood, type TemplateRoom } from '@pascal-app/editor'
+import {
+  TEMPLATES,
+  type TemplateEntry,
+  type TemplateMood,
+  type TemplateRoom,
+} from '@pascal-app/editor'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -47,7 +52,10 @@ export default function TemplatesPage() {
       const { id } = await createSceneFromTemplate(template)
       router.push(`/scene/${id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create scene')
+      // The detail (Zod issues, HTTP status, response body) is for us, not for
+      // someone who clicked a room. See ROADMAP F-17.
+      console.error(`Template "${template.id}" failed to open`, err)
+      setError(`We couldn't open ${template.name}. Try another template, or start a blank plan.`)
     }
   }
 
@@ -56,7 +64,10 @@ export default function TemplatesPage() {
       <header className="sticky top-0 z-10 border-border border-b bg-background/95 backdrop-blur">
         <div className="container mx-auto flex items-center justify-between gap-4 px-6 py-4">
           <nav className="flex items-center gap-4 text-sm">
-            <Link className="text-muted-foreground transition-colors hover:text-foreground" href="/">
+            <Link
+              className="text-muted-foreground transition-colors hover:text-foreground"
+              href="/"
+            >
               Home
             </Link>
             <span className="text-muted-foreground">/</span>
