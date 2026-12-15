@@ -15,9 +15,10 @@ config, and Vercel hints are committed.
      already overrides them to use Bun + Turborepo (`bun run build --filter=editor`).
 4. Add **Environment Variables** (Settings → Environment Variables). The
    minimum to get the static pages rendering is just `NEXT_PUBLIC_APP_URL`.
-   For real scene save/load you also need the Supabase keys + the
-   `BEEAVER_SCENE_API_TOKEN`. Full list with descriptions: see
-   [`.env.example`](./.env.example).
+   For real scene save/load you also need `SUPABASE_URL`,
+   `SUPABASE_SERVICE_ROLE_KEY` and `BEEAVER_SCENE_API_TOKEN`, plus the
+   database set up in [Scene storage](#scene-storage) below. Full list with
+   descriptions: see [`.env.example`](./.env.example).
 5. **Deploy**. The first build takes ~3–5 min (large Three.js / WebGPU bundle).
 
 ## Domain setup
@@ -27,6 +28,52 @@ config, and Vercel hints are committed.
    A or CNAME).
 3. Once verified, Vercel auto-issues the HTTPS cert.
 
+## Scene storage
+
+The app picks its `SceneStore` backend from the environment:
+
+| Environment | Backend | Where scenes live |
+|---|---|---|
+| No Supabase vars | `sqlite` | `~/.pascal/data/pascal.db` on the machine |
+| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | `supabase` | Postgres, in your project |
+
+`PASCAL_SCENE_STORE` (`sqlite` or `supabase`) forces one either way.
+
+**A Vercel deploy must use the Supabase backend.** Functions get a per-instance
+`/tmp` and nothing else, so the SQLite file either never lands or dies with the
+instance — that is the bug in
+[`brain/issues/scenes-not-persisted-on-vercel.md`](./brain/issues/scenes-not-persisted-on-vercel.md).
+
+Set it up once:
+
+1. Create a project at <https://supabase.com> (region closest to your users —
+   Mumbai `ap-south-1` for India).
+2. Apply the schema. With the Supabase CLI linked to the project:
+
+   ```bash
+   supabase db push
+   ```
+
+   Or open **SQL Editor** in the dashboard and run
+   [`supabase/migrations/20261216090000_scene_store.sql`](./supabase/migrations/20261216090000_scene_store.sql)
+   as-is. It creates `scenes`, `scene_projects`, `scene_revisions`,
+   `scene_events` and the `save_scene` function, and turns on row level
+   security.
+3. Copy **Project URL** and the **service_role** key from
+   Settings → API into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+4. Redeploy, then check `/api/health`.
+
+The service-role key bypasses RLS and must stay server-side. The tables have
+RLS on with **no policies**, so the anon key reads nothing; the route handlers
+in `apps/editor/app/api/scenes/` are the only door, and they check
+`BEEAVER_SCENE_API_TOKEN`. Per-user policies land with auth in Phase 4.
+
+To verify a real project end to end, run the integration test against it:
+
+```bash
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... bun test integration
+```
+
 ## What works without any env vars
 
 - `/` — local editor (scenes don't persist; everything stays in memory)
@@ -35,7 +82,8 @@ config, and Vercel hints are committed.
 
 ## What needs env vars set
 
-- Persistent scene save/load → `SUPABASE_*` + `BEEAVER_SCENE_API_TOKEN`
+- Persistent scene save/load → `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` +
+  `BEEAVER_SCENE_API_TOKEN` (and the migration applied)
 - `/present` share links resolving correctly → `NEXT_PUBLIC_APP_URL`
 - Origin-locked API → `BEEAVER_SCENE_API_ORIGINS`
 

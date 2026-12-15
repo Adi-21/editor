@@ -226,6 +226,91 @@ describe('SqliteSceneStore', () => {
     }
   })
 
+  test('draft saves rewrite in place: same version, no history row', async () => {
+    const created = await store.save({ id: 'draft-me', name: 'Draft', graph: makeGraph() })
+    expect(created.version).toBe(1)
+
+    const first = await store.save({
+      id: 'draft-me',
+      name: 'Draft',
+      graph: makeGraph({ rootNodeIds: ['building_def'] as SceneGraph['rootNodeIds'] }),
+      expectedVersion: 1,
+      saveMode: 'draft',
+    })
+    const second = await store.save({
+      id: 'draft-me',
+      name: 'Draft',
+      graph: makeGraph(),
+      expectedVersion: 1,
+      saveMode: 'draft',
+    })
+
+    expect(first.version).toBe(1)
+    expect(second.version).toBe(1)
+    expect(second.isDraft).toBe(true)
+    expect(second.saveMode).toBe('draft')
+    expect(second.published).toBe(false)
+
+    const loaded = await store.load('draft-me')
+    expect(loaded?.version).toBe(1)
+    expect(loaded?.graph.rootNodeIds).toEqual(['site_abc'])
+
+    const db = new Database(path.join(rootDir, 'pascal.db'))
+    try {
+      const revisions = db
+        .query('SELECT COUNT(*) AS count FROM scene_revisions WHERE scene_id = ?')
+        .get('draft-me') as { count: number }
+      expect(revisions.count).toBe(1)
+    } finally {
+      db.close()
+    }
+  })
+
+  test('a checkpoint after drafts advances the version and records history', async () => {
+    await store.save({ id: 'mixed', name: 'Mixed', graph: makeGraph() })
+    await store.save({
+      id: 'mixed',
+      name: 'Mixed',
+      graph: makeGraph(),
+      expectedVersion: 1,
+      saveMode: 'draft',
+    })
+
+    const checkpoint = await store.save({
+      id: 'mixed',
+      name: 'Mixed',
+      graph: makeGraph(),
+      expectedVersion: 1,
+      saveMode: 'checkpoint',
+    })
+
+    expect(checkpoint.version).toBe(2)
+    expect(checkpoint.isDraft).toBe(false)
+    expect(checkpoint.published).toBe(true)
+
+    const db = new Database(path.join(rootDir, 'pascal.db'))
+    try {
+      const revisions = db
+        .query('SELECT version FROM scene_revisions WHERE scene_id = ? ORDER BY version')
+        .all('mixed') as { version: number }[]
+      expect(revisions.map((r) => r.version)).toEqual([1, 2])
+    } finally {
+      db.close()
+    }
+  })
+
+  test('a draft on a scene that does not exist yet still creates version 1', async () => {
+    const meta = await store.save({
+      id: 'fresh',
+      name: 'Fresh',
+      graph: makeGraph(),
+      expectedVersion: 0,
+      saveMode: 'draft',
+    })
+    expect(meta.version).toBe(1)
+    expect(meta.isDraft).toBe(false)
+  })
+
   test('appends and lists scene events in order', async () => {
     const graph = makeGraph()
     const meta = await store.save({ id: 'live', name: 'Live', graph })

@@ -5,12 +5,12 @@
 Keep this file to *current state*; history goes in `brain/log/`. Overwrite these sections freely.
 
 ## Now
-- `F-01`: persistent scene storage behind `SceneStore` plus an autosave endpoint. Assigned 2026-12-14, not started. Today scenes go to a local SQLite file that doesn't survive a Vercel deploy ([issue](../issues/scenes-not-persisted-on-vercel.md)).
+- `F-01`: in review. `SupabaseSceneStore` + the `/api/scenes/[id]/autosave` draft endpoint are written and tested; see [0007](../decisions/0007-hosted-scene-store-on-supabase.md). **The deploy is still on SQLite until the migration is applied to a Supabase project and the keys are set in Vercel** — DEPLOY.md → "Scene storage".
 
 ## Next
+- `P1-K01`: autosave and version history. `F-01` left the endpoint with no caller — the editor has no client-side autosave loop yet — and `scene_revisions` is ready to list and restore from.
 - `P1-E01` / `P1-E02`: dimension tool, then automatic dimension chains outside the plan.
 - `P1-J01` / `P1-J02`: PDF export (needs `P1-E05` title block) and WhatsApp/Instagram image export.
-- `P1-K01`: autosave and version history, once `F-01` lands.
 - `P1-H01`: plot starters for IN and AE, once `F-03` lands.
 
 ## Blocked / need help
@@ -18,4 +18,5 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 - @rinkysiwach has no access to `Adi-21/editor` yet, and her GitHub username here is a guess from her email — confirm it and rename this file's counterpart if it differs.
 
 ## Recently done (last 5)
+- 2026-12-16: `F-01` — hosted scene store on Supabase behind `SceneStore`, draft autosave endpoint, migration with an atomic `save_scene`; closed [scenes-not-persisted-on-vercel](../issues/scenes-not-persisted-on-vercel.md) and [bun-test-fails-on-generic-arrow-in-tsx](../issues/bun-test-fails-on-generic-arrow-in-tsx.md).
 - 2026-12-14: mirrored all ~124 roadmap items into Linear (one project per phase, IDs in issue titles) and split the ★ critical path three ways; wrote [0006](../decisions/0006-linear-mirrors-roadmap.md).

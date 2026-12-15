@@ -198,7 +198,9 @@ function buildGeometryContext(
   nodes: Record<string, AnyNode>,
   levelData: unknown,
 ): GeometryContext {
-  const resolve = <N = AnyNode>(id: AnyNodeId): N | undefined => nodes[id] as N | undefined
+  function resolve<N = AnyNode>(id: AnyNodeId): N | undefined {
+    return nodes[id] as N | undefined
+  }
 
   const childIds = (node as unknown as { children?: AnyNodeId[] }).children
   const children: AnyNode[] = Array.isArray(childIds)
