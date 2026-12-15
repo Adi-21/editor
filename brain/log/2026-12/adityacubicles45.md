@@ -1,0 +1,8 @@
+## 2026-12-14 · ROADMAP (all items) · mirrored the roadmap into Linear and split the critical path
+
+- **Did:** created 7 Linear projects in team `DOT` (one per phase) with 20 milestones for the Phase 1 and Phase 2 sub-sections, and 124 issues — Foundations 14, Phase 1 57, Phase 2 28, Phases 3–6 25 as epics. Issue titles start with the roadmap ID; `★` items carry a new `critical path` label. Set the *Owner* cell on 24 ★ rows in `ROADMAP.md`, added the "Linear mirrors this file" section and a changelog entry, and wrote `brain/decisions/0006-linear-mirrors-roadmap.md`. Added `brain/people/adityacubicles45.md` and a stub `brain/people/rinkysiwach.md`.
+- **Result:** done. Statuses left as `todo` — the items are assigned, not started. `F-00`, `F-02`, `F-06`, `F-09` carried over as `done` with their PR numbers.
+- **Hit:** `brain-furniture-plan` (unmerged, 2026-12-12) already fixes the `F-02` row to `done (PR #5)`, takes decision number `0005`, and edits @adi-21's log and person file. Left all four alone so this PR doesn't conflict with it — that branch should merge first.
+- **Learned:** Linear's `save_project` rejects most icon names (`Ruler`, `Mobile`, `Bot`, `Building` all 400); `Rocket`, `Box` and `Server` work. Pass `&` literally in a project name — an escaped `&amp;` is stored verbatim and shows up in the title and slug.
+- **Next:** @rinkysiwach needs collaborator access on `Adi-21/editor`, and her GitHub username needs confirming (the handle here is inferred from her email). Then `F-01` storage: pick Postgres/Supabase vs the existing SQLite shape behind `SceneStore`.
+- **Refs:** PR for this change; [0006](../../decisions/0006-linear-mirrors-roadmap.md); Linear team `DOT`, projects `P-DOT-2` … `P-DOT-8`, issues `DOT-69`–`DOT-192`.
