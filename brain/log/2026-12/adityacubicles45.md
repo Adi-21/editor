@@ -34,6 +34,36 @@ component. Not a bug in the change — the long-running dev server was serving a
 stale SSR module. Restarting it cleared it. `curl | grep` on the page is the
 quick way to tell the two apart.
 
+## 2026-12-16 — UX audit, then a UX track
+
+Ran the app myself before writing anything: cold start, `/start`, `/templates`,
+a template room, the editor, `/scene/<id>/present` on desktop and on a 375px
+phone. Wrote it up in `docs/ux-audit-2026-12.md` with screenshots.
+
+What it found, shortest first: all six templates throw a ZodError on click and
+print it onto the page; walls render in 2D but not in 3D; the share link is a
+blank white page for 13s on desktop and ~20s on mobile; the buyer's primary
+actions are `GLB`, `USDZ` and a palette strip; `packages/ui/src` is still the
+Turborepo starter. Ruled out `react-scan` and `agentation` as shipping problems
+— both are gated to `NODE_ENV=development`; the low FPS readings are their own
+overhead.
+
+Then turned it into a plan rather than a to-do list: guardrail **G14** (one
+design system, no local styling), foundations **F-14**–**F-17**, and two new
+Phase 1 sections — **1.L The buyer's experience** and **1.M Craft and polish**.
+Eighteen items, mirrored to Linear as DOT-193 → DOT-210. Left every Owner as
+`—`; the three of us already hold 24 critical-path items and assigning more
+without a conversation would be fiction. Reasoning in
+`brain/decisions/0008-ux-is-a-tracked-track.md`.
+
+G14 is marked *proposed*, not decided — the guardrail list is a contract all
+three of us signed, so @adi-21 signs it off or it doesn't land.
+
+The three blockers went to `brain/issues/` instead of the roadmap. They are
+bugs with known or nearly-known causes, and they come before the track: none of
+1.L or 1.M is visible while the templates throw and 3D drops the walls.
+
+
 ## 2026-12-16 · F-01 · hosted scene store on Supabase, plus a draft autosave endpoint
 
 - **Did:** `SupabaseSceneStore` (`packages/mcp/src/storage/supabase-scene-store.ts`) implementing `SceneStore` over PostgREST, with `postgrest.ts` as a ~160-line `fetch` transport and no new dependency. Extracted the validation/hashing/limit helpers both stores share into `scene-store-shared.ts`. `createSceneStore()` now picks a backend (`PASCAL_SCENE_STORE`, else Supabase when the keys are set, else SQLite). Schema + the atomic `save_scene` function in `supabase/migrations/20261216090000_scene_store.sql`, RLS on with no policies. Taught both stores to honour `saveMode: 'draft'` (rewrite in place, no history row) and added `POST /api/scenes/[id]/autosave`. Wrote `brain/decisions/0007`; rewrote DEPLOY.md's storage section and the `.env.example` block.

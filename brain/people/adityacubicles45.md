@@ -6,6 +6,7 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 
 ## Now
 - Blockers cleared (templates, 3D walls, the blank share page) after auditing the running app — see `brain/issues/`.
+- **UX track**: audited the running app (`docs/ux-audit-2026-12.md`) and turned it into G14 + F-14–F-17 + Phase 1 §§ 1.L and 1.M; see [0008](../decisions/0008-ux-is-a-tracked-track.md). Unowned at triage. G14 needs @adi-21's sign-off.
 - `F-01`: in review. `SupabaseSceneStore` + the `/api/scenes/[id]/autosave` draft endpoint are written and tested; see [0007](../decisions/0007-hosted-scene-store-on-supabase.md). **The deploy is still on SQLite until the migration is applied to a Supabase project and the keys are set in Vercel** — DEPLOY.md → "Scene storage".
 
 ## Next
@@ -21,5 +22,6 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 
 ## Recently done (last 5)
 - 2026-12-16: fixed the three audit blockers — template crash (+ a registry test), walls invisible in 3D (`parentId` never set on the template graph), and the blank share page (arrival frame on `/present`).
+- 2026-12-16: experience audit of the running app, and the UX track it produced — guardrail G14, foundations F-14–F-17, Phase 1 §§ 1.L/1.M, mirrored as DOT-193 → DOT-210. [0008](../decisions/0008-ux-is-a-tracked-track.md).
 - 2026-12-16: `F-01` — hosted scene store on Supabase behind `SceneStore`, draft autosave endpoint, migration with an atomic `save_scene`; closed [scenes-not-persisted-on-vercel](../issues/scenes-not-persisted-on-vercel.md) and [bun-test-fails-on-generic-arrow-in-tsx](../issues/bun-test-fails-on-generic-arrow-in-tsx.md).
 - 2026-12-14: mirrored all ~124 roadmap items into Linear (one project per phase, IDs in issue titles) and split the ★ critical path three ways; wrote [0006](../decisions/0006-linear-mirrors-roadmap.md).
