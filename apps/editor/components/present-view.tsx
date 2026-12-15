@@ -1,14 +1,10 @@
 'use client'
 
 import { useScene } from '@pascal-app/core'
-import {
-  ExportManager,
-  PaletteStrip,
-  type SceneGraph,
-  useScenePalette,
-} from '@pascal-app/editor'
+import { ExportManager, PaletteStrip, type SceneGraph, useScenePalette } from '@pascal-app/editor'
 import { useViewer, Viewer } from '@pascal-app/viewer'
 import { OrbitControls } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
 import { Box, Check, Link2, Loader2, Pencil, Smartphone } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -17,6 +13,32 @@ import type { SceneMeta } from '@/components/scene-loader'
 interface PresentViewProps {
   graph: SceneGraph
   meta: SceneMeta
+}
+
+/**
+ * Frames to let pass before revealing the scene. One frame means the canvas is
+ * alive but geometry systems (walls especially) build theirs over the next few,
+ * so a buyer would watch the room assemble itself.
+ */
+const FRAMES_BEFORE_REVEAL = 4
+
+/** If no frame ever arrives (WebGL unavailable), stop covering the page. */
+const REVEAL_TIMEOUT_MS = 8000
+
+function RevealOnFirstFrames({ onReady }: { onReady: () => void }) {
+  const frames = useRef(0)
+  const done = useRef(false)
+
+  useFrame(() => {
+    if (done.current) return
+    frames.current += 1
+    if (frames.current >= FRAMES_BEFORE_REVEAL) {
+      done.current = true
+      onReady()
+    }
+  })
+
+  return null
 }
 
 function PaletteOverlay() {
@@ -29,14 +51,20 @@ export function PresentView({ graph, meta }: PresentViewProps) {
   const exportScene = useViewer((state) => state.exportScene)
   const [busy, setBusy] = useState<'glb' | 'usdz' | 'ar' | null>(null)
   const [copied, setCopied] = useState(false)
+  const [revealed, setRevealed] = useState(false)
   const arUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setRevealed(true), REVEAL_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const reveal = useCallback(() => setRevealed(true), [])
 
   useEffect(() => {
     // Drive the standalone viewer directly off the core scene store — no editor
     // selection/tool state on a read-only present surface.
-    useScene
-      .getState()
-      .setScene(graph.nodes as never, graph.rootNodeIds as never)
+    useScene.getState().setScene(graph.nodes as never, graph.rootNodeIds as never)
     return () => {
       useScene.getState().clearScene()
       if (arUrlRef.current) {
@@ -105,6 +133,7 @@ export function PresentView({ graph, meta }: PresentViewProps) {
     <div className="relative h-screen w-screen overflow-hidden bg-background">
       <Viewer selectionManager="custom" useBvh>
         <ExportManager />
+        <RevealOnFirstFrames onReady={reveal} />
         <OrbitControls
           autoRotate
           autoRotateSpeed={0.6}
@@ -117,6 +146,33 @@ export function PresentView({ graph, meta }: PresentViewProps) {
           target={[0, 1.2, 0]}
         />
       </Viewer>
+
+      {/*
+        Arrival (ROADMAP P1-L01). This markup is server-rendered, so the first
+        paint is a branded frame rather than the blank white page a buyer used
+        to stare at while the viewer bundle and the WebGL pipeline came up.
+      */}
+      <div
+        aria-hidden={revealed}
+        className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-background transition-opacity duration-700 ${
+          revealed ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <div className="flex flex-col items-center gap-2 text-center">
+          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.2em]">
+            Beeaver
+          </p>
+          <h2 className="font-semibold text-lg">{meta.name}</h2>
+          <p className="text-muted-foreground text-sm">Preparing your walkthrough…</p>
+        </div>
+        <div
+          className="h-0.5 w-40 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+          aria-label="Loading the scene"
+        >
+          <div className="h-full w-1/3 animate-[present-sweep_1.4s_ease-in-out_infinite] rounded-full bg-brand" />
+        </div>
+      </div>
 
       {/* Top-left: identity + back to editor */}
       <div className="pointer-events-none absolute top-5 left-5 z-10 flex items-center gap-3">

@@ -1,3 +1,39 @@
+## 2026-12-16 — the three blockers, fixed
+
+**Templates.** One line: `builders.ts` passed a node object where every sibling
+passes an id, so `buildRoom()` threw at `SiteNode.parse` before any network
+call, and the page printed the Zod issue array at the user. Fixed, plus a human
+message with the detail going to the console instead.
+
+**Walls in 3D.** Same file, different bug, and the more interesting one. The
+template graph set `children` but never `parentId`, and the hierarchy is
+load-bearing in both directions: 2D traverses `children` (so the plan looked
+right), while `wall-system.tsx:353` groups dirty walls by `parentId` and
+returns early without one, and `resolveLevelId` walks the parent chain and
+falls back to `'default'`. Four walls, invisible. `photo-to-scene.ts` already
+had a comment saying exactly this — "Link parent ids so downstream traversal
+works" — so the knowledge existed, just not in the template builder.
+
+**The blank share page.** Split it: the blank is a design problem at any speed,
+the 13–20s is a performance problem. Fixed the first — `/present` now
+server-renders an arrival frame (Beeaver, scene name, "Preparing your
+walkthrough…", indeterminate sweep) and fades it four rendered frames after the
+canvas wakes, since the wall geometry builds over the following frames. Left
+the second — the load time itself — open, and said so in the issue rather
+than calling the blocker closed.
+
+`templates.test.ts` is the guard — 23 tests over the registry: every node
+passes `AnyNode`, children are ids that resolve, every node is reachable from a
+root, every child points back at its parent. Putting the old `children:
+[building]` back fails 16 of them, and dropping `parentId` fails the parent
+test. Nothing covered this path before; the e2e suite is 2D-only.
+
+One wasted detour worth remembering: after editing `present-view.tsx` the
+browser kept showing a hydration mismatch where the server HTML had the old
+component. Not a bug in the change — the long-running dev server was serving a
+stale SSR module. Restarting it cleared it. `curl | grep` on the page is the
+quick way to tell the two apart.
+
 ## 2026-12-16 · F-01 · hosted scene store on Supabase, plus a draft autosave endpoint
 
 - **Did:** `SupabaseSceneStore` (`packages/mcp/src/storage/supabase-scene-store.ts`) implementing `SceneStore` over PostgREST, with `postgrest.ts` as a ~160-line `fetch` transport and no new dependency. Extracted the validation/hashing/limit helpers both stores share into `scene-store-shared.ts`. `createSceneStore()` now picks a backend (`PASCAL_SCENE_STORE`, else Supabase when the keys are set, else SQLite). Schema + the atomic `save_scene` function in `supabase/migrations/20261216090000_scene_store.sql`, RLS on with no policies. Taught both stores to honour `saveMode: 'draft'` (rewrite in place, no history row) and added `POST /api/scenes/[id]/autosave`. Wrote `brain/decisions/0007`; rewrote DEPLOY.md's storage section and the `.env.example` block.
