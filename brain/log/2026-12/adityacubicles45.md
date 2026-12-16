@@ -1,3 +1,57 @@
+## 2026-12-16 — P1-E01, the dimension tool
+
+**What it is.** A `dimension` kind: aligned (measures the span), linear
+(projects it onto x or y) and angular (two legs from a corner). It ships
+`floorplan` and no `geometry` — an annotation, 2D only, invisible to 3D
+per G1. Everything hangs off `packages/core/src/services/dimensions.ts`,
+which is pure: resolve anchors, collect snap candidates, build the
+geometry, measure. 17 tests there, 10 on the builder.
+
+**The anchors are the point.** A dimension that stores two numbers is
+lying the moment someone drags the wall. So an endpoint also stores
+`{ nodeId, feature }` — a wall's end or midpoint, an opening's jamb or
+centre — and the builder re-reads that node every render. Written up in
+[0010](../../decisions/0010-dimensions-anchor-to-features.md).
+
+**What took the time: the 2D plan swallowed the clicks.** The tool is a
+registry `def.tool` driven by the event bus, and the floor-plan panel does
+bridge its pointer events onto `grid:*` — but only from
+`handleBackgroundClick`, so only for clicks that land on empty plan. A
+dimension is aimed at a wall corner, which is a node, whose own handler
+selects it and stops the event. Fixed at the panel's SVG with an
+`onClickCapture` that forwards the click to whichever registry tool is in
+build mode, ahead of any node handler. That also fixes the shelf tool
+(clicking a slab to place a shelf used to select the slab), and it is why
+every registry-driven placement tool now works in the 2D view, not just
+in 3D.
+
+Two follow-ons from that same handler: a click that lands on a drag
+handle has to be left alone, or releasing a handle drops a stray point —
+hence `data-floorplan-handle` on the handle groups in the registry layer.
+And the capture runs in the capture phase on purpose: the handles'
+`onClick` stop is a bubble-phase stop and would never have seen it.
+
+**Three smaller things worth remembering.**
+
+- `LevelNode.children` is a hand-written union of child id types. A new
+  kind that lives on a level has to be added to it or every save fails
+  the API's `AnyNode` re-validation with a 400 — and the editor shows
+  "Save failed (400)" with nothing to say which node was at fault.
+- Committing the node from inside a `setPlaced` updater creates a scene
+  node during React's render pass. React says so ("Cannot update a
+  component while rendering a different component"). The click handler
+  now keeps its points in a ref and commits outside the updater.
+- The plan snaps the pointer to its own grid *before* the tool sees it,
+  so at the default half-metre step a click can arrive 0.25 m from the
+  corner it was aimed at. A 0.35 m feature radius missed; 0.6 m catches
+  it. A screen-space radius would be better still, but the affordance
+  contract has no `unitsPerPixel` to compute one from.
+
+**Left undone.** The 2D plan draws no snap highlight while the tool is
+armed — you get the grid crosshair the panel already draws, not "this
+will attach to that wall's midpoint". The 3D view does show it (the
+cursor dot turns teal). That gap belongs with the UX track, G14 / 1.L.
+
 ## 2026-12-16 — the three blockers, fixed
 
 **Templates.** One line: `builders.ts` passed a node object where every sibling

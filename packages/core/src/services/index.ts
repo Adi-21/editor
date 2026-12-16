@@ -1,4 +1,21 @@
 export {
+  type AngularDimensionGeometry,
+  angularDimensionGeometry,
+  collectDimensionSnapCandidates,
+  DIMENSION_SNAP_RADIUS,
+  type DimensionLineGeometry,
+  type DimensionSnapCandidate,
+  defaultLinearAxis,
+  dimensionLineGeometry,
+  findDimensionSnap,
+  measureDimension,
+  type NodeResolver,
+  type PlanPoint,
+  type ResolvedDimensionPoints,
+  resolveDimensionAnchorPoint,
+  resolveDimensionPoints,
+} from './dimensions'
+export {
   createDragSession,
   type DragSession,
   type DragSessionInput,

@@ -267,6 +267,7 @@ export function useFloorplanToolState({
     isStairBuildActive,
     isItemPlacementPreviewActive,
     isFloorplanGridInteractionActive,
+    isRegistryToolBuildActive,
     renderedFloorplanStairEntries,
     floorplanOpeningLocalY,
     isMarqueeSelectionToolActive,

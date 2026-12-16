@@ -178,7 +178,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-E01 | ★ Dimension tool: linear, aligned and angular; snaps to walls and openings; editable | partial | todo | adityacubicles45 |
+| P1-E01 | ★ Dimension tool: linear, aligned and angular; snaps to walls and openings; editable | exists | review | adityacubicles45 |
 | P1-E02 | ★ Automatic dimension chains outside the plan: overall, openings, room by room | new | todo | adityacubicles45 |
 | P1-E03 | Text, leaders/callouts, sticky notes | partial | todo | — |
 | P1-E04 | North arrow (sets the project orientation, which Vastu and sunlight need), scale bar, level marks | new | todo | — |
@@ -411,6 +411,7 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 ## Roadmap changelog
 
+- **2026-12-16**: P1-E01 done — a `dimension` annotation kind (2D only, no 3D mesh) with aligned, axis-projected and angular variants. Endpoints anchor to wall ends and midpoints and to an opening's jambs and centre, so a measurement follows the model instead of freezing a number; the plan now routes clicks to whichever registry tool is active, which is what let the tool work in the 2D view at all. Decisions in [0010-dimensions-anchor-to-features](brain/decisions/0010-dimensions-anchor-to-features.md).
 - **2026-12-16**: three blocking defects fixed after an experience audit of the running app — the six templates threw on click (`builders.ts` passed a node where an id belongs), walls rendered in 2D but not in 3D (the same builder never set `parentId`, which the 3D wall system groups by), and `/present` opened on a blank white page. Written up in [templates-crash-on-use](brain/issues/templates-crash-on-use.md), [walls-missing-in-3d](brain/issues/walls-missing-in-3d.md) and [present-view-blank-while-loading](brain/issues/present-view-blank-while-loading.md) — the last is half done: the blank page is gone, the load time is not.
 - **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.

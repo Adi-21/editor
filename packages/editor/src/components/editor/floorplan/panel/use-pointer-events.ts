@@ -57,6 +57,7 @@ type UseFloorplanPointerEventsInput = Pick<
     | 'isFenceBuildActive'
     | 'isRoofBuildActive'
     | 'isFloorplanGridInteractionActive'
+    | 'isRegistryToolBuildActive'
     | 'floorplanOpeningLocalY'
     | 'isMarqueeSelectionToolActive'
   > &
@@ -98,6 +99,7 @@ export function useFloorplanPointerEvents({
   isFenceBuildActive,
   isRoofBuildActive,
   isFloorplanGridInteractionActive,
+  isRegistryToolBuildActive,
   floorplanOpeningLocalY,
   isMarqueeSelectionToolActive,
   activePolygonDraftPoints,
@@ -467,7 +469,42 @@ export function useFloorplanPointerEvents({
     ],
   )
 
+  /**
+   * While a registry-driven placement tool is active, every click in
+   * the plan is a placement click — including one that lands on a wall
+   * or a slab, which is exactly where you click to dimension or to
+   * shelve something. Without this the node's own handler would select
+   * it and stop the event before the background handler could forward
+   * it to the tool. Runs in the capture phase, ahead of those handlers.
+   */
+  const handleRegistryToolClickCapture = useCallback(
+    (event: ReactMouseEvent<SVGSVGElement>) => {
+      if (!isRegistryToolBuildActive) {
+        return
+      }
+
+      // A click that lands on a drag handle belongs to that handle —
+      // ending a drag must not also drop a point.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-floorplan-handle]') !== null
+      ) {
+        return
+      }
+
+      const planPoint = getPlanPointFromClientPoint(event.clientX, event.clientY)
+      if (!planPoint) {
+        return
+      }
+
+      event.stopPropagation()
+      emitFloorplanGridEvent('click', planPoint, event)
+    },
+    [emitFloorplanGridEvent, getPlanPointFromClientPoint, isRegistryToolBuildActive],
+  )
+
   return {
+    handleRegistryToolClickCapture,
     handlePointerDown,
     endPanning,
     hoveredWallIdRef,

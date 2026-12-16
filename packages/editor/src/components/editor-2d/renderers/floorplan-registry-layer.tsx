@@ -641,6 +641,7 @@ function InteractiveGeometry({
         return (
           <g
             key={keyHint}
+            data-floorplan-handle=""
             onClick={(e) => e.stopPropagation()}
             onPointerEnter={() => onHandleHoverChange(handleId)}
             onPointerLeave={() => onHandleHoverChange(null)}
@@ -726,6 +727,7 @@ function InteractiveGeometry({
         return (
           <g
             key={keyHint}
+            data-floorplan-handle=""
             onClick={(e) => e.stopPropagation()}
             onPointerEnter={() => onHandleHoverChange(moveHandleId)}
             onPointerLeave={() => onHandleHoverChange(null)}
@@ -803,6 +805,7 @@ function InteractiveGeometry({
         return (
           <g
             key={keyHint}
+            data-floorplan-handle=""
             onClick={(e) => e.stopPropagation()}
             onPointerEnter={() => onHandleHoverChange(handleId)}
             onPointerLeave={() => onHandleHoverChange(null)}
@@ -869,6 +872,7 @@ function InteractiveGeometry({
         return (
           <g
             key={keyHint}
+            data-floorplan-handle=""
             onClick={(e) => e.stopPropagation()}
             onPointerEnter={() => onHandleHoverChange(handleId)}
             onPointerLeave={() => onHandleHoverChange(null)}
@@ -1007,6 +1011,10 @@ function InteractiveGeometry({
         const eOy = g.offsetNormal[1] * (g.offsetDistance + eOvershoot)
         const eStartTip: [number, number] = [g.start[0] + eOx, g.start[1] + eOy]
         const eEndTip: [number, number] = [g.end[0] + eOx, g.end[1] + eOy]
+        // Axis-projected dimensions measure features that don't sit on
+        // the dimension line, so the extension lines start elsewhere.
+        const eStartFoot = g.extendFrom?.[0] ?? g.start
+        const eEndFoot = g.extendFrom?.[1] ?? g.end
 
         const dx = dEnd[0] - dStart[0]
         const dy = dEnd[1] - dStart[1]
@@ -1051,9 +1059,9 @@ function InteractiveGeometry({
               strokeOpacity={0.95}
               strokeWidth={1.35}
               vectorEffect="non-scaling-stroke"
-              x1={g.start[0]}
+              x1={eStartFoot[0]}
               x2={eStartTip[0]}
-              y1={g.start[1]}
+              y1={eStartFoot[1]}
               y2={eStartTip[1]}
             />
             <line
@@ -1063,9 +1071,9 @@ function InteractiveGeometry({
               strokeOpacity={0.95}
               strokeWidth={1.35}
               vectorEffect="non-scaling-stroke"
-              x1={g.end[0]}
+              x1={eEndFoot[0]}
               x2={eEndTip[0]}
-              y1={g.end[1]}
+              y1={eEndFoot[1]}
               y2={eEndTip[1]}
             />
             {/* Dimension line: two halves with the label in between. */}

@@ -13,6 +13,7 @@ import { cn } from './../../../lib/utils'
 import useEditor from './../../../store/use-editor'
 import { CameraActions } from './camera-actions'
 import { ControlModes } from './control-modes'
+import { DimensionVariants } from './dimension-variants'
 import { StructureTools } from './structure-tools'
 import { GridSnapControl, SecondaryToggles } from './view-toggles'
 
@@ -128,6 +129,40 @@ export function ActionMenu({ className }: { className?: string }) {
               <div className="w-max">
                 <StructureTools />
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Dimension variants — their own row, so the tool row keeps
+            its width and nothing gets clipped. */}
+        <AnimatePresence>
+          {phase === 'structure' && mode === 'build' && tool === 'dimension' && (
+            <motion.div
+              animate={{
+                opacity: 1,
+                maxHeight: 64,
+                paddingTop: 8,
+                paddingBottom: 8,
+                borderBottomWidth: 1,
+              }}
+              className={cn('overflow-hidden border-border border-b px-2')}
+              exit={{
+                opacity: 0,
+                maxHeight: 0,
+                paddingTop: 0,
+                paddingBottom: 0,
+                borderBottomWidth: 0,
+              }}
+              initial={{
+                opacity: 0,
+                maxHeight: 0,
+                paddingTop: 0,
+                paddingBottom: 0,
+                borderBottomWidth: 0,
+              }}
+              transition={transition}
+            >
+              <DimensionVariants />
             </motion.div>
           )}
         </AnimatePresence>

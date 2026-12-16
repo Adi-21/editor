@@ -234,7 +234,7 @@ export function FloorplanPanel() {
     floorplanUnitsPerPixel,
   } = paletteAndGrid
   const { handleReferenceScaleConfirm } = referenceScaleTool
-  const { handlePointerDown, endPanning } = pointerEvents
+  const { handlePointerDown, endPanning, handleRegistryToolClickCapture } = pointerEvents
   const { handleBackgroundClick, handleBackgroundDoubleClick } = backgroundClicks
   const { handleGuideSelect } = selectionHandlers
   const {
@@ -497,6 +497,7 @@ export function FloorplanPanel() {
           <svg
             className="h-full w-full touch-none"
             onClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundClick}
+            onClickCapture={handleRegistryToolClickCapture}
             onContextMenu={(event) => event.preventDefault()}
             onDoubleClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundDoubleClick}
             onPointerCancel={endPanning}
