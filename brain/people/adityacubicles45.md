@@ -5,6 +5,7 @@
 Keep this file to *current state*; history goes in `brain/log/`. Overwrite these sections freely.
 
 ## Now
+- `P1-J01`: in review. Floor plan PDF — A4/A3, 1:50/1:100/fit, title block, colour or mono; the sheet is a copy of the live plan, see [0013](../decisions/0013-the-pdf-is-the-plan-re-inked.md).
 - Blockers cleared (templates, 3D walls, the blank share page) after auditing the running app — see `brain/issues/`.
 - `F-01`: in review. `SupabaseSceneStore` + the `/api/scenes/[id]/autosave` draft endpoint are written and tested; see [0007](../decisions/0007-hosted-scene-store-on-supabase.md). **The deploy is still on SQLite until the migration is applied to a Supabase project and the keys are set in Vercel** — DEPLOY.md → "Scene storage".
 
@@ -20,6 +21,7 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 - @rinkysiwach has no access to `Adi-21/editor` yet, and her GitHub username here is a guess from her email — confirm it and rename this file's counterpart if it differs.
 
 ## Recently done (last 5)
+- 2026-12-16: `P1-J01` — the floor plan PDF, drawn to a real scale from the plan already on screen rather than ported from upstream's PDFKit stack.
 - 2026-12-16: fixed the three audit blockers — template crash (+ a registry test), walls invisible in 3D (`parentId` never set on the template graph), and the blank share page (arrival frame on `/present`).
 - 2026-12-16: `F-01` — hosted scene store on Supabase behind `SceneStore`, draft autosave endpoint, migration with an atomic `save_scene`; closed [scenes-not-persisted-on-vercel](../issues/scenes-not-persisted-on-vercel.md) and [bun-test-fails-on-generic-arrow-in-tsx](../issues/bun-test-fails-on-generic-arrow-in-tsx.md).
 - 2026-12-14: mirrored all ~124 roadmap items into Linear (one project per phase, IDs in issue titles) and split the ★ critical path three ways; wrote [0006](../decisions/0006-linear-mirrors-roadmap.md).
