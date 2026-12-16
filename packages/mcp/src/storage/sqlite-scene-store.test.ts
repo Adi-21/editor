@@ -91,6 +91,124 @@ describe('SqliteSceneStore', () => {
     await rmrf(rootDir)
   })
 
+  describe('version history', () => {
+    test('checkpoints make history, drafts do not', async () => {
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph() })
+      await store.save({
+        id: 'loft',
+        name: 'Loft',
+        graph: makeGraph(),
+        saveMode: 'draft',
+        expectedVersion: 1,
+      })
+      await store.save({
+        id: 'loft',
+        name: 'Loft',
+        graph: makeGraph({ rootNodeIds: ['site_abc'] as SceneGraph['rootNodeIds'] }),
+        expectedVersion: 1,
+      })
+
+      const revisions = await store.listRevisions('loft')
+      expect(revisions.map((revision) => revision.version)).toEqual([2, 1])
+    })
+
+    test('records who saved and what a restore came from', async () => {
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph(), authorKind: 'user' })
+      await store.save({
+        id: 'loft',
+        name: 'Loft',
+        graph: makeGraph(),
+        expectedVersion: 1,
+        authorKind: 'system',
+        restoredFromVersion: 1,
+      })
+
+      const [latest, first] = await store.listRevisions('loft')
+      expect(first?.authorKind).toBe('user')
+      expect(first?.restoredFromVersion).toBeNull()
+      expect(latest?.authorKind).toBe('system')
+      expect(latest?.restoredFromVersion).toBe(1)
+    })
+
+    test('pages back through history', async () => {
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph() })
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph(), expectedVersion: 1 })
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph(), expectedVersion: 2 })
+
+      const page = await store.listRevisions('loft', { limit: 2 })
+      expect(page.map((revision) => revision.version)).toEqual([3, 2])
+
+      const older = await store.listRevisions('loft', { beforeVersion: 2 })
+      expect(older.map((revision) => revision.version)).toEqual([1])
+    })
+
+    test('getRevision returns the graph as it was, not the current one', async () => {
+      const original = makeGraph()
+      await store.save({ id: 'loft', name: 'Loft', graph: original })
+
+      const changed = makeGraph()
+      delete (changed.nodes as Record<string, unknown>).building_def
+      changed.rootNodeIds = ['site_abc'] as SceneGraph['rootNodeIds']
+      await store.save({ id: 'loft', name: 'Loft', graph: changed, expectedVersion: 1 })
+
+      const first = await store.getRevision('loft', 1)
+      expect(Object.keys(first?.graph.nodes ?? {})).toEqual(['site_abc', 'building_def'])
+
+      const second = await store.getRevision('loft', 2)
+      expect(Object.keys(second?.graph.nodes ?? {})).toEqual(['site_abc'])
+    })
+
+    test('unknown scenes and versions read as empty, not as errors', async () => {
+      expect(await store.listRevisions('nope')).toEqual([])
+      expect(await store.getRevision('nope', 1)).toBeNull()
+
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph() })
+      expect(await store.getRevision('loft', 99)).toBeNull()
+      expect(await store.getRevision('loft', 0)).toBeNull()
+    })
+
+    test('deleting a scene takes its history with it', async () => {
+      await store.save({ id: 'loft', name: 'Loft', graph: makeGraph() })
+      expect(await store.listRevisions('loft')).toHaveLength(1)
+
+      await store.delete('loft')
+      expect(await store.listRevisions('loft')).toEqual([])
+    })
+
+    test('reads a database written before the restore column existed', async () => {
+      store.close()
+      const legacyPath = path.join(rootDir, 'legacy.sqlite')
+      const legacy = new Database(legacyPath)
+      legacy.exec(`
+        CREATE TABLE scenes (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL, project_id TEXT, owner_id TEXT,
+          thumbnail_url TEXT, version INTEGER NOT NULL, created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL, size_bytes INTEGER NOT NULL,
+          node_count INTEGER NOT NULL, graph_json TEXT NOT NULL
+        );
+        CREATE TABLE scene_revisions (
+          scene_id TEXT NOT NULL, version INTEGER NOT NULL, graph_json TEXT NOT NULL,
+          author_kind TEXT NOT NULL, author_id TEXT, created_at TEXT NOT NULL,
+          PRIMARY KEY (scene_id, version)
+        );
+      `)
+      legacy.exec(
+        `INSERT INTO scenes VALUES ('old', 'Old', NULL, NULL, NULL, 1,
+          '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 2, 2, '{"nodes":{},"rootNodeIds":[]}')`,
+      )
+      legacy.exec(
+        `INSERT INTO scene_revisions VALUES ('old', 1, '{"nodes":{},"rootNodeIds":[]}', 'mcp', NULL,
+          '2026-01-01T00:00:00.000Z')`,
+      )
+      legacy.close()
+
+      store = new SqliteSceneStore({ databasePath: legacyPath, env: {} })
+      const revisions = await store.listRevisions('old')
+      expect(revisions).toHaveLength(1)
+      expect(revisions[0]?.restoredFromVersion).toBeNull()
+    })
+  })
+
   test('backend is "sqlite"', () => {
     expect(store.backend).toBe('sqlite')
   })

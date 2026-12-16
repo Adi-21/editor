@@ -3,17 +3,14 @@
 import { ShareMenu, ThemeSwitcher } from '@pascal-app/editor'
 import Link from 'next/link'
 import { DayNightArc } from './day-night-arc'
-import {
-  PresentButton,
-  PreviewButton,
-  ViewModeControl,
-  WalkthroughButton,
-} from './viewer-toolbar'
+import { PresentButton, PreviewButton, ViewModeControl, WalkthroughButton } from './viewer-toolbar'
 
 interface SceneTopBarProps {
   /** Omitted on the local `/` editor (unsaved). */
   sceneId?: string
   sceneName?: string
+  /** Version history, which only a saved scene has. */
+  historySlot?: React.ReactNode
 }
 
 /**
@@ -22,7 +19,7 @@ interface SceneTopBarProps {
  * both `/scene/[id]` (saved) and `/` (local, unsaved). Composed entirely
  * from existing controls — no new behaviour.
  */
-export function SceneTopBar({ sceneId, sceneName }: SceneTopBarProps) {
+export function SceneTopBar({ sceneId, sceneName, historySlot }: SceneTopBarProps) {
   const isLocal = !sceneId
 
   return (
@@ -69,6 +66,7 @@ export function SceneTopBar({ sceneId, sceneName }: SceneTopBarProps) {
           <ThemeSwitcher />
         </div>
         <div className="flex items-center rounded-xl border border-border bg-background/60 px-1">
+          {historySlot}
           <PresentButton />
           <ShareMenu />
         </div>

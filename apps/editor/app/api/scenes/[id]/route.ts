@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { apiGraphSchema } from '@/lib/graph-schema'
+import { parseIfMatchVersion } from '@/lib/if-match'
 import {
   guardSceneApiRequest,
   sceneApiJson,
@@ -74,7 +75,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     )
   }
 
-  const ifMatch = parseIfMatch(request.headers.get('If-Match'))
+  const ifMatch = parseIfMatchVersion(request.headers.get('If-Match'))
   const expectedVersion = ifMatch ?? parsed.data.expectedVersion
 
   const operations = await getSceneOperations()
@@ -92,6 +93,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       thumbnailUrl:
         parsed.data.thumbnailUrl === undefined ? existing.thumbnailUrl : parsed.data.thumbnailUrl,
       expectedVersion: expectedVersion ?? existing.version,
+      // Saves through the app are a person's work; agent saves come in over MCP.
+      authorKind: 'user',
     })
     return sceneApiJson(request, meta, {
       headers: { ETag: `"${meta.version}"` },
@@ -106,7 +109,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   if (guard) return guard
 
   const { id } = await params
-  const ifMatch = parseIfMatch(request.headers.get('If-Match'))
+  const ifMatch = parseIfMatchVersion(request.headers.get('If-Match'))
 
   const operations = await getSceneOperations()
   try {
@@ -146,7 +149,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     )
   }
 
-  const ifMatch = parseIfMatch(request.headers.get('If-Match'))
+  const ifMatch = parseIfMatchVersion(request.headers.get('If-Match'))
   const expectedVersion = ifMatch ?? parsed.data.expectedVersion
 
   const operations = await getSceneOperations()
@@ -158,23 +161,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   } catch (error) {
     return handleStoreError(request, error, { includeCurrentVersionFor: id })
   }
-}
-
-/**
- * Parses an `If-Match` header value per RFC 7232. Accepts `"<version>"` or
- * weak `W/"<version>"` forms. Returns `undefined` when the header is absent,
- * the wildcard `*`, or unparseable as a non-negative integer.
- */
-function parseIfMatch(raw: string | null): number | undefined {
-  if (!raw) return undefined
-  const trimmed = raw.trim()
-  if (trimmed === '*') return undefined
-  const match = trimmed.match(/^(?:W\/)?"([^"]+)"$/)
-  const inner = match ? match[1] : trimmed
-  if (!inner) return undefined
-  const n = Number(inner)
-  if (!(Number.isFinite(n) && Number.isInteger(n)) || n < 0) return undefined
-  return n
 }
 
 async function handleStoreError(

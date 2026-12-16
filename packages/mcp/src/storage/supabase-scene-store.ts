@@ -21,6 +21,10 @@ import {
   type SceneMeta,
   type SceneMutateOptions,
   SceneNotFoundError,
+  type SceneRevision,
+  type SceneRevisionAuthorKind,
+  type SceneRevisionListOptions,
+  type SceneRevisionWithGraph,
   type SceneSaveMode,
   type SceneSaveOptions,
   type SceneStore,
@@ -37,6 +41,10 @@ const SQLSTATE_UNIQUE_VIOLATION = '23505'
 const SCENE_COLUMNS =
   'id, name, project_id, owner_id, thumbnail_url, version, created_at, updated_at, size_bytes, node_count, graph_json'
 const EVENT_COLUMNS = 'event_id, scene_id, version, kind, created_at, graph_json'
+const REVISION_COLUMNS =
+  'scene_id, version, author_kind, author_id, created_at, restored_from_version'
+const DEFAULT_REVISION_LIMIT = 50
+const MAX_REVISION_LIMIT = 200
 
 export interface SupabaseSceneStoreOptions {
   /** Supabase project URL. Falls back to SUPABASE_URL / NEXT_PUBLIC_SUPABASE_URL. */
@@ -79,6 +87,15 @@ interface SceneEventRow {
   kind: string
   created_at: string
   graph_json: string
+}
+
+interface SceneRevisionRow {
+  scene_id: string
+  version: number
+  author_kind: string
+  author_id: string | null
+  created_at: string
+  restored_from_version: number | null
 }
 
 interface ProjectRow {
@@ -195,6 +212,24 @@ function projectRowToStatus(row: ProjectRow): ProjectStatus {
     graphHash: null,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
+  }
+}
+
+function toAuthorKind(raw: string): SceneRevisionAuthorKind {
+  return raw === 'user' || raw === 'system' ? raw : 'mcp'
+}
+
+function rowToRevision(row: SceneRevisionRow): SceneRevision {
+  return {
+    sceneId: row.scene_id,
+    version: Number(row.version),
+    authorKind: toAuthorKind(row.author_kind),
+    authorId: row.author_id ?? null,
+    createdAt: toIso(row.created_at),
+    restoredFromVersion:
+      row.restored_from_version === null || row.restored_from_version === undefined
+        ? null
+        : Number(row.restored_from_version),
   }
 }
 
@@ -320,6 +355,8 @@ export class SupabaseSceneStore implements SceneStore {
         // An explicit id with no expectedVersion must not clobber a scene that
         // already exists; the SQL function enforces that server-side.
         p_require_absent: providedId !== undefined && opts.expectedVersion === undefined,
+        p_author_kind: opts.authorKind ?? 'mcp',
+        p_restored_from_version: opts.restoredFromVersion ?? null,
       })
       const row = Array.isArray(rows) ? rows[0] : rows
       if (!row) throw new SceneInvalidError(`save_scene returned no row for "${id}"`)
@@ -420,9 +457,10 @@ export class SupabaseSceneStore implements SceneStore {
       scene_id: safeId,
       version: nextVersion,
       graph_json: existing.graph_json,
-      author_kind: 'mcp',
+      author_kind: opts.authorKind ?? 'mcp',
       author_id: existing.owner_id,
       created_at: now,
+      restored_from_version: null,
     })
 
     return rowToMeta(row)
@@ -453,6 +491,48 @@ export class SupabaseSceneStore implements SceneStore {
         throw new SceneNotFoundError(`Scene "${safeId}" not found`)
       }
       throw error
+    }
+  }
+
+  /** Newest first, so a history panel can render without re-sorting. */
+  async listRevisions(
+    sceneId: string,
+    opts: SceneRevisionListOptions = {},
+  ): Promise<SceneRevision[]> {
+    const requestedLimit = opts.limit ?? DEFAULT_REVISION_LIMIT
+    const limit =
+      Number.isInteger(requestedLimit) && requestedLimit > 0
+        ? Math.min(requestedLimit, MAX_REVISION_LIMIT)
+        : DEFAULT_REVISION_LIMIT
+
+    const filters: [string, string, string | number][] = [['scene_id', 'eq', sanitizeSlug(sceneId)]]
+    if (opts.beforeVersion !== undefined && Number.isInteger(opts.beforeVersion)) {
+      filters.push(['version', 'lt', opts.beforeVersion])
+    }
+
+    const rows = await this.client.select<SceneRevisionRow>('scene_revisions', {
+      columns: REVISION_COLUMNS,
+      filters,
+      order: 'version.desc',
+      limit,
+    })
+    return rows.map(rowToRevision)
+  }
+
+  async getRevision(sceneId: string, version: number): Promise<SceneRevisionWithGraph | null> {
+    if (!(Number.isInteger(version) && version >= 1)) return null
+    const safeId = sanitizeSlug(sceneId)
+    const row = await this.client.selectOne<SceneRevisionRow & { graph_json: string }>(
+      'scene_revisions',
+      [
+        ['scene_id', 'eq', safeId],
+        ['version', 'eq', version],
+      ],
+    )
+    if (!row) return null
+    return {
+      ...rowToRevision(row),
+      graph: parseGraph(row.graph_json, `${safeId}@${version}`),
     }
   }
 

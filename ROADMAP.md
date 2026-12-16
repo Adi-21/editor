@@ -98,7 +98,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
 | F-00 | ★ Audit the 2D editor and fill in every `?` in the *Today* column of Phase 1 (30–60 min of clicking through `/scene` in 2D). Done 2026-12-10 from a code audit; see `brain/log/2026-12/adi-21.md` | — | done | adi-21 |
-| F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | review | adityacubicles45 |
+| F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | done | adityacubicles45 |
 | F-02 | ★ Units module: one length/area formatter and parser (ft-in with fractions, mm/cm/m, sq ft/sq m/sq yd, expressions like `12' + 6"`) shared by 2D, 3D, panels and exports. It replaces `formatLength`/`formatArea` inside `floorplan-panel.tsx`. **Done (branch `f-02-units`):** `packages/core/src/lib/units.ts` ([wiki](wiki/architecture/units.md), [0004](brain/decisions/0004-units-module.md)) replaced 7 copies of the ft-in formatter and every hard-coded `m`/`m²` label. Lengths and areas now follow the unit toggle in 2D, 3D, panels and the scene tree; length fields accept typed `10'6"`, `3.2m`, `12' + 6"` | exists | review | adi-21 |
 | F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table | new | todo | rinkysiwach |
 | F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI. Today there's no schema stamp, only ad-hoc per-node fallbacks (e.g. `packages/core/src/schema/nodes/dormer.ts:111`); the SQLite store's `version` counts saves, it isn't a schema version | new | todo | adi-21 |
@@ -232,7 +232,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-K01 | ★ Autosave and version history (restore any version); needs F-01 | new | todo | adityacubicles45 |
+| P1-K01 | ★ Autosave and version history (restore any version); needs F-01 | partial | review | adityacubicles45 |
 | P1-K02 | Performance test: the budget scene (3BHK + 300 items) at 60 fps, plus a 500-wall stress plan | new | todo | — |
 | P1-K03 | End-to-end tests for the core 2D flows (draw a room, add a door, dimension, export); needs F-06 | new | todo | — |
 | P1-K04 | Onboarding: a first-plan tutorial that takes under 3 minutes | new | todo | — |
@@ -411,6 +411,7 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 ## Roadmap changelog
 
+- **2026-12-16**: `P1-K01` — the editor's autosave now writes drafts (`POST /api/scenes/[id]/autosave`) and cuts a restorable checkpoint every five minutes, so history is a short list of real points instead of one entry per keystroke. `SceneStore` gained `listRevisions` / `getRevision`, revisions record who wrote them and what a restore came from, and restoring writes the old graph as a **new** version, so nothing in the list can be lost by using it. `F-01` closed with it.
 - **2026-12-16**: three blocking defects fixed after an experience audit of the running app — the six templates threw on click (`builders.ts` passed a node where an id belongs), walls rendered in 2D but not in 3D (the same builder never set `parentId`, which the 3D wall system groups by), and `/present` opened on a blank white page. Written up in [templates-crash-on-use](brain/issues/templates-crash-on-use.md), [walls-missing-in-3d](brain/issues/walls-missing-in-3d.md) and [present-view-blank-while-loading](brain/issues/present-view-blank-while-loading.md) — the last is half done: the blank page is gone, the load time is not.
 - **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.
