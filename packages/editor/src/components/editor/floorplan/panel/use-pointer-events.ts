@@ -57,7 +57,7 @@ type UseFloorplanPointerEventsInput = Pick<
     | 'isFenceBuildActive'
     | 'isRoofBuildActive'
     | 'isFloorplanGridInteractionActive'
-    | 'isRegistryToolBuildActive'
+    | 'isRegistryOnlyToolBuildActive'
     | 'floorplanOpeningLocalY'
     | 'isMarqueeSelectionToolActive'
   > &
@@ -99,7 +99,7 @@ export function useFloorplanPointerEvents({
   isFenceBuildActive,
   isRoofBuildActive,
   isFloorplanGridInteractionActive,
-  isRegistryToolBuildActive,
+  isRegistryOnlyToolBuildActive,
   floorplanOpeningLocalY,
   isMarqueeSelectionToolActive,
   activePolygonDraftPoints,
@@ -479,7 +479,7 @@ export function useFloorplanPointerEvents({
    */
   const handleRegistryToolClickCapture = useCallback(
     (event: ReactMouseEvent<SVGSVGElement>) => {
-      if (!isRegistryToolBuildActive) {
+      if (!isRegistryOnlyToolBuildActive) {
         return
       }
 
@@ -500,7 +500,7 @@ export function useFloorplanPointerEvents({
       event.stopPropagation()
       emitFloorplanGridEvent('click', planPoint, event)
     },
-    [emitFloorplanGridEvent, getPlanPointFromClientPoint, isRegistryToolBuildActive],
+    [emitFloorplanGridEvent, getPlanPointFromClientPoint, isRegistryOnlyToolBuildActive],
   )
 
   return {
