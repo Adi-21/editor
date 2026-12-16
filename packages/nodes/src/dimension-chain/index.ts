@@ -1,0 +1,1 @@
+export { dimensionChainDefinition } from './definition'

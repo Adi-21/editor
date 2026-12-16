@@ -1,3 +1,45 @@
+## 2026-12-16 — P1-E02, dimension chains
+
+**What it is.** A `dimension-chain` kind: pick a side of the plan, get the
+three bands a working drawing carries — openings (wall end → jamb → jamb →
+wall end), room to room, and the overall span — stacked outwards from the
+building. One click places it; the tool reads the pointer against the plan
+bounds and takes the nearest side.
+
+**It stores the question, not the answer.** The node holds a side, three
+band toggles and two distances. Every segment comes out of
+`buildDimensionChain` in `packages/core/src/services/dimension-chains.ts`,
+recomputed each render from the live walls and openings — so widening a
+door from 0.9 to 1.4 redrew its band as 2.3 / 1.4 / 1.3 with nothing to
+refresh. A band with fewer than two segments is dropped rather than drawn
+as the overall span twice, and hidden bands close the gap instead of
+leaving a hole. Reasoning in [0011](../../decisions/0011-dimension-chains-are-derived.md).
+18 tests on the service.
+
+**Two things were broken underneath, both found by the feature not working.**
+
+The 2D-only view mounts no registry tool at all. The 3D pane is kept
+mounted "to avoid destroying the WebGL context" but hidden with
+`display: none`, and R3F only builds the canvas tree once it measures a
+non-zero box — so with the plan alone on screen there was no `ToolManager`,
+and the dimension tool from P1-E01 had the same problem the moment anyone
+left split view. The pane is now hidden with `position: absolute;
+visibility: hidden` instead, which keeps its size.
+
+Every `hit-line` in the plan was a third of a pixel wide.
+`floorplan-registry-layer` multiplied `strokeWidthPx` by `unitsPerPixel`
+*and* set `vector-effect="non-scaling-stroke"`, which already means screen
+pixels — 16px became 0.27px. Walls hid it because their body polygon is
+clickable; a chain is nothing but its hit line, so it could not be
+selected at all. The same double-scale was on the endpoint and edge-handle
+hit strokes. The visible hover rings have it too, but fixing those changes
+how every handle in the editor looks, so they are left for the UX track.
+
+**Open.** The inspector names sides by compass while the plan draws the
+building rotated, so "North" need not be the top of the screen. Waiting on
+P1-E04's north arrow rather than inventing screen-relative names.
+
+
 ## 2026-12-16 — P1-E01, the dimension tool
 
 **What it is.** A `dimension` kind: aligned (measures the span), linear

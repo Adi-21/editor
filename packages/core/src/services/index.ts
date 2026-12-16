@@ -1,4 +1,15 @@
 export {
+  buildDimensionChain,
+  chainAxis,
+  type DimensionChainBand,
+  type DimensionChainBandLayout,
+  type DimensionChainLayout,
+  type DimensionChainSegment,
+  nearestChainSide,
+  type PlanBounds,
+  planBoundsFromWalls,
+} from './dimension-chains'
+export {
   type AngularDimensionGeometry,
   angularDimensionGeometry,
   collectDimensionSnapCandidates,

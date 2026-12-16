@@ -77,6 +77,7 @@ export type StructureTool =
   | 'skylight'
   | 'dormer'
   | 'dimension'
+  | 'dimension-chain'
 
 // Furnish mode tools (items and decoration)
 export type FurnishTool = 'item'

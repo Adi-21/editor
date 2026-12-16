@@ -4,6 +4,7 @@ import { BaseNode, nodeType, objectId } from '../base'
 import { CeilingNode } from './ceiling'
 import { ColumnNode } from './column'
 import { DimensionNode } from './dimension'
+import { DimensionChainNode } from './dimension-chain'
 import { FenceNode } from './fence'
 import { GuideNode } from './guide'
 import { ItemNode } from './item'
@@ -36,6 +37,7 @@ export const LevelNode = BaseNode.extend({
         SpawnNode.shape.id,
         ShelfNode.shape.id,
         DimensionNode.shape.id,
+        DimensionChainNode.shape.id,
       ]),
     )
     .default([]),

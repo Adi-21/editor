@@ -598,7 +598,11 @@ function InteractiveGeometry({
             pointerEvents="stroke"
             stroke="transparent"
             strokeLinecap="round"
-            strokeWidth={g.strokeWidthPx * unitsPerPixel}
+            // `non-scaling-stroke` already reads the width in screen
+            // pixels; multiplying by `unitsPerPixel` as well left every
+            // hit line a fraction of a pixel wide, so only the drawn
+            // geometry under it was ever clickable.
+            strokeWidth={g.strokeWidthPx}
             style={{ cursor: g.cursor ?? 'pointer' }}
             vectorEffect="non-scaling-stroke"
             x1={g.x1}
@@ -699,7 +703,7 @@ function InteractiveGeometry({
               pointerEvents="all"
               r={outerRadius}
               stroke="transparent"
-              strokeWidth={ENDPOINT_HIT_STROKE_WIDTH_PX * unitsPerPixel}
+              strokeWidth={ENDPOINT_HIT_STROKE_WIDTH_PX}
               style={{ cursor: 'pointer' }}
               vectorEffect="non-scaling-stroke"
             />
@@ -783,7 +787,7 @@ function InteractiveGeometry({
               pointerEvents="all"
               r={outerRadius}
               stroke="transparent"
-              strokeWidth={ENDPOINT_HIT_STROKE_WIDTH_PX * unitsPerPixel}
+              strokeWidth={ENDPOINT_HIT_STROKE_WIDTH_PX}
               style={{ cursor: 'move' }}
               vectorEffect="non-scaling-stroke"
             />
@@ -846,7 +850,7 @@ function InteractiveGeometry({
               pointerEvents="stroke"
               stroke="transparent"
               strokeLinecap="round"
-              strokeWidth={hitWidthPx * unitsPerPixel}
+              strokeWidth={hitWidthPx}
               style={{ cursor: 'pointer' }}
               vectorEffect="non-scaling-stroke"
               x1={g.x1}
@@ -936,7 +940,7 @@ function InteractiveGeometry({
               pointerEvents="all"
               r={radius + unitsPerPixel * 2}
               stroke="transparent"
-              strokeWidth={ENDPOINT_HIT_STROKE_WIDTH_PX * unitsPerPixel}
+              strokeWidth={ENDPOINT_HIT_STROKE_WIDTH_PX}
               style={{ cursor: 'pointer' }}
               vectorEffect="non-scaling-stroke"
             />

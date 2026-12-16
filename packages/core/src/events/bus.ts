@@ -7,6 +7,7 @@ import type {
   CeilingNode,
   ChimneyNode,
   ColumnNode,
+  DimensionChainNode,
   DimensionNode,
   DoorNode,
   DormerNode,
@@ -94,6 +95,7 @@ export type SolarPanelEvent = NodeEvent<SolarPanelNode>
 export type SkylightEvent = NodeEvent<SkylightNode>
 export type DormerEvent = NodeEvent<DormerNode>
 export type DimensionEvent = NodeEvent<DimensionNode>
+export type DimensionChainEvent = NodeEvent<DimensionChainNode>
 
 // Event suffixes - exported for use in hooks
 export const eventSuffixes = [
@@ -234,6 +236,7 @@ type EditorEvents = GridEvents &
   NodeEvents<'skylight', SkylightEvent> &
   NodeEvents<'dormer', DormerEvent> &
   NodeEvents<'dimension', DimensionEvent> &
+  NodeEvents<'dimension-chain', DimensionChainEvent> &
   CameraControlEvents &
   ToolEvents &
   GuideEvents &
