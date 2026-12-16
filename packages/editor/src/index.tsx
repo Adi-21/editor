@@ -91,6 +91,13 @@ export {
 } from './components/tools/wall/wall-drafting'
 export { CameraActions as ViewerToolbarRight } from './components/ui/action-menu/camera-actions'
 export { ViewToggles as ViewerToolbarLeft } from './components/ui/action-menu/view-toggles'
+export { AppearanceSection } from './components/ui/appearance/appearance-section'
+export {
+  type MaterialFinish,
+  MaterialFinishToggle,
+} from './components/ui/appearance/material-finish-toggle'
+export { PaletteStrip } from './components/ui/appearance/palette-strip'
+export { SwatchGrid } from './components/ui/appearance/swatch-grid'
 export { useCommandPalette } from './components/ui/command-palette'
 export { ActionButton, ActionGroup } from './components/ui/controls/action-button'
 export { MaterialPicker } from './components/ui/controls/material-picker'
@@ -110,6 +117,20 @@ export { PanelWrapper } from './components/ui/panels/panel-wrapper'
 // Presets popover — used by kind-owned door / window panels for their
 // hardware / type / opening presets.
 export { PresetsPopover } from './components/ui/panels/presets/presets-popover'
+export { buildStarterScene } from './components/ui/panels/presets/starters'
+export {
+  findTemplate,
+  TEMPLATES,
+  type TemplateEntry,
+  type TemplateMood,
+  type TemplateRoom,
+} from './components/ui/panels/presets/templates'
+export {
+  buildRoom,
+  buildStarter,
+  type RoomSpec,
+  type StarterGraphSpec,
+} from './components/ui/panels/presets/templates/builders'
 export { PALETTE_COLORS } from './components/ui/primitives/color-dot'
 export {
   DropdownMenu,
@@ -119,22 +140,8 @@ export {
 } from './components/ui/primitives/dropdown-menu'
 export { useSidebarStore } from './components/ui/primitives/sidebar'
 export { Slider } from './components/ui/primitives/slider'
-export { AppearanceSection } from './components/ui/appearance/appearance-section'
-export {
-  type MaterialFinish,
-  MaterialFinishToggle,
-} from './components/ui/appearance/material-finish-toggle'
-export { PaletteStrip } from './components/ui/appearance/palette-strip'
-export { SwatchGrid } from './components/ui/appearance/swatch-grid'
 export { SceneLoader } from './components/ui/scene-loader'
 export { ShareMenu } from './components/ui/share-menu'
-export { type StudioTheme, ThemeSwitcher, useStudioTheme } from './components/ui/theme-switcher'
-export {
-  DEFAULT_SCENE_PALETTE,
-  readScenePalette,
-  useScenePalette,
-  writeScenePalette,
-} from './lib/scene-palette'
 export type { ExtraPanel } from './components/ui/sidebar/icon-rail'
 export { ItemsPanel } from './components/ui/sidebar/panels/items-panel'
 export {
@@ -144,6 +151,7 @@ export {
 } from './components/ui/sidebar/panels/settings-panel'
 export type { SitePanelProps } from './components/ui/sidebar/panels/site-panel'
 export type { SidebarTab } from './components/ui/sidebar/tab-bar'
+export { type StudioTheme, ThemeSwitcher, useStudioTheme } from './components/ui/theme-switcher'
 export type { PresetsAdapter, PresetsTab } from './contexts/presets-context'
 export { PresetsProvider, usePresetsAdapter } from './contexts/presets-context'
 export type { SaveStatus } from './hooks/use-auto-save'
@@ -155,6 +163,7 @@ export { type UseDragActionArgs, useDragAction } from './hooks/use-drag-action'
 export { markToolCancelConsumed } from './hooks/use-keyboard'
 export { type FormFactor, useFormFactor, useIsMobile } from './hooks/use-mobile'
 export { EDITOR_LAYER } from './lib/constants'
+export { CURATED_PALETTES, type CuratedPalette } from './lib/curated-palettes'
 // Helper libs used by the kind-owned roof / stair / elevator panels.
 export {
   resolveCurrentBuildingId,
@@ -187,18 +196,12 @@ export {
 export { duplicateRoofSubtree } from './lib/roof-duplication'
 export type { SceneGraph } from './lib/scene'
 export { applySceneGraphToEditor } from './lib/scene'
-export { CURATED_PALETTES, type CuratedPalette } from './lib/curated-palettes'
 export {
-  buildRoom,
-  type RoomSpec,
-} from './components/ui/panels/presets/templates/builders'
-export {
-  findTemplate,
-  type TemplateEntry,
-  type TemplateMood,
-  type TemplateRoom,
-  TEMPLATES,
-} from './components/ui/panels/presets/templates'
+  DEFAULT_SCENE_PALETTE,
+  readScenePalette,
+  useScenePalette,
+  writeScenePalette,
+} from './lib/scene-palette'
 export { triggerSFX } from './lib/sfx-bus'
 export { duplicateStairSubtree } from './lib/stair-duplication'
 // `cn` (twMerge + clsx) — used by kind-owned panels in `@pascal-app/

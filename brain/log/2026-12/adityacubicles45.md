@@ -1,3 +1,36 @@
+## 2026-12-16 — P1-H01, plot starters
+
+**What it is.** `/starters`, with a tab per region. India starts with the
+land — 20×30, 30×40, 30×50 and 40×60 ft, each with its setbacks and a shell
+on what is left. The UAE starts with the unit — studio to 3BR, plus a
+townhouse and a G+1 villa that do come with a plot. Each card draws the
+starter to scale, all of them on one scale, so a 40×60 plot looks four
+times a 20×30, which is the comparison someone choosing a plot is making.
+
+**It is region data, not a branch.** P1-H01 says "needs F-03" and F-03 is
+still todo on @rinkysiwach's queue, so the choice was to wait, to hardcode,
+or to write the slice the starters need in the shape and the place F-03
+will want it. The last: `packages/core/src/regions/`, a
+`Record<RegionId, StarterSpec[]>`, and a UI that branches on nothing.
+Reasoning in [0012](../../decisions/0012-starters-are-region-data.md). 15
+tests.
+
+**The honest bit is the setbacks.** A plot starter has to put the house
+somewhere and the setback is where. The table is banded by plot area the
+way municipal tables are, but it is nobody's actual table — bye-laws differ
+by city, road width, corner plot and floor count. Said so in the code, in a
+note under the picker, and in the decision. Good enough to start a drawing,
+not to sanction one.
+
+**The plot was invisible.** `visibleSitePolygon` was gated on
+`phase === 'site'`, so a scene that starts with land showed none of it the
+moment you went to draw. `FloorplanSiteLayer` already had the quieter,
+non-interactive styling for exactly this and it had never been reachable;
+the boundary handles stay behind their own flag. Every scene has a site
+node, so this shows a faint property line on old scenes too — which is what
+a plan view should do.
+
+
 ## 2026-12-16 — the three blockers, fixed
 
 **Templates.** One line: `builders.ts` passed a node object where every sibling

@@ -1,7 +1,7 @@
 'use client'
 
 import { TEMPLATES } from '@pascal-app/editor'
-import { ArrowRight, Layers, PlusSquare } from 'lucide-react'
+import { ArrowRight, LandPlot, Layers, PlusSquare } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -41,7 +41,10 @@ export default function StartPage() {
       <header className="sticky top-0 z-10 border-border border-b bg-background/95 backdrop-blur">
         <div className="container mx-auto flex items-center justify-between gap-4 px-6 py-4">
           <nav className="flex items-center gap-4 text-sm">
-            <Link className="text-muted-foreground transition-colors hover:text-foreground" href="/">
+            <Link
+              className="text-muted-foreground transition-colors hover:text-foreground"
+              href="/"
+            >
               Home
             </Link>
             <span className="text-muted-foreground">/</span>
@@ -70,7 +73,26 @@ export default function StartPage() {
           </div>
         )}
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-3">
+          <Link
+            className="group flex flex-col gap-4 rounded-2xl border border-border/60 bg-background p-8 transition-all hover:border-border hover:shadow-elevation-4"
+            href="/starters"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand/15 text-brand">
+              <LandPlot className="h-6 w-6" />
+            </div>
+            <div className="flex-1">
+              <h2 className="font-semibold text-lg">Start from a plot</h2>
+              <p className="mt-1 text-muted-foreground text-sm">
+                Indian plot sizes and UAE unit types, with the setbacks and a shell already drawn.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 font-medium text-brand text-xs">
+              Browse plot starters
+              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+
           <Link
             className="group flex flex-col gap-4 rounded-2xl border border-border/60 bg-background p-8 transition-all hover:border-border hover:shadow-elevation-4"
             href="/templates"

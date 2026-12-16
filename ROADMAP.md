@@ -207,7 +207,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-H01 | ★ Plot starters: IN (20×30, 30×40, 30×50, 40×60 ft) and AE (studio–3BR, townhouse, villa) | new | todo | adityacubicles45 |
+| P1-H01 | ★ Plot starters: IN (20×30, 30×40, 30×50, 40×60 ft) and AE (studio–3BR, townhouse, villa) | exists | review | adityacubicles45 |
 | P1-H02 | BHK templates (1–4 BHK) as editable starting plans | new | todo | — |
 | P1-H03 | Save a selection as a reusable block (a "component"), such as a kitchen or bathroom layout | new | todo | — |
 
@@ -411,6 +411,7 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 ## Roadmap changelog
 
+- **2026-12-16**: P1-H01 done — plot starters at `/starters`, with a region tab each for India and the UAE. India starts with the land: the four plot sizes, their setbacks and a shell on the buildable area. The UAE starts with the unit: studio to 3BR, plus a townhouse and a G+1 villa on their plots. The catalogue is region data in `packages/core/src/regions/`, keyed by `RegionId` (G5), which F-03 absorbs rather than duplicates — it is the slice the starters need and nothing more, written while F-03 itself is still todo, so @rinkysiwach inherits a module instead of starters tangled into the picker. The 2D plan now draws the property line in every phase, not only while the site is being edited, because a plot starter that hides the plot is pointless. Decision in [0012-starters-are-region-data](brain/decisions/0012-starters-are-region-data.md).
 - **2026-12-16**: three blocking defects fixed after an experience audit of the running app — the six templates threw on click (`builders.ts` passed a node where an id belongs), walls rendered in 2D but not in 3D (the same builder never set `parentId`, which the 3D wall system groups by), and `/present` opened on a blank white page. Written up in [templates-crash-on-use](brain/issues/templates-crash-on-use.md), [walls-missing-in-3d](brain/issues/walls-missing-in-3d.md) and [present-view-blank-while-loading](brain/issues/present-view-blank-while-loading.md) — the last is half done: the blank page is gone, the load time is not.
 - **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.
