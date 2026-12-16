@@ -35,6 +35,15 @@ selected at all. The same double-scale was on the endpoint and edge-handle
 hit strokes. The visible hover rings have it too, but fixing those changes
 how every handle in the editor looks, so they are left for the UX track.
 
+**And the bridge from P1-E01 was too wide.** The capture-phase handler
+that routes plan clicks to the armed registry tool fired for *any* kind in
+the registry — and wall, slab and the openings are registry kinds, so
+arming the wall tool meant every click was swallowed and re-emitted as
+`grid:click` with nothing left for the panel's own wall flow. Six e2e
+tests caught it on CI, which is the first time that suite has earned its
+keep. It now uses a narrower flag: a registry tool with no plan-side flow
+of its own.
+
 **Open.** The inspector names sides by compass while the plan draws the
 building rotated, so "North" need not be the top of the screen. Waiting on
 P1-E04's north arrow rather than inventing screen-relative names.
