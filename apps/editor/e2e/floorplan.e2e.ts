@@ -258,3 +258,40 @@ test('a project switched to millimetres labels walls in mm', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'm', exact: true })).toBeVisible()
   expect(unexpectedErrors()).toEqual([])
 })
+
+test('a wall drawn inside an existing room splits it (clicks go to the active tool)', async ({
+  page,
+}) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  const corners = [
+    { x: center.x - 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y + 160 },
+    { x: center.x - 200, y: center.y + 160 },
+  ]
+  for (const [index, start] of corners.entries()) {
+    const end = corners[(index + 1) % corners.length]!
+    await page.mouse.move(start.x, start.y, { steps: 4 })
+    await page.mouse.click(start.x, start.y)
+    await page.mouse.move(end.x, end.y, { steps: 8 })
+    await page.mouse.click(end.x, end.y)
+  }
+  await page.keyboard.press('Escape')
+  await expect(planText(page, /^Room 1$/)).toBeVisible()
+
+  // Pick the wall tool again and draw across the room, starting and ending over its floor.
+  await page.getByAltText('Wall', { exact: true }).click({ force: true })
+  await page.mouse.move(center.x - 20, center.y - 160, { steps: 4 })
+  await page.mouse.click(center.x - 20, center.y - 160)
+  await page.mouse.move(center.x - 20, center.y + 160, { steps: 8 })
+  await page.mouse.click(center.x - 20, center.y + 160)
+  await page.keyboard.press('Escape')
+
+  await expect(planText(page, /^Room 2$/)).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
