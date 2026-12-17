@@ -4,6 +4,8 @@ import {
   SlabNode,
   type SlabNode as SlabNodeType,
   type WallNode,
+  ZoneNode,
+  type ZoneNode as ZoneNodeType,
 } from '../schema'
 import {
   getSceneHistoryPauseDepth,
@@ -15,6 +17,7 @@ import {
   getWallCurveFrameAt,
   isCurvedWall,
 } from '../systems/wall/wall-curve'
+import { getWallThickness } from '../systems/wall/wall-footprint'
 import { simplifyClosedPolygon } from './polygon-geometry'
 
 type Point2D = { x: number; y: number }
@@ -444,7 +447,7 @@ function nextAutoRoomName(
   nodes: Array<{
     name?: string
   }>,
-  suffix: 'Slab' | 'Ceiling',
+  suffix: 'Slab' | 'Ceiling' | null,
 ) {
   let maxIndex = 0
 
@@ -457,7 +460,7 @@ function nextAutoRoomName(
     }
   }
 
-  return `Room ${maxIndex + 1} ${suffix}`
+  return suffix ? `Room ${maxIndex + 1} ${suffix}` : `Room ${maxIndex + 1}`
 }
 
 function sameTuplePolygon(current: Array<[number, number]>, next: Array<[number, number]>) {
@@ -494,16 +497,8 @@ function buildSpace(levelId: string, polygon: Point2D[]): Space {
   }
 }
 
-export function planAutoSlabsForLevel(
-  roomPolygons: Point2D[][],
-  existingSlabs: SlabNodeType[],
-): AutoSlabSyncPlan {
-  const manualSlabs = existingSlabs.filter((slab) => !slab.autoFromWalls)
-  const manualSignatures = new Set(
-    manualSlabs.map((slab) => polygonSignature(slab.polygon.map(pointFromTuple))),
-  )
-
-  const detected: DetectedRoom[] = roomPolygons
+function toDetectedRooms(roomPolygons: Point2D[][]): DetectedRoom[] {
+  return roomPolygons
     .map((poly) => ({
       poly: simplifyClosedPolygon(poly.map(pointToTuple), AUTO_SLAB_POLYGON_SIMPLIFY_TOLERANCE).map(
         pointFromTuple,
@@ -520,9 +515,17 @@ export function planAutoSlabsForLevel(
       area: Math.abs(polygonArea(room.poly)),
       bbox: bboxOf(room.poly),
     }))
-    .filter(({ sig }) => !manualSignatures.has(sig))
+}
 
-  const existingAuto = existingSlabs.filter((slab) => slab.autoFromWalls)
+/**
+ * Pairs freshly detected rooms with the auto-generated nodes that already exist, so a node
+ * keeps its id (and name, type, materials) while its walls move. Exact shape first, then the
+ * nearest by centroid and area.
+ */
+function matchAutoPolygons(
+  detected: DetectedRoom[],
+  existingAuto: Array<{ id: string; polygon: Array<[number, number]> }>,
+) {
   const existingAutoMeta = existingAuto.map((slab) => {
     const poly = slab.polygon.map(pointFromTuple)
     return {
@@ -587,6 +590,21 @@ export function planAutoSlabsForLevel(
     updatesById.set(bestMatch.entry.slab.id, room.poly.map(pointToTuple))
   }
 
+  return { updatesById, matchedDetectedIdx }
+}
+
+export function planAutoSlabsForLevel(
+  roomPolygons: Point2D[][],
+  existingSlabs: SlabNodeType[],
+): AutoSlabSyncPlan {
+  const manualSlabs = existingSlabs.filter((slab) => !slab.autoFromWalls)
+  const manualSignatures = new Set(
+    manualSlabs.map((slab) => polygonSignature(slab.polygon.map(pointFromTuple))),
+  )
+  const detected = toDetectedRooms(roomPolygons).filter(({ sig }) => !manualSignatures.has(sig))
+  const existingAuto = existingSlabs.filter((slab) => slab.autoFromWalls)
+  const { updatesById, matchedDetectedIdx } = matchAutoPolygons(detected, existingAuto)
+
   const slabsToDelete = existingAuto
     .filter((slab) => !updatesById.has(slab.id))
     .map((slab) => slab.id)
@@ -626,6 +644,122 @@ export function planAutoSlabsForLevel(
     create: slabsToCreate,
     update: slabsToUpdate,
     delete: slabsToDelete,
+  }
+}
+
+export type AutoZoneSyncPlan = {
+  create: ZoneNodeType[]
+  update: Array<{ id: ZoneNodeType['id']; data: Pick<ZoneNodeType, 'polygon'> }>
+  delete: Array<ZoneNodeType['id']>
+}
+
+// Distance from a point to a wall's centreline segment.
+function distanceToWall(p: Point2D, wall: WallNode) {
+  const [x1, y1] = wall.start
+  const [x2, y2] = wall.end
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const lengthSq = dx * dx + dy * dy
+  const t =
+    lengthSq < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / lengthSq))
+  return Math.hypot(p.x - (x1 + t * dx), p.y - (y1 + t * dy))
+}
+
+/**
+ * Pulls a room outline (wall centrelines) in to the inside faces of its walls: each edge moves
+ * inward by half the thickness of the wall it runs along. Rooms are measured to the inside face,
+ * so room areas are net of walls (P1-D01, and the carpet area in P1-D04).
+ * ponytail: an edge's wall is the nearest wall to its midpoint; curved walls fall back to that
+ * nearest wall's thickness. Fine for straight walls; revisit if curved rooms read wrong.
+ */
+function insetRoomPolygon(poly: Point2D[], walls: WallNode[]): Point2D[] {
+  const n = poly.length
+  if (n < 3 || walls.length === 0) return poly
+  const ccw = polygonSignedArea(poly) > 0
+  const lines = poly.map((a, i) => {
+    const b = poly[(i + 1) % n]!
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    let nearest = walls[0]!
+    for (const w of walls) if (distanceToWall(mid, w) < distanceToWall(mid, nearest)) nearest = w
+    const half = getWallThickness(nearest) / 2
+    // Inward normal: left of the edge for a counter-clockwise ring.
+    const nx = ((ccw ? -1 : 1) * (b.y - a.y)) / len
+    const ny = ((ccw ? 1 : -1) * (b.x - a.x)) / len
+    return { a: { x: a.x + nx * half, y: a.y + ny * half }, d: { x: b.x - a.x, y: b.y - a.y } }
+  })
+  return lines.map((line, i) => {
+    const prev = lines[(i + n - 1) % n]!
+    const cross = prev.d.x * line.d.y - prev.d.y * line.d.x
+    if (Math.abs(cross) < 1e-12) return line.a
+    const t = ((line.a.x - prev.a.x) * line.d.y - (line.a.y - prev.a.y) * line.d.x) / cross
+    return { x: prev.a.x + prev.d.x * t, y: prev.a.y + prev.d.y * t }
+  })
+}
+
+function polygonSignedArea(points: Point2D[]) {
+  let sum = 0
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!
+    const b = points[(i + 1) % points.length]!
+    sum += a.x * b.y - b.x * a.y
+  }
+  return sum / 2
+}
+
+/**
+ * P1-D01: one room zone per room the walls close, kept in step with the walls. An auto room keeps
+ * its id, name, type and colour while its walls move (only `polygon` is updated), goes when the
+ * walls stop closing it, and is not made where someone has already drawn a zone over that room.
+ */
+export function planAutoZonesForLevel(
+  roomPolygons: Point2D[][],
+  existingZones: ZoneNodeType[],
+  walls: WallNode[],
+): AutoZoneSyncPlan {
+  const manual = existingZones.filter((z) => !z.autoFromWalls && z.polygon.length >= 3)
+  const detected = toDetectedRooms(
+    roomPolygons.map((poly) => insetRoomPolygon(poly, walls)),
+  ).filter(
+    (room) => !manual.some((z) => pointInPolygon(room.centroid, z.polygon.map(pointFromTuple))),
+  )
+  const existingAuto = existingZones.filter((z) => z.autoFromWalls)
+  const { updatesById, matchedDetectedIdx } = matchAutoPolygons(detected, existingAuto)
+
+  const update = existingAuto.flatMap((zone) => {
+    const polygon = updatesById.get(zone.id)
+    return polygon && !sameTuplePolygon(zone.polygon, polygon)
+      ? [{ id: zone.id, data: { polygon } }]
+      : []
+  })
+  const names: Array<{ name?: string }> = [...existingZones]
+  const create: ZoneNodeType[] = []
+  detected.forEach((room, index) => {
+    if (matchedDetectedIdx.has(index)) return
+    const name = nextAutoRoomName(names, null)
+    names.push({ name })
+    create.push(ZoneNode.parse({ name, polygon: room.poly.map(pointToTuple), autoFromWalls: true }))
+  })
+
+  return {
+    create,
+    update,
+    delete: existingAuto.filter((z) => !updatesById.has(z.id)).map((z) => z.id),
+  }
+}
+
+function syncAutoZonesForLevel(
+  levelId: string,
+  roomPolygons: Point2D[][],
+  existingZones: ZoneNodeType[],
+  walls: WallNode[],
+  sceneStore: any,
+) {
+  const plan = planAutoZonesForLevel(roomPolygons, existingZones, walls)
+  if (plan.delete.length > 0) sceneStore.getState().deleteNodes(plan.delete)
+  if (plan.update.length > 0) sceneStore.getState().updateNodes(plan.update)
+  if (plan.create.length > 0) {
+    sceneStore.getState().createNodes(plan.create.map((node) => ({ node, parentId: levelId })))
   }
 }
 
@@ -873,6 +1007,15 @@ function runSpaceDetection(
       levelId,
       roomPolygons,
       ceilings.map((ceiling: any) => CeilingNode.parse(ceiling)),
+      sceneStore,
+    )
+    syncAutoZonesForLevel(
+      levelId,
+      roomPolygons,
+      Object.values(nodes).filter(
+        (node: any): node is ZoneNodeType => node?.type === 'zone' && node.parentId === levelId,
+      ),
+      walls,
       sceneStore,
     )
 

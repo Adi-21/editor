@@ -15,7 +15,7 @@ export function findRoomType(pack: RegionPack, roomTypeId: string | undefined) {
 }
 
 // What a zone becomes when someone picks a room type: its id, its fill colour, and its name
-// unless someone typed their own. New zones are named `Zone N` by the draw tool.
+// unless someone typed their own. New zones are `Zone N` (draw tool) or `Room N` (from walls).
 export function applyRoomType(
   pack: RegionPack,
   roomTypeId: string,
@@ -25,7 +25,9 @@ export function applyRoomType(
   if (!type) return null
   const name = current.name?.trim() ?? ''
   const isDefaultName =
-    name === '' || /^Zone \d+$/.test(name) || name === findRoomType(pack, current.roomType)?.label
+    name === '' ||
+    /^(Zone|Room) \d+$/.test(name) ||
+    name === findRoomType(pack, current.roomType)?.label
   const next = { roomType: type.id, color: ROOM_KIND_COLORS[type.kind] }
   return isDefaultName ? { ...next, name: type.label } : next
 }
