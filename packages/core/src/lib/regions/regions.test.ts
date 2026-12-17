@@ -4,9 +4,11 @@ import { ZoneNode } from '../../schema/nodes/zone'
 import {
   applyRoomType,
   DEFAULT_REGION_ID,
+  FLAT_COLOR,
   getRegionPack,
   isRegionId,
   listRegionPacks,
+  markAsFlat,
   polygonArea,
   REGION_IDS,
   ROOM_KIND_COLORS,
@@ -119,6 +121,19 @@ describe('room types', () => {
   test('a zone saved before P1-D02 still loads', () => {
     const z = ZoneNode.parse({ id: 'zone_test', type: 'zone', name: 'Old', polygon: [] })
     expect(z.roomType).toBeUndefined()
+  })
+
+  test('marking a zone as a flat (P1-D04): kind, a neutral colour, and a default name', () => {
+    const z = ZoneNode.parse({ type: 'zone', name: 'Zone 4', polygon: [] })
+    expect(z.zoneKind).toBe('room')
+    const patch = markAsFlat(z, 2)
+    expect(patch).toEqual({
+      zoneKind: 'flat',
+      roomType: undefined,
+      color: FLAT_COLOR,
+      name: 'Flat 3',
+    })
+    expect(markAsFlat({ name: 'Tower A – 1201' }, 0)).not.toHaveProperty('name')
   })
 
   test('size and area of a 12 x 10 ft room, rotated or not', () => {

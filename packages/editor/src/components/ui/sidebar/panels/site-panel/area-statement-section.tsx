@@ -96,18 +96,29 @@ export function AreaStatementSection({ site }: { site: SiteNode }) {
                 {show(statement.total[s.id])}
               </span>
             </div>
-            {statement.floors.length > 1 &&
-              statement.floors.map((floor) =>
-                floor.values[s.id] === null ? null : (
-                  <div
-                    className="flex justify-between gap-2 pl-2 text-[11px] text-muted-foreground/70"
-                    key={floor.levelId}
-                  >
+            {statement.floors.map((floor) => (
+              <div key={floor.levelId}>
+                {statement.floors.length > 1 && floor.values[s.id] !== null && (
+                  <div className="flex justify-between gap-2 pl-2 text-[11px] text-muted-foreground/70">
                     <span>{floor.name}</span>
                     <span>{show(floor.values[s.id])}</span>
                   </div>
-                ),
-              )}
+                )}
+                {floor.flats.map((flat) =>
+                  flat.values[s.id] === null ? null : (
+                    <div
+                      className="flex justify-between gap-2 pl-4 text-[11px] text-muted-foreground/70"
+                      key={flat.zoneId}
+                    >
+                      <span>{flat.name}</span>
+                      <span data-testid={`area-${s.id}-flat-${flat.name}`}>
+                        {show(flat.values[s.id])}
+                      </span>
+                    </div>
+                  ),
+                )}
+              </div>
+            ))}
           </div>
         ))}
       </div>

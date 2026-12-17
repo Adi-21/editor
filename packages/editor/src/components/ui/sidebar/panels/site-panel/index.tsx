@@ -6,6 +6,7 @@ import {
   type BuildingNode,
   emitter,
   findRoomType,
+  markAsFlat,
   formatArea,
   formatLength,
   type GuideNode,
@@ -1170,7 +1171,17 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
 
   const handleRoomType = (roomTypeId: string) => {
     const next = applyRoomType(regionPack, roomTypeId, zone)
-    if (next) updateNode(zone.id, next)
+    if (next) updateNode(zone.id, { ...next, zoneKind: 'room' })
+    setRoomTypeOpen(false)
+  }
+
+  // P1-D04: an outline around one flat's rooms, for the per-flat area statement
+  const handleFlat = () => {
+    const { nodes } = useScene.getState()
+    const flats = Object.values(nodes).filter(
+      (n) => n.type === 'zone' && n.parentId === zone.parentId && n.zoneKind === 'flat',
+    ).length
+    updateNode(zone.id, markAsFlat(zone, flats))
     setRoomTypeOpen(false)
   }
 
@@ -1238,11 +1249,23 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
             side="right"
           >
             <div className="flex flex-col gap-0.5">
+              <button
+                className={cn(
+                  'flex w-full cursor-pointer items-center gap-2 rounded border-border/50 border-b px-2 py-1.5 text-left text-popover-foreground text-sm hover:bg-accent',
+                  zone.zoneKind === 'flat' && 'bg-accent',
+                )}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleFlat()
+                }}
+              >
+                Flat (group of rooms)
+              </button>
               {regionPack.roomTypes.map((type) => (
                 <button
                   className={cn(
                     'flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-popover-foreground text-sm hover:bg-accent',
-                    zone.roomType === type.id && 'bg-accent',
+                    zone.zoneKind !== 'flat' && zone.roomType === type.id && 'bg-accent',
                   )}
                   key={type.id}
                   onClick={(e) => {

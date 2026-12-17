@@ -26,5 +26,5 @@ P1-D04. India (RERA) and the UAE define sale areas differently, and the Phase 1 
 
 ## Consequences
 - Rooms drawn only as walls (auto slabs) don't count until P1-D01 turns them into zones.
-- No "per unit" split yet: there is no unit grouping in the scene. One floor = one unit for now.
+- Per-flat split (added 2026-12-18): a zone marked as a flat (`zoneKind: 'flat'`, "Flat (group of rooms)" in the room-type list) is an outline around one flat. A room belongs to the flat its centre falls in. A wall counts in full to a flat when both sides are that flat's rooms, or one side is that flat and the other side has no room (outside); it counts half when the other side is another flat or a common room. Flats add up to the floor when every room is in a flat. Flat outlines are never rooms and never block auto-detected rooms. (Typical rule, unconfirmed.)
 - Still owed: confirm every rule with practising designers in India and the UAE.

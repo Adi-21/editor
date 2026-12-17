@@ -717,7 +717,10 @@ export function planAutoZonesForLevel(
   existingZones: ZoneNodeType[],
   walls: WallNode[],
 ): AutoZoneSyncPlan {
-  const manual = existingZones.filter((z) => !z.autoFromWalls && z.polygon.length >= 3)
+  // Flat outlines group rooms; they never stand in for a room.
+  const manual = existingZones.filter(
+    (z) => !z.autoFromWalls && z.zoneKind !== 'flat' && z.polygon.length >= 3,
+  )
   const detected = toDetectedRooms(
     roomPolygons.map((poly) => insetRoomPolygon(poly, walls)),
   ).filter(

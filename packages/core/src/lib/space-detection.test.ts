@@ -91,6 +91,22 @@ describe('auto rooms from closed walls (P1-D01)', () => {
     expect(planAutoZonesForLevel(rooms(walls), [manual], walls).create).toHaveLength(0)
   })
 
+  test('a flat outline drawn around rooms does not stop them being detected', () => {
+    const walls = box(4, 3)
+    const flatOutline = ZoneNode.parse({
+      type: 'zone',
+      name: 'Flat 1',
+      zoneKind: 'flat',
+      polygon: [
+        [-1, -1],
+        [5, -1],
+        [5, 4],
+        [-1, 4],
+      ],
+    })
+    expect(planAutoZonesForLevel(rooms(walls), [flatOutline], walls).create).toHaveLength(1)
+  })
+
   test('two rooms side by side get Room 1 and Room 2', () => {
     const walls = [...box(4, 3), wall([4, 0], [7, 0]), wall([7, 0], [7, 3]), wall([7, 3], [4, 3])]
     const names = planAutoZonesForLevel(rooms(walls), [], walls)

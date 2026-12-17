@@ -138,3 +138,63 @@ describe('area statement on walls classified by space detection', () => {
     expect(s.total.carpet).toBeCloseTo(0.5, 6)
   })
 })
+
+describe('area statement per flat (P1-D04)', () => {
+  // Flat A: rooms A1 (x 0–1.95) and A2 (x 2.05–4), split by a 0.1 m partition at x = 2.
+  // Flat B: room B (x 4.2–7.2). A 0.2 m party wall at x = 4.1 separates the flats.
+  // An external 0.2 m wall runs along flat A's bottom edge. All rooms are 3 m deep.
+  const r = (name: string, x0: number, x1: number) =>
+    ZoneNode.parse({ type: 'zone', name, roomType: 'bedroom', polygon: rect(x0, 0, x1, 3) })
+  const flat = (name: string, x0: number, x1: number) =>
+    ZoneNode.parse({ type: 'zone', name, zoneKind: 'flat', polygon: rect(x0, -0.2, x1, 3.2) })
+  const W = (start: [number, number], end: [number, number], thickness: number, outside = false) =>
+    WallNode.parse({
+      type: 'wall',
+      start,
+      end,
+      thickness,
+      frontSide: outside ? 'interior' : 'unknown',
+      backSide: outside ? 'exterior' : 'unknown',
+    })
+  const floorWithFlats = {
+    levelId: 'level_0',
+    name: 'Ground',
+    zones: [
+      r('A1', 0, 1.95),
+      r('A2', 2.05, 4),
+      r('B', 4.2, 7.2),
+      flat('Flat A', -0.2, 4.1),
+      flat('Flat B', 4.1, 7.4),
+    ],
+    walls: [
+      W([0, -0.1], [4, -0.1], 0.2, true), // external, flat A only: 0.8 m²
+      W([2, 0], [2, 3], 0.1), // partition inside flat A: 0.3 m²
+      W([4.1, 0], [4.1, 3], 0.2), // party wall: 0.6 m², half to each flat
+    ],
+  }
+
+  test('each flat gets its rooms, its own walls, and half of a wall it shares', () => {
+    const s = computeAreaStatement(getRegionPack('IN'), [floorWithFlats])
+    const [a, b] = s.floors[0]!.flats
+    expect(a!.name).toBe('Flat A')
+    expect(a!.values.carpet).toBeCloseTo(11.7 + 0.3 + 0.3, 6)
+    expect(a!.values['built-up']).toBeCloseTo(11.7 + 0.8 + 0.3 + 0.3, 6)
+    expect(b!.name).toBe('Flat B')
+    expect(b!.values.carpet).toBeCloseTo(9 + 0.3, 6)
+    expect(b!.values['built-up']).toBeCloseTo(9 + 0.3, 6)
+  })
+
+  test('flats add up to the floor, and a flat outline is never counted as a room', () => {
+    const s = computeAreaStatement(getRegionPack('IN'), [floorWithFlats])
+    const f = s.floors[0]!
+    expect(f.values.carpet).toBeCloseTo(20.7 + 0.3 + 0.6, 6)
+    expect(f.values.carpet).toBeCloseTo(
+      (f.flats[0]!.values.carpet ?? 0) + (f.flats[1]!.values.carpet ?? 0),
+      6,
+    )
+  })
+
+  test('a floor without flat outlines has no flat rows', () => {
+    expect(computeAreaStatement(getRegionPack('IN'), [floor]).floors[0]!.flats).toEqual([])
+  })
+})
