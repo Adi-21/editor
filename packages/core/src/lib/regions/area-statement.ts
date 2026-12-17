@@ -35,9 +35,9 @@ function measureFloor(pack: RegionPack, floor: AreaStatementFloor): Parts {
     const footprint =
       Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1]) * getWallThickness(wall)
     parts['all-walls'] += footprint
-    // Walls with both faces inside are partitions; anything facing outside, or not yet
-    // classified, is left out of carpet area.
-    if (wall.frontSide === 'interior' && wall.backSide === 'interior') {
+    // A wall facing outside on either side is external. Space detection leaves a wall between
+    // two rooms as 'unknown' on both sides (resolveWallSurfaceSides), so that's a partition.
+    if (wall.frontSide !== 'exterior' && wall.backSide !== 'exterior') {
       parts['internal-walls'] += footprint
     }
   }
