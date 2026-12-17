@@ -60,10 +60,12 @@ export {
   computeAreaStatement,
   DEFAULT_REGION_ID,
   doorPresetForWall,
+  FLAT_COLOR,
   findRoomType,
   getRegionPack,
   isRegionId,
   listRegionPacks,
+  markAsFlat,
   polygonArea,
   REGION_IDS,
   type RegionAreaStatement,
@@ -77,7 +79,9 @@ export {
   resolveRegionPack,
   roomSize,
   toggleUnitSystem,
+  type WindowPreset,
   windowPreset,
+  windowPresetForWall,
 } from './lib/regions'
 export { getRenderableSlabPolygon } from './lib/slab-polygon'
 export {

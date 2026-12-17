@@ -77,12 +77,15 @@ const WindowTool: React.FC = () => {
       worldPosition: [number, number, number],
       cursorRotationY: number,
       valid: boolean,
+      size: { width: number; height: number },
     ) => {
       const group = cursorGroupRef.current
       if (!group) return
       group.visible = true
       group.position.set(...worldPosition)
       group.rotation.y = cursorRotationY
+      // The outline is built at CURSOR_SIZE; scale it to this window (a ventilator is much smaller).
+      group.scale.set(size.width / CURSOR_SIZE, size.height / CURSOR_SIZE, 1)
       edgeMaterial.color.setHex(valid ? 0x22_c5_5e : 0xef_44_44)
     }
 
@@ -105,9 +108,8 @@ const WindowTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      // Windows sit at the region's sill height (P1-C01), wherever the pointer is.
-      const { centerY: localY, height } = regionWindowSize()
-      const width = 1.5
+      // Region size and sill height (P1-C01); a ventilator beside a wet room, wherever the pointer is.
+      const { centerY: localY, height, width } = regionWindowSize(event.node, localX)
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, localY, width, height)
 
@@ -137,6 +139,7 @@ const WindowTool: React.FC = () => {
         ),
         cursorRotation,
         valid,
+        { width, height },
       )
       event.stopPropagation()
     }
@@ -156,10 +159,15 @@ const WindowTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = regionWindowSize().centerY
-
-      const width = draftRef.current?.width ?? 1.5
-      const height = draftRef.current?.height ?? 1.5
+      // The preset can change along a wall (a toilet at one end), so follow the pointer.
+      const { centerY: localY, width, height } = regionWindowSize(event.node, localX)
+      if (
+        draftRef.current &&
+        (draftRef.current.width !== width || draftRef.current.height !== height)
+      ) {
+        useScene.getState().updateNode(draftRef.current.id, { width, height })
+        draftRef.current = { ...draftRef.current, width, height }
+      }
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, localY, width, height)
 
@@ -204,6 +212,7 @@ const WindowTool: React.FC = () => {
         ),
         cursorRotation,
         valid,
+        { width, height },
       )
       event.stopPropagation()
     }
@@ -219,7 +228,7 @@ const WindowTool: React.FC = () => {
       const itemRotation = calculateItemRotation(event.normal)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = regionWindowSize().centerY
+      const localY = regionWindowSize(event.node, localX).centerY
       const { clampedX, clampedY } = clampToWall(
         event.node,
         localX,
@@ -316,8 +325,8 @@ const WindowTool: React.FC = () => {
     }
   }, [])
 
-  // Cursor geometry: window outline rectangle (width × height × frameDepth)
-  const boxGeo = new BoxGeometry(1.5, 1.5, 0.07)
+  // Cursor geometry: window outline rectangle, scaled per window in updateCursor
+  const boxGeo = new BoxGeometry(CURSOR_SIZE, CURSOR_SIZE, 0.07)
   const edgesGeo = new EdgesGeometry(boxGeo)
   boxGeo.dispose()
 
@@ -332,5 +341,7 @@ const WindowTool: React.FC = () => {
     </group>
   )
 }
+
+const CURSOR_SIZE = 1.5
 
 export default WindowTool

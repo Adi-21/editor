@@ -60,9 +60,16 @@ describe('door and window tools read the project region (P1-C01)', () => {
     expect(regionDoorSize(otherLevelWall, 2).width).toBe(getRegionPack('IN').doors.bedroom.width)
   })
 
+  test('a window beside a toilet on this level is a ventilator in India', () => {
+    sceneWith('IN', wall, toilet)
+    const v = regionWindowSize(wall, 2)
+    expect(v.width).toBeCloseTo(0.6096, 6)
+    expect(v.centerY + v.height / 2).toBeCloseTo(7 * 0.3048, 6)
+  })
+
   test('switching the project to the UAE switches the sizes', () => {
     sceneWith('AE', WallNode.parse({ ...wall, backSide: 'exterior' }))
     expect(regionDoorSize(WallNode.parse({ ...wall, backSide: 'exterior' }), 2).width).toBe(1.0)
-    expect(regionWindowSize().centerY).toBeCloseTo(1.5, 6)
+    expect(regionWindowSize(wall, 2).centerY).toBeCloseTo(1.5, 6)
   })
 })

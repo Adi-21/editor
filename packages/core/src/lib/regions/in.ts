@@ -17,7 +17,12 @@ export const IN_PACK: RegionPack = {
     bedroom: { id: 'bedroom', label: 'Bedroom door', width: 3 * FT, height: 7 * FT },
     bathroom: { id: 'bathroom', label: 'Bathroom door', width: 2.5 * FT, height: 7 * FT },
   },
-  windows: { sillHeight: 3 * FT, headHeight: 7 * FT, bathroomVentilator: true },
+  windows: {
+    sillHeight: 3 * FT,
+    headHeight: 7 * FT,
+    width: 4 * FT,
+    ventilator: { width: 2 * FT, height: 1.5 * FT },
+  },
   roomTypes: [
     { id: 'hall', label: 'Hall / Living', kind: 'living' },
     { id: 'dining', label: 'Dining', kind: 'living' },

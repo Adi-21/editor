@@ -8,9 +8,22 @@ export {
   type AreaStatementValues,
   computeAreaStatement,
 } from './area-statement'
-export { doorPresetForWall, windowPreset } from './openings'
+export {
+  doorPresetForWall,
+  type WindowPreset,
+  windowPreset,
+  windowPresetForWall,
+} from './openings'
 export { resolveProjectUnits, toggleUnitSystem } from './project-units'
-export { applyRoomType, findRoomType, polygonArea, ROOM_KIND_COLORS, roomSize } from './rooms'
+export {
+  applyRoomType,
+  FLAT_COLOR,
+  findRoomType,
+  markAsFlat,
+  polygonArea,
+  ROOM_KIND_COLORS,
+  roomSize,
+} from './rooms'
 export type {
   AreaPart,
   RegionAreaStatement,
