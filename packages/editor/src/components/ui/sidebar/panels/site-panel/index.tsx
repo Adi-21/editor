@@ -1178,9 +1178,9 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
   // P1-D04: an outline around one flat's rooms, for the per-flat area statement
   const handleFlat = () => {
     const { nodes } = useScene.getState()
-    const flats = Object.values(nodes).filter(
-      (n) => n.type === 'zone' && n.parentId === zone.parentId && n.zoneKind === 'flat',
-    ).length
+    // Numbered across the building, so flats on different floors never share a default name;
+    // giving two outlines the same name on purpose is how a duplex adds up.
+    const flats = Object.values(nodes).filter((n) => n.type === 'zone' && n.zoneKind === 'flat').length
     updateNode(zone.id, markAsFlat(zone, flats))
     setRoomTypeOpen(false)
   }

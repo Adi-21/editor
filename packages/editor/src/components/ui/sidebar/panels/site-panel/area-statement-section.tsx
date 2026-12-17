@@ -96,6 +96,29 @@ export function AreaStatementSection({ site }: { site: SiteNode }) {
                 {show(statement.total[s.id])}
               </span>
             </div>
+            {/* With several floors, each flat's whole total first (a duplex adds its floors) */}
+            {statement.floors.length > 1 &&
+              statement.flats.map((flat) =>
+                flat.values[s.id] === null ? null : (
+                  <div
+                    className="flex justify-between gap-2 pl-2 font-medium text-[11px] text-foreground/80"
+                    key={flat.name}
+                  >
+                    <span>
+                      {flat.name}
+                      {flat.floors.length > 1 && (
+                        <span className="font-normal text-muted-foreground/70">
+                          {' '}
+                          · {flat.floors.length} floors
+                        </span>
+                      )}
+                    </span>
+                    <span data-testid={`area-${s.id}-flat-total-${flat.name}`}>
+                      {show(flat.values[s.id])}
+                    </span>
+                  </div>
+                ),
+              )}
             {statement.floors.map((floor) => (
               <div key={floor.levelId}>
                 {statement.floors.length > 1 && floor.values[s.id] !== null && (

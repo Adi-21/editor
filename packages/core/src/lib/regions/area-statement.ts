@@ -24,6 +24,9 @@ export type AreaStatement = {
     flats: Array<{ zoneId: string; name: string; values: AreaStatementValues }>
   }>
   total: AreaStatementValues
+  // Each flat across the whole building: outlines with the same name on different floors (a
+  // duplex) add up to one row. Names match ignoring case and surrounding spaces.
+  flats: Array<{ name: string; floors: string[]; values: AreaStatementValues }>
 }
 
 type Parts = Record<Exclude<AreaPart, 'plot'>, number>
@@ -176,15 +179,13 @@ function statementValues(
   return values
 }
 
-function flatRows(pack: RegionPack, floor: AreaStatementFloor, loadingPercent: number | undefined) {
+function measureFlatsOnFloor(pack: RegionPack, floor: AreaStatementFloor) {
   const flats = floor.zones.filter((z) => z.zoneKind === 'flat' && z.polygon.length >= 3)
   const owner = flatOfEachRoom(roomsOf(floor), flats)
-  return flats.map((flat) => ({
-    zoneId: flat.id,
-    name: flat.name,
-    values: statementValues(pack, measureFlat(pack, floor, flat, owner), null, loadingPercent),
-  }))
+  return flats.map((flat) => ({ flat, parts: measureFlat(pack, floor, flat, owner) }))
 }
+
+const flatKey = (name: string) => name.trim().toLowerCase()
 
 /**
  * The region's area statement for each floor and for the whole building (P1-D04), in m².
@@ -197,6 +198,17 @@ export function computeAreaStatement(
   options: { loadingPercent?: number; plotArea?: number } = {},
 ): AreaStatement {
   const measured = floors.map((f) => measureFloor(pack, f))
+  const flatsByFloor = floors.map((f) => measureFlatsOnFloor(pack, f))
+  const building = new Map<string, { name: string; floors: string[]; parts: Parts }>()
+  flatsByFloor.forEach((rows, i) => {
+    for (const { flat, parts } of rows) {
+      const key = flatKey(flat.name)
+      const entry = building.get(key) ?? { name: flat.name.trim(), floors: [], parts: emptyParts() }
+      entry.floors.push(floors[i]!.name)
+      for (const k of Object.keys(parts) as Array<keyof Parts>) entry.parts[k] += parts[k]
+      building.set(key, entry)
+    }
+  })
   const sum: Parts = { rooms: 0, balconies: 0, 'internal-walls': 0, 'all-walls': 0 }
   for (const m of measured) for (const k of Object.keys(sum) as Array<keyof Parts>) sum[k] += m[k]
   return {
@@ -204,8 +216,17 @@ export function computeAreaStatement(
       levelId: f.levelId,
       name: f.name,
       values: statementValues(pack, measured[i]!, null, options.loadingPercent),
-      flats: flatRows(pack, f, options.loadingPercent),
+      flats: flatsByFloor[i]!.map(({ flat, parts }) => ({
+        zoneId: flat.id,
+        name: flat.name,
+        values: statementValues(pack, parts, null, options.loadingPercent),
+      })),
     })),
     total: statementValues(pack, sum, options.plotArea ?? null, options.loadingPercent),
+    flats: [...building.values()].map(({ name, floors: on, parts }) => ({
+      name,
+      floors: on,
+      values: statementValues(pack, parts, null, options.loadingPercent),
+    })),
   }
 }

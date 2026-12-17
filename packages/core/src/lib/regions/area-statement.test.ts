@@ -254,3 +254,44 @@ describe('which flat a room belongs to (review fixes)', () => {
     ])
   })
 })
+
+describe('a flat across two floors (duplex)', () => {
+  const pack = getRegionPack('IN')
+  const flatZone = (name: string) =>
+    ZoneNode.parse({ type: 'zone', name, zoneKind: 'flat', polygon: rect(-1, -1, 10, 10) })
+  const level = (levelId: string, roomArea: [number, number], flatName: string) => ({
+    levelId,
+    name: levelId,
+    zones: [zone('r', 'bedroom', rect(0, 0, roomArea[0], roomArea[1])), flatZone(flatName)],
+    walls: [],
+  })
+
+  test('outlines with the same name on different floors add up to one flat', () => {
+    const s = computeAreaStatement(
+      pack,
+      [level('Ground', [4, 3], 'Flat 1'), level('First', [5, 3], 'Flat 1')],
+      {
+        loadingPercent: 20,
+      },
+    )
+    expect(s.flats).toHaveLength(1)
+    expect(s.flats[0]!.name).toBe('Flat 1')
+    expect(s.flats[0]!.floors).toEqual(['Ground', 'First'])
+    expect(s.flats[0]!.values.carpet).toBeCloseTo(12 + 15, 6)
+    expect(s.flats[0]!.values['super-built-up']).toBeCloseTo((12 + 15) * 1.2, 6)
+    // the per-floor rows are still there
+    expect(s.floors.map((f) => f.flats[0]!.values.carpet)).toEqual([12, 15])
+  })
+
+  test('different names stay separate; names match ignoring case and spaces', () => {
+    const s = computeAreaStatement(pack, [
+      level('Ground', [4, 3], 'Flat 1'),
+      level('First', [5, 3], ' flat 1 '),
+      level('Second', [2, 2], 'Flat 2'),
+    ])
+    expect(s.flats.map((f) => [f.name, f.values.carpet])).toEqual([
+      ['Flat 1', 27],
+      ['Flat 2', 4],
+    ])
+  })
+})
