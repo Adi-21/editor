@@ -9,6 +9,7 @@ export {
   computeAreaStatement,
 } from './area-statement'
 export { doorPresetForWall, windowPreset } from './openings'
+export { resolveProjectUnits, toggleUnitSystem } from './project-units'
 export { applyRoomType, findRoomType, polygonArea, ROOM_KIND_COLORS, roomSize } from './rooms'
 export type {
   AreaPart,

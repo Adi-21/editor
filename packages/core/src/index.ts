@@ -73,8 +73,10 @@ export {
   type RegionRoomType,
   type RegionStarter,
   ROOM_KIND_COLORS,
+  resolveProjectUnits,
   resolveRegionPack,
   roomSize,
+  toggleUnitSystem,
   windowPreset,
 } from './lib/regions'
 export { getRenderableSlabPolygon } from './lib/slab-polygon'
@@ -83,6 +85,7 @@ export {
   detectSpacesForLevel,
   initSpaceDetectionSync,
   planAutoSlabsForLevel,
+  planAutoZonesForLevel,
   type Space,
   wallTouchesOthers,
 } from './lib/space-detection'
@@ -91,10 +94,14 @@ export {
   areaUnitFor,
   formatArea,
   formatLength,
+  type InchFraction,
+  isImperialSystem,
   type LengthFormat,
   type LengthUnit,
+  lengthFormatFor,
   lengthToUnit,
   lengthUnitFor,
+  type ProjectUnits,
   parseLength,
   type UnitSystem,
 } from './lib/units'

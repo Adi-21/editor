@@ -2,6 +2,13 @@
 
 import { Icon as IconifyIcon } from '@iconify/react'
 import {
+  isImperialSystem,
+  resolveProjectUnits,
+  type SiteNode,
+  toggleUnitSystem,
+  useScene,
+} from '@pascal-app/core'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -28,11 +35,9 @@ import {
   EyeOff,
   Footprints,
   Grid2X2,
-  Moon,
   PenLine,
   Presentation,
   Sparkles,
-  Sun,
   SwatchBook,
 } from 'lucide-react'
 import Image from 'next/image'
@@ -422,18 +427,28 @@ function ShadowsToggle() {
   )
 }
 
+// Switches the project between metric and imperial; the full choice is in Site → Property Line.
 function UnitToggle() {
-  const unit = useViewer((state) => state.unit)
-  const setUnit = useViewer((state) => state.setUnit)
+  const imperial = useViewer((state) => isImperialSystem(state.unit))
+  const site = useScene((state) => {
+    for (const id of state.rootNodeIds) {
+      const node = state.nodes[id]
+      if (node?.type === 'site') return node as SiteNode
+    }
+    return null
+  })
+  const updateNode = useScene((state) => state.updateNode)
 
   return (
-    <ToolbarTooltip label={unit === 'metric' ? 'Metric (m)' : 'Imperial (ft)'}>
+    <ToolbarTooltip label={imperial ? 'Imperial (ft)' : 'Metric (m)'}>
       <button
         className={TOOLBAR_BTN}
-        onClick={() => setUnit(unit === 'metric' ? 'imperial' : 'metric')}
+        onClick={() =>
+          site && updateNode(site.id, { units: toggleUnitSystem(resolveProjectUnits(site)) })
+        }
         type="button"
       >
-        <span className="font-semibold text-[10px]">{unit === 'metric' ? 'm' : 'ft'}</span>
+        <span className="font-semibold text-[10px]">{imperial ? 'ft' : 'm'}</span>
       </button>
     </ToolbarTooltip>
   )

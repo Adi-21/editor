@@ -6,6 +6,7 @@ import {
   formatArea,
   formatLength,
   type GeometryContext,
+  lengthFormatFor,
   lengthUnitFor,
   polygonArea,
   roomSize,
@@ -153,7 +154,8 @@ function zoneLabel(node: ZoneNode, unitSystem: UnitSystem, avoid: LabelBox[] = [
   if (!name || !ring || ring.length < 3) return null
   const lengthUnit = lengthUnitFor(unitSystem)
   const { length, width } = roomSize(ring)
-  const size = `${formatLength(length, lengthUnit)} × ${formatLength(width, lengthUnit)} · ${formatArea(polygonArea(ring), areaUnitFor(unitSystem))}`
+  const format = lengthFormatFor(unitSystem)
+  const size = `${formatLength(length, lengthUnit, format)} × ${formatLength(width, lengthUnit, format)} · ${formatArea(polygonArea(ring), areaUnitFor(unitSystem))}`
   return { name, size, ...layoutZoneLabel(ring, polygonCentroid(ring), name, size, avoid) }
 }
 

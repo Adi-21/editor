@@ -1,3 +1,10 @@
+## 2026-12-18 · P1-F01 · Units set per project
+
+- **Did:** `ProjectUnits` + `UnitSystem` now also takes a project's units; `lengthFormatFor` carries the inch fraction to every `formatLength` call; `SiteNode.units`; `resolveProjectUnits` (region default) and `toggleUnitSystem`; an editor sync keeps `useViewer.unit` equal to the project's units; Units picker in Site → Property Line; the m / ft toggle writes to the project.
+- **Result:** tests first: 4 core tests + 2 new e2e (½" fractions show a typed 10'6 1/2" exactly; mm labels), and the unit e2e tests now set units through the toggle. All unit tests green; e2e 10/10.
+- **Decided with Rinky:** units live on the site, default from the region. Mixed mode ("details" in another unit) is left until someone decides what a detail is; side-panel fields stay in m or decimal ft.
+- **Heads-up:** a new or old project in India now opens in ft-in (the region default) instead of the per-person metric toggle.
+
 ## 2026-12-18 · P1-D01 · Rooms from closed walls are zones
 
 - **Did:** `planAutoZonesForLevel` + sync in space detection; slab matching pulled out into `matchAutoPolygons` and shared; rooms inset to inner wall faces; `ZoneNode.autoFromWalls`; slab label hidden under a room; `Room N` counts as a default name. Decision [0016](../../decisions/0016-rooms-are-zones.md).

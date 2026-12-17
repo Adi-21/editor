@@ -1,11 +1,11 @@
 import {
   type AnyNode,
   type AreaStatementFloor,
-  type AreaUnit,
   computeAreaStatement,
   formatArea,
   type LevelNode,
   polygonArea,
+  resolveProjectUnits,
   resolveRegionPack,
   type SiteNode,
   useScene,
@@ -13,13 +13,6 @@ import {
   type ZoneNode,
 } from '@pascal-app/core'
 import { useMemo, useState } from 'react'
-import { SegmentedControl } from './../../../../../components/ui/controls/segmented-control'
-
-const AREA_UNITS: { label: string; value: AreaUnit }[] = [
-  { label: 'sq ft', value: 'sqft' },
-  { label: 'sq m', value: 'sqm' },
-  { label: 'sq yd', value: 'sqyd' },
-]
 
 function floorsOf(site: SiteNode, nodes: Record<string, AnyNode>): AreaStatementFloor[] {
   const levels: LevelNode[] = []
@@ -49,7 +42,8 @@ export function AreaStatementSection({ site }: { site: SiteNode }) {
   const nodes = useScene((state) => state.nodes)
   const updateNode = useScene((state) => state.updateNode)
   const pack = resolveRegionPack(site.region)
-  const [unit, setUnit] = useState<AreaUnit>(pack.units.area)
+  // The project's area unit (Site → Units, P1-F01)
+  const unit = resolveProjectUnits(site).area
   const [loadingDraft, setLoadingDraft] = useState<string | null>(null)
 
   const statement = useMemo(
@@ -62,7 +56,7 @@ export function AreaStatementSection({ site }: { site: SiteNode }) {
   )
   const usesLoading = pack.areaStatements.some((s) => s.loading)
   const show = (v: number | null | undefined) =>
-    v === null || v === undefined ? '—' : formatArea(v, unit)
+    v === null || v === undefined ? '—' : formatArea(v, unit, v === 0 ? 0 : undefined)
 
   const commitLoading = () => {
     if (loadingDraft === null) return
@@ -77,7 +71,6 @@ export function AreaStatementSection({ site }: { site: SiteNode }) {
         <span className="font-medium text-sm">Area statement</span>
         <span className="text-[10px] text-muted-foreground">typical rules, unconfirmed</span>
       </div>
-      <SegmentedControl onChange={setUnit} options={AREA_UNITS} value={unit} />
       {usesLoading && (
         <label className="flex items-center justify-between text-muted-foreground text-xs">
           Loading %

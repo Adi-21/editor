@@ -28,6 +28,12 @@ async function openFloorplan(page: Page, ui: EditorUi, unit: 'metric' | 'imperia
 
   const svg = page.locator('svg').filter({ has: page.locator('[data-floorplan-scene]') })
   await expect(svg).toBeVisible()
+  // Units belong to the project now (P1-F01): a new project starts in its region's units
+  // (India: ft-in), and the m / ft toggle switches the project.
+  if (unit === 'metric') await page.getByRole('button', { name: 'ft', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: unit === 'metric' ? 'm' : 'ft', exact: true }),
+  ).toBeVisible()
   const box = await svg.boundingBox()
   if (!box) throw new Error('floor plan has no size')
 
@@ -205,8 +211,51 @@ test('the area statement adds up a drawn room, and super built-up waits for a lo
   await statement.getByLabel('Loading %').press('Enter')
   await expect(statement.getByTestId('area-super-built-up')).toHaveText(/^\d[\d,]* sq ft$/)
 
-  await statement.getByRole('button', { name: 'sq m' }).click()
+  // One area unit per project: the statement follows Site → Units (P1-F01)
+  await expect(statement.getByRole('button', { name: 'sq m' })).toHaveCount(0)
+  await page.getByTestId('project-units').getByRole('button', { name: 'sq m' }).click()
   await expect(carpet).toHaveText(/^\d+(\.\d)? m²$/)
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a project in ft-in to the nearest ½" shows a typed 10\'6 1/2" exactly', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  await drawHorizontalWall(page, center)
+
+  await page.getByText('Site', { exact: true }).first().click()
+  const units = page.getByTestId('project-units')
+  await units.getByRole('button', { name: '½"' }).click()
+
+  await page.getByText('Building', { exact: true }).first().click()
+  await page.getByText('Level 0', { exact: true }).first().click()
+  await page.getByText('Wall 1', { exact: true }).click()
+  const length = page.getByText('Length', { exact: true }).locator('xpath=../..')
+  await length.locator('.cursor-text').click()
+  await length.locator('input').fill(`10'6 1/2"`)
+  await length.locator('input').press('Enter')
+
+  await expect(planText(page, /^10'6 1\/2"$/)).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a project switched to millimetres labels walls in mm', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  await drawHorizontalWall(page, center)
+  await page.getByText('Site', { exact: true }).first().click()
+  await page.getByTestId('project-units').getByRole('button', { name: 'mm', exact: true }).click()
+  await page.getByText('Building', { exact: true }).first().click()
+  await page.getByText('Level 0', { exact: true }).first().click()
+  await page.getByText('Wall 1', { exact: true }).click()
+  await expect(planText(page, /^\d+mm$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'm', exact: true })).toBeVisible()
   expect(unexpectedErrors()).toEqual([])
 })
 
