@@ -51,6 +51,25 @@ export {
   isOperationDoorType,
   SECTIONAL_GARAGE_RENDER_OPEN_SCALE,
 } from './lib/door-operation'
+export {
+  applyRoomType,
+  DEFAULT_REGION_ID,
+  findRoomType,
+  getRegionPack,
+  isRegionId,
+  listRegionPacks,
+  polygonArea,
+  REGION_IDS,
+  type RegionAreaStatement,
+  type RegionId,
+  type RegionOpeningPreset,
+  type RegionPack,
+  type RegionRoomType,
+  type RegionStarter,
+  ROOM_KIND_COLORS,
+  resolveRegionPack,
+  roomSize,
+} from './lib/regions'
 export { getRenderableSlabPolygon } from './lib/slab-polygon'
 export {
   type AutoSlabSyncPlan,

@@ -1,14 +1,19 @@
 import {
   type AnyNode,
   type AnyNodeId,
+  applyRoomType,
   areaUnitFor,
   type BuildingNode,
   emitter,
+  findRoomType,
   formatArea,
   formatLength,
   type GuideNode,
   lengthUnitFor,
   LevelNode,
+  listRegionPacks,
+  type RegionId,
+  resolveRegionPack,
   type ScanNode,
   type SiteNode,
   useScene,
@@ -19,6 +24,7 @@ import {
   Camera,
   ChevronDown,
   Copy,
+  LayoutGrid,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -30,6 +36,7 @@ import {
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { SegmentedControl } from './../../../../../components/ui/controls/segmented-control'
 import { ColorDot } from './../../../../../components/ui/primitives/color-dot'
 import {
   Popover,
@@ -179,6 +186,15 @@ const PropertyLineSection = memo(function PropertyLineSection() {
             {formatLength(perimeter, lengthUnitFor(unit), { decimals: 1 })}
           </span>
         </div>
+      </div>
+
+      {/* Region (F-03): sets room names, opening sizes and area rules for the project */}
+      <div className="relative pr-3 pb-2 pl-10">
+        <SegmentedControl
+          onChange={(region: RegionId) => updateNode(siteNode.id, { region })}
+          options={listRegionPacks().map((pack) => ({ label: pack.name, value: pack.id }))}
+          value={resolveRegionPack(siteNode.region).id}
+        />
       </div>
 
       {/* Vertex list (shown when editing) */}
@@ -1097,6 +1113,8 @@ const LayerToggle = memo(function LayerToggle() {
 const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLast?: boolean }) {
   const [isEditing, setIsEditing] = useState(false)
   const [cameraPopoverOpen, setCameraPopoverOpen] = useState(false)
+  const [roomTypeOpen, setRoomTypeOpen] = useState(false)
+  const regionPack = resolveRegionPack(useSiteNode()?.region)
   const deleteNode = useScene((state) => state.deleteNode)
   const updateNode = useScene((state) => state.updateNode)
   const selectedZoneId = useViewer((state) => state.selection.zoneId)
@@ -1143,6 +1161,12 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
     updateNode(zone.id, { color })
   }
 
+  const handleRoomType = (roomTypeId: string) => {
+    const next = applyRoomType(regionPack, roomTypeId, zone)
+    if (next) updateNode(zone.id, next)
+    setRoomTypeOpen(false)
+  }
+
   return (
     <div
       className={cn(
@@ -1186,6 +1210,45 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
         />
       </div>
       <div className="flex items-center gap-0.5">
+        {/* Room type (P1-D02): names and colours come from the project's region pack */}
+        <Popover onOpenChange={setRoomTypeOpen} open={roomTypeOpen}>
+          <PopoverTrigger asChild>
+            <button
+              className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-colors hover:bg-black/5 hover:text-foreground group-hover/row:opacity-100 dark:hover:bg-white/10"
+              onClick={(e) => e.stopPropagation()}
+              title="Room type"
+            >
+              <LayoutGrid className="h-3 w-3" />
+              {findRoomType(regionPack, zone.roomType) && (
+                <span className="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
+              )}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            className="max-h-72 w-auto overflow-y-auto p-1"
+            onClick={(e) => e.stopPropagation()}
+            side="right"
+          >
+            <div className="flex flex-col gap-0.5">
+              {regionPack.roomTypes.map((type) => (
+                <button
+                  className={cn(
+                    'flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-popover-foreground text-sm hover:bg-accent',
+                    zone.roomType === type.id && 'bg-accent',
+                  )}
+                  key={type.id}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleRoomType(type.id)
+                  }}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
         {/* Camera snapshot button */}
         <Popover onOpenChange={setCameraPopoverOpen} open={cameraPopoverOpen}>
           <PopoverTrigger asChild>
