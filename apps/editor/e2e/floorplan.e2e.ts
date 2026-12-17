@@ -211,7 +211,9 @@ test('the area statement adds up a drawn room, and super built-up waits for a lo
   await statement.getByLabel('Loading %').press('Enter')
   await expect(statement.getByTestId('area-super-built-up')).toHaveText(/^\d[\d,]* sq ft$/)
 
-  await statement.getByRole('button', { name: 'sq m' }).click()
+  // One area unit per project: the statement follows Site → Units (P1-F01)
+  await expect(statement.getByRole('button', { name: 'sq m' })).toHaveCount(0)
+  await page.getByTestId('project-units').getByRole('button', { name: 'sq m' }).click()
   await expect(carpet).toHaveText(/^\d+(\.\d)? m²$/)
   expect(unexpectedErrors()).toEqual([])
 })
