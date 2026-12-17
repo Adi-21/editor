@@ -2,11 +2,13 @@
 
 - **Did:**
   - `ZoneNode.roomType` (optional, so old scenes load). `applyRoomType` and `ROOM_KIND_COLORS` in `packages/core/src/lib/regions/rooms.ts`.
-  - Zone panel: a room-type picker listing the region pack's room names; picking one sets name, type and colour.
+  - Zones tab (scene sidebar, `site-panel` `ZoneItem`): a room-type picker listing the region pack's room names; picking one sets name, type and colour.
   - 2D zone label (`packages/nodes/src/zone/floorplan.ts`): second line with L × W and area in the display unit. `roomSize` finds the smallest rectangle around the room, so rotated rooms read right.
   - Placement (`packages/nodes/src/zone/label-layout.ts`): centroid if the label fits inside the room, else the nearest point inside that does; drops the size line before giving up. Hand-drawn overlapping zones: the smaller zone's label moves off the bigger one's.
 - **Result:** `bun run test` 713 pass across 6 packages; `check-types` 9/9.
-- **Not done:** area statement (P1-D04); a look at it in a running browser. Text width is estimated (0.58 × font size), not measured.
+- **Checked in the browser:** drew rooms in 2D; picked India and UAE room types (names and colours change); the region switch changes the list; small rooms drop the size line; an L-shaped room's label sits inside the L.
+- **Got in the way:** `zone-panel/index.tsx` is not mounted anywhere; the real zone list is `ZoneItem` in `site-panel/index.tsx`.
+- **Not done:** area statement (P1-D04). Text width is estimated (0.58 × font size), not measured.
 
 ## 2026-12-17 · F-03 · Region packs (IN and AE) and the project region setting
 
