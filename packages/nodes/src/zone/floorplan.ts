@@ -13,6 +13,7 @@ import {
   type ZoneNode,
 } from '@pascal-app/core'
 import {
+  boxesOverlap,
   type LabelBox,
   labelLineOffsets,
   layoutZoneLabel,
@@ -161,15 +162,24 @@ function zoneLabel(node: ZoneNode, unitSystem: UnitSystem, avoid: LabelBox[] = [
 // lay out all zones of a level together if that shows up.
 function labelsToAvoid(node: ZoneNode, siblings: AnyNode[], unitSystem: UnitSystem): LabelBox[] {
   const area = polygonArea(node.polygon)
+  const bounds = ringBounds(node.polygon)
   const boxes: LabelBox[] = []
   for (const s of siblings) {
     if (s.type !== 'zone' || s.polygon.length < 3) continue
+    // Rooms that only share a wall can't have overlapping labels; skip the layout work.
+    if (!boxesOverlap(bounds, ringBounds(s.polygon))) continue
     const sArea = polygonArea(s.polygon)
     if (sArea < area || (sArea === area && s.id > node.id)) continue
     const l = zoneLabel(s, unitSystem)
     if (l) boxes.push(l.box)
   }
   return boxes
+}
+
+function ringBounds(ring: ReadonlyArray<readonly [number, number]>): LabelBox {
+  const xs = ring.map(([x]) => x)
+  const ys = ring.map(([, y]) => y)
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
 }
 
 /**
