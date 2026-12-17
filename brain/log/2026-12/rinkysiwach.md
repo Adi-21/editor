@@ -1,3 +1,9 @@
+## 2026-12-18 · P1-D01 · Rooms from closed walls are zones
+
+- **Did:** `planAutoZonesForLevel` + sync in space detection; slab matching pulled out into `matchAutoPolygons` and shared; rooms inset to inner wall faces; `ZoneNode.autoFromWalls`; slab label hidden under a room; `Room N` counts as a default name. Decision [0016](../../decisions/0016-rooms-are-zones.md).
+- **Result:** tests first: 8 core tests (slab behaviour pinned, inset, mixed thickness, keep name/type on move, delete, skip under a drawn zone, naming, renaming) + 2 slab-label tests + the e2e for a closed room updated (one label, size line, listed under Zones). All unit tests green; e2e 8/8.
+- **Got in the way:** `space-detection.ts` has its own `pointInPolygon(point, polygon)`, which quietly won over an imported one with a different signature; no type error.
+
 ## 2026-12-17 · P1-C01 · Doors and windows sized from the region pack
 
 - **Did:** `doorPresetForWall` and `windowPreset` (core); the door and window tools use them through `nodes/src/shared/region-openings.ts`. The door preset is re-checked as the pointer moves along a wall.

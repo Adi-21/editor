@@ -123,7 +123,9 @@ test(`typing 10'6" into a wall's length resizes it`, async ({ page }) => {
   expect(unexpectedErrors()).toEqual([])
 })
 
-test('a closed room is labelled with its area in square feet', async ({ page }) => {
+test('a closed room becomes one room, labelled once with its size and area in feet', async ({
+  page,
+}) => {
   const { center, unexpectedErrors } = await openFloorplan(
     page,
     { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
@@ -144,8 +146,10 @@ test('a closed room is labelled with its area in square feet', async ({ page }) 
   }
   await page.keyboard.press('Escape')
 
-  await expect(planText(page, /^Room 1$/)).toBeVisible()
-  await expect(planText(page, /^\d+ sq ft$/)).toBeVisible()
+  await expect(planText(page, /^Room 1$/)).toHaveCount(1)
+  await expect(planText(page, /^\d+'\d+" × \d+'\d+" · \d+ sq ft$/)).toBeVisible()
+  await page.getByText('Zones', { exact: true }).first().click()
+  await expect(page.locator('.group\\/row', { hasText: /^Room 1$/ })).toHaveCount(1)
   expect(unexpectedErrors()).toEqual([])
 })
 
