@@ -8,6 +8,7 @@ export {
   type AreaStatementValues,
   computeAreaStatement,
 } from './area-statement'
+export { doorPresetForWall, windowPreset } from './openings'
 export { applyRoomType, findRoomType, polygonArea, ROOM_KIND_COLORS, roomSize } from './rooms'
 export type {
   AreaPart,

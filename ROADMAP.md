@@ -159,7 +159,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-C01 | ★ One-tap door or window on a wall, using region size presets | partial | todo | rinkysiwach |
+| P1-C01 | ★ One-tap door or window on a wall, using region size presets. **Done (branch `p1-c01-region-openings`):** the door and window tools take their size from the project's region: main door on a wall facing outside, bathroom door where a wet room is on either side at that spot, internal door otherwise; windows at the region's sill and head heights (`lib/regions/openings.ts`). **Still open:** in the browser check, a tap on a wall in the 2D plan placed nothing (3D works); not yet known whether main does the same | partial | in-progress | rinkysiwach |
 | P1-C02 | Door types: single, double, sliding, folding, pocket, main door; tap to flip the swing | partial | todo | — |
 | P1-C03 | Window types: sliding, casement, fixed, French, bay, ventilator; sill and lintel heights | partial | todo | — |
 | P1-C04 | Tags (D1, W1…) and a door and window schedule table | new | todo | — |
