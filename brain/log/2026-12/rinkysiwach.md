@@ -1,3 +1,8 @@
+## 2026-12-18 · P1-D04 · Area statement per flat
+
+- **Did:** `ZoneNode.zoneKind` ('room' | 'flat'); `markAsFlat`; "Flat (group of rooms)" at the top of the room-type list; `computeAreaStatement` returns `flats` per floor (rooms by centre; walls full, or half when shared with another flat or a common room); flat outlines skipped by room detection and by room areas. Decision 0015 updated.
+- **Result:** tests first: 3 area-statement tests (two flats, a shared wall, a partition, worked by hand), 1 detection test, 1 schema/helper test, 1 e2e (draw a room, outline it, mark it a flat, flat carpet = floor carpet). Unit tests green; e2e 12/12. Browser: two flats split by a party wall → 124 + 124 = 248 sq ft carpet.
+- **Got in the way:** in e2e the Zones tab must be clicked by its button name, and the build toolbar briefly shows two "Zone" buttons while it closes.
 ## 2026-12-18 · P1-C01 · Window width per region; bathroom ventilators (IN)
 
 - **Did:** `RegionPack.windows` gains `width` (IN 4 ft, AE 1.2 m) and an optional `ventilator` (IN 2 ft × 1.5 ft, top at the 7 ft head line; AE none). `windowPresetForWall` gives a ventilator where a wet room is on either side at that spot, otherwise a normal window; the window tool follows the pointer like the door tool. Doors and windows share one "rooms beside this spot" helper.

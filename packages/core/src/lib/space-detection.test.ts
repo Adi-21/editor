@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { SlabNode } from '../schema/nodes/slab'
 import { WallNode } from '../schema/nodes/wall'
 import { ZoneNode } from '../schema/nodes/zone'
-import { applyRoomType, getRegionPack } from './regions'
+import { applyRoomType, getRegionPack, markAsFlat } from './regions'
 import { polygonArea } from './regions/rooms'
 import {
   detectSpacesForLevel,
@@ -89,6 +89,42 @@ describe('auto rooms from closed walls (P1-D01)', () => {
       ],
     })
     expect(planAutoZonesForLevel(rooms(walls), [manual], walls).create).toHaveLength(0)
+  })
+
+  test('a flat outline drawn around rooms does not stop them being detected', () => {
+    const walls = box(4, 3)
+    const flatOutline = ZoneNode.parse({
+      type: 'zone',
+      name: 'Flat 1',
+      zoneKind: 'flat',
+      polygon: [
+        [-1, -1],
+        [5, -1],
+        [5, 4],
+        [-1, 4],
+      ],
+    })
+    expect(planAutoZonesForLevel(rooms(walls), [flatOutline], walls).create).toHaveLength(1)
+  })
+
+  test('a detected room marked as a flat stops following the walls, and the room comes back', () => {
+    const walls = box(4, 3)
+    const auto = ZoneNode.parse(planAutoZonesForLevel(rooms(walls), [], walls).create[0])
+    const flat = ZoneNode.parse({
+      ...auto,
+      ...markAsFlat(auto, 0),
+      polygon: [
+        [-1, -1],
+        [9, -1],
+        [9, 4],
+        [-1, 4],
+      ],
+    })
+    expect(flat.autoFromWalls).toBe(false)
+    const plan = planAutoZonesForLevel(rooms(walls), [flat], walls)
+    expect(plan.update).toEqual([])
+    expect(plan.delete).toEqual([])
+    expect(plan.create).toHaveLength(1)
   })
 
   test('two rooms side by side get Room 1 and Room 2', () => {

@@ -23,13 +23,33 @@ export function applyRoomType(
 ): { roomType: string; color: string; name?: string } | null {
   const type = findRoomType(pack, roomTypeId)
   if (!type) return null
-  const name = current.name?.trim() ?? ''
   const isDefaultName =
-    name === '' ||
-    /^(Zone|Room) \d+$/.test(name) ||
-    name === findRoomType(pack, current.roomType)?.label
+    hasDefaultName(current.name) ||
+    current.name?.trim() === findRoomType(pack, current.roomType)?.label
   const next = { roomType: type.id, color: ROOM_KIND_COLORS[type.kind] }
   return isDefaultName ? { ...next, name: type.label } : next
+}
+
+function hasDefaultName(name: string | undefined) {
+  const n = name?.trim() ?? ''
+  return n === '' || /^(Zone|Room|Flat) \d+$/.test(n)
+}
+
+export const FLAT_COLOR = '#94a3b8'
+
+/**
+ * What a zone becomes when someone marks it as a flat (P1-D04): an outline around that flat's
+ * rooms. Keeps a name someone typed; otherwise `Flat N`, numbering after the existing flats.
+ */
+export function markAsFlat(current: { name?: string }, existingFlats: number) {
+  // A flat is drawn by hand around rooms; it must not keep following one room's walls.
+  const patch = {
+    zoneKind: 'flat' as const,
+    roomType: undefined,
+    color: FLAT_COLOR,
+    autoFromWalls: false,
+  }
+  return hasDefaultName(current.name) ? { ...patch, name: `Flat ${existingFlats + 1}` } : patch
 }
 
 type Ring = ReadonlyArray<readonly [number, number]>

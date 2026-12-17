@@ -295,3 +295,56 @@ test('a wall drawn inside an existing room splits it (clicks go to the active to
   await expect(planText(page, /^Room 2$/)).toBeVisible()
   expect(unexpectedErrors()).toEqual([])
 })
+
+test('marking an outline as a flat splits the area statement per flat', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  const corners = [
+    { x: center.x - 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y + 160 },
+    { x: center.x - 200, y: center.y + 160 },
+  ]
+  for (const [index, start] of corners.entries()) {
+    const end = corners[(index + 1) % corners.length]!
+    await page.mouse.move(start.x, start.y, { steps: 4 })
+    await page.mouse.click(start.x, start.y)
+    await page.mouse.move(end.x, end.y, { steps: 8 })
+    await page.mouse.click(end.x, end.y)
+  }
+  await page.keyboard.press('Escape')
+  await expect(planText(page, /^Room 1$/)).toBeVisible()
+
+  // Draw an outline around the whole room with the zone tool, then mark it as a flat.
+  await page.getByRole('button', { name: 'Zones Zones Z' }).click()
+  const zoneTool = page.getByAltText('Zone', { exact: true })
+  await expect(zoneTool).toHaveCount(1)
+  await zoneTool.click({ force: true })
+  // Just outside the walls, and clear of the bottom toolbar.
+  const outline = [
+    [center.x - 230, center.y - 180],
+    [center.x + 230, center.y - 180],
+    [center.x + 230, center.y + 180],
+    [center.x - 230, center.y + 180],
+    [center.x - 230, center.y - 180],
+  ]
+  for (const [x, y] of outline) {
+    await page.mouse.move(x!, y!, { steps: 5 })
+    await page.mouse.click(x!, y!)
+  }
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Zones Zones Z' }).click()
+  const row = page.locator('.group\\/row', { hasText: /^Zone \d+$/ })
+  await row.hover()
+  await row.getByTitle('Room type').click()
+  await page.getByRole('button', { name: 'Flat (group of rooms)' }).click()
+
+  await page.getByText('Site', { exact: true }).first().click()
+  const statement = page.getByTestId('area-statement')
+  const flatCarpet = statement.getByTestId('area-carpet-flat-Flat 1')
+  await expect(flatCarpet).toHaveText(await statement.getByTestId('area-carpet').innerText())
+  expect(unexpectedErrors()).toEqual([])
+})

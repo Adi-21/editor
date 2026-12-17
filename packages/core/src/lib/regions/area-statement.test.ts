@@ -138,3 +138,160 @@ describe('area statement on walls classified by space detection', () => {
     expect(s.total.carpet).toBeCloseTo(0.5, 6)
   })
 })
+
+describe('area statement per flat (P1-D04)', () => {
+  // Flat A: rooms A1 (x 0–1.95) and A2 (x 2.05–4), split by a 0.1 m partition at x = 2.
+  // Flat B: room B (x 4.2–7.2). A 0.2 m party wall at x = 4.1 separates the flats.
+  // An external 0.2 m wall runs along flat A's bottom edge. All rooms are 3 m deep.
+  const r = (name: string, x0: number, x1: number) =>
+    ZoneNode.parse({ type: 'zone', name, roomType: 'bedroom', polygon: rect(x0, 0, x1, 3) })
+  const flat = (name: string, x0: number, x1: number) =>
+    ZoneNode.parse({ type: 'zone', name, zoneKind: 'flat', polygon: rect(x0, -0.2, x1, 3.2) })
+  const W = (start: [number, number], end: [number, number], thickness: number, outside = false) =>
+    WallNode.parse({
+      type: 'wall',
+      start,
+      end,
+      thickness,
+      frontSide: outside ? 'interior' : 'unknown',
+      backSide: outside ? 'exterior' : 'unknown',
+    })
+  const floorWithFlats = {
+    levelId: 'level_0',
+    name: 'Ground',
+    zones: [
+      r('A1', 0, 1.95),
+      r('A2', 2.05, 4),
+      r('B', 4.2, 7.2),
+      flat('Flat A', -0.2, 4.1),
+      flat('Flat B', 4.1, 7.4),
+    ],
+    walls: [
+      W([0, -0.1], [4, -0.1], 0.2, true), // external, flat A only: 0.8 m²
+      W([2, 0], [2, 3], 0.1), // partition inside flat A: 0.3 m²
+      W([4.1, 0], [4.1, 3], 0.2), // party wall: 0.6 m², half to each flat
+    ],
+  }
+
+  test('each flat gets its rooms, its own walls, and half of a wall it shares', () => {
+    const s = computeAreaStatement(getRegionPack('IN'), [floorWithFlats])
+    const [a, b] = s.floors[0]!.flats
+    expect(a!.name).toBe('Flat A')
+    expect(a!.values.carpet).toBeCloseTo(11.7 + 0.3 + 0.3, 6)
+    expect(a!.values['built-up']).toBeCloseTo(11.7 + 0.8 + 0.3 + 0.3, 6)
+    expect(b!.name).toBe('Flat B')
+    expect(b!.values.carpet).toBeCloseTo(9 + 0.3, 6)
+    expect(b!.values['built-up']).toBeCloseTo(9 + 0.3, 6)
+  })
+
+  test('flats add up to the floor, and a flat outline is never counted as a room', () => {
+    const s = computeAreaStatement(getRegionPack('IN'), [floorWithFlats])
+    const f = s.floors[0]!
+    expect(f.values.carpet).toBeCloseTo(20.7 + 0.3 + 0.6, 6)
+    expect(f.values.carpet).toBeCloseTo(
+      (f.flats[0]!.values.carpet ?? 0) + (f.flats[1]!.values.carpet ?? 0),
+      6,
+    )
+  })
+
+  test('a floor without flat outlines has no flat rows', () => {
+    expect(computeAreaStatement(getRegionPack('IN'), [floor]).floors[0]!.flats).toEqual([])
+  })
+})
+
+describe('which flat a room belongs to (review fixes)', () => {
+  const pack = getRegionPack('IN')
+  const flatOf = (s: ReturnType<typeof computeAreaStatement>) =>
+    s.floors[0]!.flats.map((f) => [f.name, Number((f.values.carpet ?? 0).toFixed(4))])
+
+  test('an L-shaped room goes to the flat it sits in, even when its centre falls in the notch', () => {
+    const lShape: Array<[number, number]> = [
+      [0, 0],
+      [6, 0],
+      [6, 2],
+      [2, 2],
+      [2, 6],
+      [0, 6],
+    ]
+    const zones = [
+      ZoneNode.parse({ type: 'zone', name: 'L', roomType: 'hall', polygon: lShape }),
+      zone('B room', 'bedroom', rect(2.1, 2.1, 7, 7)),
+      ZoneNode.parse({ type: 'zone', name: 'Flat A', zoneKind: 'flat', polygon: lShape }),
+      ZoneNode.parse({
+        type: 'zone',
+        name: 'Flat B',
+        zoneKind: 'flat',
+        polygon: rect(2, 2, 7.1, 7.1),
+      }),
+    ]
+    const s = computeAreaStatement(pack, [{ levelId: 'l', name: 'G', zones, walls: [] }])
+    expect(flatOf(s)).toEqual([
+      ['Flat A', 20],
+      ['Flat B', Number((4.9 * 4.9).toFixed(4))],
+    ])
+  })
+
+  test('a room under two overlapping outlines counts once, in the flat covering more of it', () => {
+    const zones = [
+      zone('R', 'bedroom', rect(0, 0, 4, 3)),
+      ZoneNode.parse({
+        type: 'zone',
+        name: 'Flat A',
+        zoneKind: 'flat',
+        polygon: rect(-1, -1, 5, 4),
+      }),
+      ZoneNode.parse({
+        type: 'zone',
+        name: 'Flat B',
+        zoneKind: 'flat',
+        polygon: rect(1, -1, 7, 4),
+      }),
+    ]
+    const s = computeAreaStatement(pack, [{ levelId: 'l', name: 'G', zones, walls: [] }])
+    expect(flatOf(s)).toEqual([
+      ['Flat A', 12],
+      ['Flat B', 0],
+    ])
+  })
+})
+
+describe('a flat across two floors (duplex)', () => {
+  const pack = getRegionPack('IN')
+  const flatZone = (name: string) =>
+    ZoneNode.parse({ type: 'zone', name, zoneKind: 'flat', polygon: rect(-1, -1, 10, 10) })
+  const level = (levelId: string, roomArea: [number, number], flatName: string) => ({
+    levelId,
+    name: levelId,
+    zones: [zone('r', 'bedroom', rect(0, 0, roomArea[0], roomArea[1])), flatZone(flatName)],
+    walls: [],
+  })
+
+  test('outlines with the same name on different floors add up to one flat', () => {
+    const s = computeAreaStatement(
+      pack,
+      [level('Ground', [4, 3], 'Flat 1'), level('First', [5, 3], 'Flat 1')],
+      {
+        loadingPercent: 20,
+      },
+    )
+    expect(s.flats).toHaveLength(1)
+    expect(s.flats[0]!.name).toBe('Flat 1')
+    expect(s.flats[0]!.floors).toEqual(['Ground', 'First'])
+    expect(s.flats[0]!.values.carpet).toBeCloseTo(12 + 15, 6)
+    expect(s.flats[0]!.values['super-built-up']).toBeCloseTo((12 + 15) * 1.2, 6)
+    // the per-floor rows are still there
+    expect(s.floors.map((f) => f.flats[0]!.values.carpet)).toEqual([12, 15])
+  })
+
+  test('different names stay separate; names match ignoring case and spaces', () => {
+    const s = computeAreaStatement(pack, [
+      level('Ground', [4, 3], 'Flat 1'),
+      level('First', [5, 3], ' flat 1 '),
+      level('Second', [2, 2], 'Flat 2'),
+    ])
+    expect(s.flats.map((f) => [f.name, f.values.carpet])).toEqual([
+      ['Flat 1', 27],
+      ['Flat 2', 4],
+    ])
+  })
+})
