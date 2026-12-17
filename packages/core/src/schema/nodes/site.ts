@@ -30,12 +30,15 @@ export const SiteNode = BaseNode.extend({
       [-15, 15],
     ],
   }),
+  // Project-level region (F-03). Optional with a default, so old scenes keep loading (G3).
+  region: z.enum(['IN', 'AE']).optional().default('IN'),
   // terrain: TerrainData,
   children: z.array(z.string()).default([]),
 }).describe(
   dedent`
   Site node - used to represent a site
   - polygon: polygon data
+  - region: region pack id ('IN' or 'AE') that sets units, openings and room names
   - children: array of child node ids (buildings, items)
   `,
 )

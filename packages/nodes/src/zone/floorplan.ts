@@ -1,4 +1,24 @@
-import type { FloorplanGeometry, FloorplanPoint, GeometryContext, ZoneNode } from '@pascal-app/core'
+import {
+  type AnyNode,
+  areaUnitFor,
+  type FloorplanGeometry,
+  type FloorplanPoint,
+  formatArea,
+  formatLength,
+  type GeometryContext,
+  lengthUnitFor,
+  polygonArea,
+  roomSize,
+  type UnitSystem,
+  type ZoneNode,
+} from '@pascal-app/core'
+import {
+  type LabelBox,
+  labelLineOffsets,
+  layoutZoneLabel,
+  ZONE_LABEL_FONT_SIZE,
+  ZONE_SIZE_FONT_SIZE,
+} from './label-layout'
 
 /**
  * Stage C floor-plan builder for zone. Zones are colored polygons —
@@ -83,35 +103,74 @@ export function buildZoneFloorplan(node: ZoneNode, ctx: GeometryContext): Floorp
   // Name label — white fill inside a zone-colored stroke (`paintOrder:
   // 'stroke'` paints the stroke first so the fill reads cleanly through
   // it). Mirrors the legacy `FloorplanZoneLabel` so the look is
-  // consistent. Centered on the polygon's area-weighted centroid; the
-  // bbox-center fallback handles degenerate rings without throwing.
-  const name = node.name?.trim()
-  if (name) {
-    const [cx, cy] = polygonCentroid(ring)
-    children.push({
-      kind: 'text',
-      x: cx,
-      y: cy,
-      text: name,
-      // Same constants the legacy `FLOORPLAN_ZONE_LABEL_FONT_SIZE` uses
-      // (0.2 plan metres ≈ readable at typical building zooms).
-      fontSize: ZONE_LABEL_FONT_SIZE,
+  // consistent. Placed by `layoutZoneLabel`: the centroid when the label
+  // fits there, otherwise the nearest spot inside the room that does.
+  const unitSystem = view?.unitSystem ?? 'metric'
+  const label = zoneLabel(node, unitSystem, labelsToAvoid(node, ctx.siblings, unitSystem))
+  if (label) {
+    const offsets = labelLineOffsets(label.showSize)
+    const labelStyle = {
       fill: '#ffffff',
       stroke: node.color,
-      strokeWidth: ZONE_LABEL_FONT_SIZE * 0.35,
-      paintOrder: 'stroke',
+      paintOrder: 'stroke' as const,
       fontFamily: 'system-ui, -apple-system, sans-serif',
-      fontWeight: 500,
-      textAnchor: 'middle',
-      dominantBaseline: 'central',
+      textAnchor: 'middle' as const,
+      dominantBaseline: 'central' as const,
       opacity: showSelectedChrome ? 1 : 0.92,
+    }
+    children.push({
+      kind: 'text',
+      x: label.x,
+      y: label.y + offsets.name,
+      text: label.name,
+      fontSize: ZONE_LABEL_FONT_SIZE,
+      strokeWidth: ZONE_LABEL_FONT_SIZE * 0.35,
+      fontWeight: 500,
+      ...labelStyle,
     })
+    if (label.showSize) {
+      children.push({
+        kind: 'text',
+        x: label.x,
+        y: label.y + offsets.size,
+        text: label.size,
+        fontSize: ZONE_SIZE_FONT_SIZE,
+        strokeWidth: ZONE_SIZE_FONT_SIZE * 0.35,
+        fontWeight: 400,
+        ...labelStyle,
+      })
+    }
   }
 
   return { kind: 'group', children }
 }
 
-const ZONE_LABEL_FONT_SIZE = 0.2
+// Name on the first line; L × W and area in the display unit on the second (P1-D03).
+function zoneLabel(node: ZoneNode, unitSystem: UnitSystem, avoid: LabelBox[] = []) {
+  const ring = node.polygon
+  const name = node.name?.trim()
+  if (!name || !ring || ring.length < 3) return null
+  const lengthUnit = lengthUnitFor(unitSystem)
+  const { length, width } = roomSize(ring)
+  const size = `${formatLength(length, lengthUnit)} × ${formatLength(width, lengthUnit)} · ${formatArea(polygonArea(ring), areaUnitFor(unitSystem))}`
+  return { name, size, ...layoutZoneLabel(ring, polygonCentroid(ring), name, size, avoid) }
+}
+
+// Zones can overlap when drawn by hand. The bigger zone keeps its spot and the smaller one
+// moves. ponytail: one pass, so two smaller zones can still collide with each other;
+// lay out all zones of a level together if that shows up.
+function labelsToAvoid(node: ZoneNode, siblings: AnyNode[], unitSystem: UnitSystem): LabelBox[] {
+  const area = polygonArea(node.polygon)
+  const boxes: LabelBox[] = []
+  for (const s of siblings) {
+    if (s.type !== 'zone' || s.polygon.length < 3) continue
+    const sArea = polygonArea(s.polygon)
+    if (sArea < area || (sArea === area && s.id > node.id)) continue
+    const l = zoneLabel(s, unitSystem)
+    if (l) boxes.push(l.box)
+  }
+  return boxes
+}
 
 /**
  * Area-weighted centroid of a simple polygon (Shoelace formula). Falls

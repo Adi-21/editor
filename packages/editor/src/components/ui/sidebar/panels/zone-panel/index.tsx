@@ -1,6 +1,14 @@
-import { emitter, useScene, type ZoneNode } from '@pascal-app/core'
+import {
+  applyRoomType,
+  emitter,
+  findRoomType,
+  resolveRegionPack,
+  type SiteNode,
+  useScene,
+  type ZoneNode,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
-import { Camera, Hexagon, Trash2 } from 'lucide-react'
+import { Camera, Hexagon, LayoutGrid, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { ColorDot } from './../../../../../components/ui/primitives/color-dot'
 import {
@@ -13,6 +21,14 @@ import useEditor from './../../../../../store/use-editor'
 
 function ZoneItem({ zone }: { zone: ZoneNode }) {
   const [cameraPopoverOpen, setCameraPopoverOpen] = useState(false)
+  const [roomTypeOpen, setRoomTypeOpen] = useState(false)
+  const regionPack = useScene((state) => {
+    for (const id of state.rootNodeIds) {
+      const node = state.nodes[id]
+      if (node?.type === 'site') return resolveRegionPack((node as SiteNode).region)
+    }
+    return resolveRegionPack(undefined)
+  })
   const deleteNode = useScene((state) => state.deleteNode)
   const updateNode = useScene((state) => state.updateNode)
   const selectedZoneId = useViewer((state) => state.selection.zoneId)
@@ -30,6 +46,12 @@ function ZoneItem({ zone }: { zone: ZoneNode }) {
     if (isSelected) {
       setSelection({ zoneId: null })
     }
+  }
+
+  const handleRoomType = (roomTypeId: string) => {
+    const next = applyRoomType(regionPack, roomTypeId)
+    if (next) updateNode(zone.id, next)
+    setRoomTypeOpen(false)
   }
 
   const handleColorChange = (color: string) => {
@@ -51,6 +73,44 @@ function ZoneItem({ zone }: { zone: ZoneNode }) {
       </span>
       <Hexagon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
       <span className="flex-1 truncate">{zone.name}</span>
+      <Popover onOpenChange={setRoomTypeOpen} open={roomTypeOpen}>
+        <PopoverTrigger asChild>
+          <button
+            className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-colors hover:bg-black/5 hover:text-foreground group-hover/row:opacity-100 dark:hover:bg-white/10"
+            onClick={(e) => e.stopPropagation()}
+            title="Room type"
+          >
+            <LayoutGrid className="h-3 w-3" />
+            {findRoomType(regionPack, zone.roomType) && (
+              <span className="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
+            )}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          className="max-h-72 w-auto overflow-y-auto p-1"
+          onClick={(e) => e.stopPropagation()}
+          side="right"
+        >
+          <div className="flex flex-col gap-0.5">
+            {regionPack.roomTypes.map((type) => (
+              <button
+                className={cn(
+                  'flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-popover-foreground text-sm hover:bg-accent',
+                  zone.roomType === type.id && 'bg-accent',
+                )}
+                key={type.id}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleRoomType(type.id)
+                }}
+              >
+                {type.label}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
       {/* Camera snapshot button */}
       <Popover onOpenChange={setCameraPopoverOpen} open={cameraPopoverOpen}>
         <PopoverTrigger asChild>

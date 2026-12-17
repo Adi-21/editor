@@ -8,6 +8,8 @@ export const ZoneNode = BaseNode.extend({
   name: z.string(),
   // Polygon boundary - array of [x, z] coordinates defining the zone
   polygon: z.array(z.tuple([z.number(), z.number()])),
+  // Room type id from the project's region pack (P1-D02). Optional, so old scenes still load.
+  roomType: z.string().optional(),
   // Visual styling
   color: z.string().default('#3b82f6'), // Default blue
   metadata: z.json().optional().default({}),
@@ -18,6 +20,7 @@ export const ZoneNode = BaseNode.extend({
   - id: zone id
   - levelId: level this zone is attached to
   - name: zone name
+  - roomType: room type id from the region pack (optional)
   - polygon: array of [x, z] points defining the zone boundary
   - color: hex color for visual styling
   - metadata: zone metadata (optional)

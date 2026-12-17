@@ -1,0 +1,19 @@
+## 2026-12-17 · P1-D02, P1-D03 · Room types with colour fills; L × W and area on room labels, placed without overlap
+
+- **Did:**
+  - `ZoneNode.roomType` (optional, so old scenes load). `applyRoomType` and `ROOM_KIND_COLORS` in `packages/core/src/lib/regions/rooms.ts`.
+  - Zone panel: a room-type picker listing the region pack's room names; picking one sets name, type and colour.
+  - 2D zone label (`packages/nodes/src/zone/floorplan.ts`): second line with L × W and area in the display unit. `roomSize` finds the smallest rectangle around the room, so rotated rooms read right.
+  - Placement (`packages/nodes/src/zone/label-layout.ts`): centroid if the label fits inside the room, else the nearest point inside that does; drops the size line before giving up. Hand-drawn overlapping zones: the smaller zone's label moves off the bigger one's.
+- **Result:** `bun run test` 713 pass across 6 packages; `check-types` 9/9.
+- **Not done:** area statement (P1-D04); a look at it in a running browser. Text width is estimated (0.58 × font size), not measured.
+
+## 2026-12-17 · F-03 · Region packs (IN and AE) and the project region setting
+
+- **Did:**
+  - Added `packages/core/src/lib/regions/` with the `RegionPack` type, the `IN` and `AE` packs filled from the ROADMAP reference table, and a loader (`getRegionPack`, `resolveRegionPack`, `listRegionPacks`).
+  - Added `SiteNode.region` (`'IN' | 'AE'`, optional, default `'IN'`), so old scenes still load, and a region picker in the site panel (Property Line section).
+  - Decision: [0014](../../decisions/0014-region-pack-shape.md).
+- **Result:** 8 new tests.
+- **Got in the way:** PR #5 (P1-H01) adds its own `packages/core/src/regions/` with starters and wall defaults; the two need folding into one module once either lands.
+- **Next:** P1-D02/P1-D03 on the same branch. Values are still unconfirmed by designers (`verified: false`).

@@ -9,6 +9,9 @@ import {
   type GuideNode,
   lengthUnitFor,
   LevelNode,
+  listRegionPacks,
+  type RegionId,
+  resolveRegionPack,
   type ScanNode,
   type SiteNode,
   useScene,
@@ -30,6 +33,7 @@ import {
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { SegmentedControl } from './../../../../../components/ui/controls/segmented-control'
 import { ColorDot } from './../../../../../components/ui/primitives/color-dot'
 import {
   Popover,
@@ -179,6 +183,15 @@ const PropertyLineSection = memo(function PropertyLineSection() {
             {formatLength(perimeter, lengthUnitFor(unit), { decimals: 1 })}
           </span>
         </div>
+      </div>
+
+      {/* Region (F-03): sets room names, opening sizes and area rules for the project */}
+      <div className="relative pr-3 pb-2 pl-10">
+        <SegmentedControl
+          onChange={(region: RegionId) => updateNode(siteNode.id, { region })}
+          options={listRegionPacks().map((pack) => ({ label: pack.name, value: pack.id }))}
+          value={resolveRegionPack(siteNode.region).id}
+        />
       </div>
 
       {/* Vertex list (shown when editing) */}
