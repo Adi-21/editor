@@ -12,7 +12,7 @@ P1-D04. India (RERA) and the UAE define sale areas differently, and the Phase 1 
 ## Decision
 - Each `RegionAreaStatement` says what it adds up: `adds` (from `rooms`, `balconies`, `internal-walls`, `all-walls`, `plot`), `sumOf` other lines, and `loading` (× (1 + the project's loading %)). `computeAreaStatement` (`packages/core/src/lib/regions/area-statement.ts`) never branches on the region (G5).
 - Room types say how they count with `area`: unset = an enclosed room, `'balcony'`, or `'open'` (counted nowhere). A zone without a room type counts as a room.
-- Walls count as centreline length × thickness, the way a hand calculation does. A wall is internal when both faces are `interior`; `unknown` faces are left out of carpet area.
+- Walls count as centreline length × thickness, the way a hand calculation does. A wall is internal unless one of its faces is `exterior`. (Space detection leaves a wall between two rooms as `unknown` on both faces, so "both `interior`" never matched a real partition; caught on 2026-12-18 by a test that runs detection on a split room.)
 - Rules used (typical, unconfirmed):
   - IN carpet = rooms + internal walls (RERA 2016: net usable area with internal partitions, without external walls or balconies). Built-up = rooms + all walls + balconies. Super built-up = built-up × (1 + loading %).
   - AE suite = rooms + all walls. Balcony = balconies (terraces too). Total = suite + balcony. BUA = suite summed over floors. Plot = site polygon.
