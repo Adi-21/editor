@@ -52,7 +52,12 @@ export {
   SECTIONAL_GARAGE_RENDER_OPEN_SCALE,
 } from './lib/door-operation'
 export {
+  type AreaPart,
+  type AreaStatement,
+  type AreaStatementFloor,
+  type AreaStatementValues,
   applyRoomType,
+  computeAreaStatement,
   DEFAULT_REGION_ID,
   findRoomType,
   getRegionPack,

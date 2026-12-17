@@ -11,7 +11,13 @@ export type RegionRoomType = {
   label: string
   // 'wet' rooms get ventilators/small windows, 'service' rooms are back-of-house
   kind: 'living' | 'sleeping' | 'wet' | 'service' | 'outdoor' | 'circulation'
+  // How the area statement counts it. Unset = an enclosed room.
+  // 'balcony' = counted as balcony; 'open' = counted nowhere (open terrace, car porch).
+  area?: 'balcony' | 'open'
 }
+
+// What an area statement line adds up (P1-D04). Walls are counted as centreline length × thickness.
+export type AreaPart = 'rooms' | 'balconies' | 'internal-walls' | 'all-walls' | 'plot'
 
 export type RegionOpeningPreset = {
   id: string
@@ -29,6 +35,10 @@ export type RegionAreaStatement = {
   appliesTo: 'apartment' | 'villa' | 'any'
   // Ids of the other statements this one adds up (e.g. UAE total = suite + balcony)
   sumOf?: string[]
+  // Parts measured from the plan
+  adds?: AreaPart[]
+  // Multiply by (1 + the project's loading %): common areas shared out (super built-up)
+  loading?: boolean
 }
 
 export type RegionStarter = {
