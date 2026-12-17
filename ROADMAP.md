@@ -188,7 +188,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02) | partial | todo | rinkysiwach |
+| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02). **Done (branch `p1-f01-project-units`):** `SiteNode.units` (length ft-in/ft/mm/cm/m, inch fraction 1"–⅛", area), defaulting to the region's plan units (India ft-in + sq ft, UAE mm + m²); picked in Site → Property Line; the m / ft toggle switches the project; every length label passes the fraction. **Still open:** mixed mode — what counts as a "detail" isn't decided; side-panel fields stay in m or decimal ft | partial | in-progress | rinkysiwach |
 | P1-F02 | Precision and rounding settings for dimensions and areas | new | todo | — |
 | P1-F03 | Land units: sq yd (gaj), cents, guntha, acre for IN | new | todo | — |
 

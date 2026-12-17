@@ -1,9 +1,13 @@
 // Scene data is always metres, square metres and radians (ROADMAP G2). This module is
 // the only place that converts to and from the units people read and type.
 
-export type UnitSystem = 'metric' | 'imperial'
 export type LengthUnit = 'ft-in' | 'ft' | 'in' | 'm' | 'cm' | 'mm'
 export type AreaUnit = 'sqm' | 'sqft' | 'sqyd'
+export type InchFraction = 1 | 2 | 4 | 8 | 16
+/** A project's own display units, saved on the site (P1-F01). */
+export type ProjectUnits = { length: LengthUnit; area: AreaUnit; inchFraction: InchFraction }
+/** How lengths and areas are shown: the old metric/imperial switch, or a project's own units. */
+export type UnitSystem = 'metric' | 'imperial' | ProjectUnits
 
 type DecimalLengthUnit = Exclude<LengthUnit, 'ft-in'>
 
@@ -34,11 +38,26 @@ const SQUARE_METRES_PER: Record<AreaUnit, number> = {
 const AREA_SUFFIX: Record<AreaUnit, string> = { sqm: 'm²', sqft: 'sq ft', sqyd: 'sq yd' }
 
 export function lengthUnitFor(system: UnitSystem): LengthUnit {
+  if (typeof system === 'object') return system.length
   return system === 'imperial' ? 'ft-in' : 'm'
 }
 
 export function areaUnitFor(system: UnitSystem): AreaUnit {
+  if (typeof system === 'object') return system.area
   return system === 'imperial' ? 'sqft' : 'sqm'
+}
+
+/** True when lengths are shown in feet and inches (or feet, or inches). */
+export function isImperialSystem(system: UnitSystem): boolean {
+  const unit = lengthUnitFor(system)
+  return unit === 'ft-in' || unit === 'ft' || unit === 'in'
+}
+
+/** Formatting options that come with the display setting (the project's inch fraction). */
+export function lengthFormatFor(system: UnitSystem): LengthFormat {
+  return typeof system === 'object' && system.inchFraction > 1
+    ? { inchFraction: system.inchFraction }
+    : {}
 }
 
 /** Metres as a number in `unit`; `ft-in` gives decimal feet. */

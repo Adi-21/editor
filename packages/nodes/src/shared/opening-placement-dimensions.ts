@@ -6,6 +6,7 @@ import {
   formatLength,
   type GeometryContext,
   isCurvedWall,
+  lengthFormatFor,
   lengthUnitFor,
   type WallNode,
   type WindowNode,
@@ -98,6 +99,7 @@ export function buildOpeningPlacementDimensions(
 
   const out: FloorplanGeometry[] = []
   const lengthUnit = lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric')
+  const lengthFormat = lengthFormatFor(ctx.viewState?.unitSystem ?? 'metric')
 
   const leftDistance = startDist - leftFromDist
   if (leftDistance >= 0.01) {
@@ -108,7 +110,7 @@ export function buildOpeningPlacementDimensions(
       offsetNormal: outwardNormal,
       offsetDistance: FLOORPLAN_WALL_OUTER_MEASUREMENT_OFFSET,
       extensionOvershoot: 0.12,
-      text: formatLength(leftDistance, lengthUnit),
+      text: formatLength(leftDistance, lengthUnit, lengthFormat),
       stroke: '#f97316',
     })
   }
@@ -122,7 +124,7 @@ export function buildOpeningPlacementDimensions(
       offsetNormal: outwardNormal,
       offsetDistance: FLOORPLAN_WALL_OUTER_MEASUREMENT_OFFSET,
       extensionOvershoot: 0.12,
-      text: formatLength(rightDistance, lengthUnit),
+      text: formatLength(rightDistance, lengthUnit, lengthFormat),
       stroke: '#f97316',
     })
   }

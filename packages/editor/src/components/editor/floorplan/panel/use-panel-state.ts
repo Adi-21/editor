@@ -5,6 +5,7 @@ import {
   type ElevatorNode,
   type FenceNode,
   type ItemNode,
+  isImperialSystem,
   type SlabNode,
   type SpawnNode,
   type StairNode,
@@ -158,7 +159,7 @@ export function useFloorplanPanelState() {
   )
   const [referenceScaleValue, setReferenceScaleValue] = useState('1')
   const [referenceScaleUnit, setReferenceScaleUnit] = useState<ReferenceScaleUnit>(
-    unit === 'imperial' ? 'ft' : 'm',
+    isImperialSystem(unit) ? 'ft' : 'm',
   )
   const [cursorPoint, setCursorPoint] = useState<WallPlanPoint | null>(null)
   const [floorplanCursorPosition, setFloorplanCursorPosition] = useState<SvgPoint | null>(null)

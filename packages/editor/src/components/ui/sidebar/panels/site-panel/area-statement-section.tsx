@@ -6,6 +6,7 @@ import {
   formatArea,
   type LevelNode,
   polygonArea,
+  resolveProjectUnits,
   resolveRegionPack,
   type SiteNode,
   useScene,
@@ -49,7 +50,7 @@ export function AreaStatementSection({ site }: { site: SiteNode }) {
   const nodes = useScene((state) => state.nodes)
   const updateNode = useScene((state) => state.updateNode)
   const pack = resolveRegionPack(site.region)
-  const [unit, setUnit] = useState<AreaUnit>(pack.units.area)
+  const [unit, setUnit] = useState<AreaUnit>(resolveProjectUnits(site).area)
   const [loadingDraft, setLoadingDraft] = useState<string | null>(null)
 
   const statement = useMemo(

@@ -1,6 +1,7 @@
 import {
   type AnyNodeId,
   formatLength,
+  lengthFormatFor,
   lengthUnitFor,
   type RoofNode,
   type RoofSegmentNode,
@@ -210,7 +211,7 @@ function RoofSegmentTreeNode({
     [node.id, isDragging, setSelection],
   )
 
-  const size = (metres: number) => formatLength(metres, lengthUnitFor(unit), { decimals: 1 })
+  const size = (metres: number) => formatLength(metres, lengthUnitFor(unit), { ...lengthFormatFor(unit), decimals: 1 })
   const roofLabel = node.roofType.charAt(0).toUpperCase() + node.roofType.slice(1)
   const defaultName = `${roofLabel} (${size(node.width)}×${size(node.depth)})`
 

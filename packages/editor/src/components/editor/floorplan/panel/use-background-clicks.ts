@@ -1,6 +1,13 @@
 'use client'
 
-import { type AnyNodeId, formatLength, lengthUnitFor, useScene } from '@pascal-app/core'
+import {
+  type AnyNodeId,
+  formatLength,
+  isImperialSystem,
+  lengthFormatFor,
+  lengthUnitFor,
+  useScene,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { type MouseEvent as ReactMouseEvent, useCallback } from 'react'
 import useEditor from '../../../../store/use-editor'
@@ -252,8 +259,10 @@ export function useFloorplanBackgroundClicks({
           end: planPoint,
           measuredLengthUnits,
         })
-        setReferenceScaleValue(formatLength(measuredLengthUnits, lengthUnitFor(unit)))
-        setReferenceScaleUnit(unit === 'imperial' ? 'ft' : 'm')
+        setReferenceScaleValue(
+          formatLength(measuredLengthUnits, lengthUnitFor(unit), lengthFormatFor(unit)),
+        )
+        setReferenceScaleUnit(isImperialSystem(unit) ? 'ft' : 'm')
         setReferenceScaleDraft(null)
         setCursorPoint(null)
         return

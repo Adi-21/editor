@@ -4,6 +4,8 @@ import { Icon } from '@iconify/react'
 import {
   initSpaceDetectionSync,
   initSpatialGridSync,
+  resolveProjectUnits,
+  type SiteNode,
   spatialGridManager,
   useScene,
 } from '@pascal-app/core'
@@ -97,14 +99,35 @@ const EDITOR_DEFAULT_RENDER = { shading: 'solid' } as const
  * including hot navigation back to the editor in the same tab — starts from
  * a clean slate.
  */
+// P1-F01: units belong to the project (the site). Everything that shows a length or area reads
+// `useViewer.unit`, so keep it equal to the project's units.
+function initProjectUnitsSync(): () => void {
+  let last = ''
+  const sync = () => {
+    const { nodes, rootNodeIds } = useScene.getState()
+    const site = rootNodeIds.map((id) => nodes[id]).find((n) => n?.type === 'site') as
+      | SiteNode
+      | undefined
+    const units = resolveProjectUnits(site)
+    const key = JSON.stringify(units)
+    if (key === last) return
+    last = key
+    useViewer.getState().setUnit(units)
+  }
+  sync()
+  return useScene.subscribe(sync)
+}
+
 function initializeEditorRuntime(): () => void {
   const unsubscribeSpatialGrid = initSpatialGridSync()
   const unsubscribeSpaceDetection = initSpaceDetectionSync(useScene, useEditor)
+  const unsubscribeProjectUnits = initProjectUnitsSync()
   initSFXBus()
 
   return () => {
     unsubscribeSpatialGrid()
     unsubscribeSpaceDetection?.()
+    unsubscribeProjectUnits()
 
     spatialGridManager.clear()
 
