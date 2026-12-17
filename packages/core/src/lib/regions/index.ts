@@ -8,7 +8,12 @@ export {
   type AreaStatementValues,
   computeAreaStatement,
 } from './area-statement'
-export { doorPresetForWall, windowPreset } from './openings'
+export {
+  doorPresetForWall,
+  type WindowPreset,
+  windowPreset,
+  windowPresetForWall,
+} from './openings'
 export { resolveProjectUnits, toggleUnitSystem } from './project-units'
 export {
   applyRoomType,

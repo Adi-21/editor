@@ -79,7 +79,9 @@ export {
   resolveRegionPack,
   roomSize,
   toggleUnitSystem,
+  type WindowPreset,
   windowPreset,
+  windowPresetForWall,
 } from './lib/regions'
 export { getRenderableSlabPolygon } from './lib/slab-polygon'
 export {

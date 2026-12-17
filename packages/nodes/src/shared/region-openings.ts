@@ -4,7 +4,7 @@ import {
   type SiteNode,
   useScene,
   type WallNode,
-  windowPreset,
+  windowPresetForWall,
   type ZoneNode,
 } from '@pascal-app/core'
 
@@ -16,16 +16,19 @@ function projectPack() {
   return resolveRegionPack(site?.region)
 }
 
-/** Door size from the project's region pack for this spot on the wall (P1-C01). */
-export function regionDoorSize(wall: WallNode, alongWall: number) {
-  const zones = Object.values(useScene.getState().nodes).filter(
+function zonesOnLevelOf(wall: WallNode) {
+  return Object.values(useScene.getState().nodes).filter(
     (n): n is ZoneNode => n.type === 'zone' && n.parentId === wall.parentId,
   )
-  const { width, height } = doorPresetForWall(projectPack(), wall, zones, alongWall)
+}
+
+/** Door size from the project's region pack for this spot on the wall (P1-C01). */
+export function regionDoorSize(wall: WallNode, alongWall: number) {
+  const { width, height } = doorPresetForWall(projectPack(), wall, zonesOnLevelOf(wall), alongWall)
   return { width, height }
 }
 
-/** Window height and centre height from the project's region pack (P1-C01). */
-export function regionWindowSize() {
-  return windowPreset(projectPack())
+/** Window size and centre height for this spot on the wall: a ventilator beside a wet room. */
+export function regionWindowSize(wall: WallNode, alongWall: number) {
+  return windowPresetForWall(projectPack(), wall, zonesOnLevelOf(wall), alongWall)
 }
