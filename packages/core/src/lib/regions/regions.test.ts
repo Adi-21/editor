@@ -93,6 +93,17 @@ describe('room types', () => {
     expect(applyRoomType(getRegionPack('IN'), 'toilet-attached')?.color).toBe(ROOM_KIND_COLORS.wet)
   })
 
+  test("picking a type keeps a name someone typed, but replaces a default or the old type's name", () => {
+    const pack = getRegionPack('IN')
+    expect(applyRoomType(pack, 'bedroom', { name: 'Zone 3' })?.name).toBe('Bedroom')
+    expect(applyRoomType(pack, 'bedroom', { name: '  ' })?.name).toBe('Bedroom')
+    expect(
+      applyRoomType(pack, 'bedroom', { name: 'Master bedroom', roomType: 'master-bedroom' })?.name,
+    ).toBe('Bedroom')
+    const kept = applyRoomType(pack, 'bedroom', { name: "Guest room (Ria's)" })
+    expect(kept).toEqual({ roomType: 'bedroom', color: ROOM_KIND_COLORS.sleeping })
+  })
+
   test('every room type has a colour', () => {
     for (const pack of listRegionPacks())
       for (const t of pack.roomTypes) expect(ROOM_KIND_COLORS[t.kind]).toBeTruthy()

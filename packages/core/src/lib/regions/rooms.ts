@@ -14,11 +14,20 @@ export function findRoomType(pack: RegionPack, roomTypeId: string | undefined) {
   return roomTypeId ? pack.roomTypes.find((r) => r.id === roomTypeId) : undefined
 }
 
-// What a zone becomes when someone picks a room type: its id, its name and its fill colour.
-export function applyRoomType(pack: RegionPack, roomTypeId: string) {
+// What a zone becomes when someone picks a room type: its id, its fill colour, and its name
+// unless someone typed their own. New zones are named `Zone N` by the draw tool.
+export function applyRoomType(
+  pack: RegionPack,
+  roomTypeId: string,
+  current: { name?: string; roomType?: string } = {},
+): { roomType: string; color: string; name?: string } | null {
   const type = findRoomType(pack, roomTypeId)
   if (!type) return null
-  return { roomType: type.id, name: type.label, color: ROOM_KIND_COLORS[type.kind] }
+  const name = current.name?.trim() ?? ''
+  const isDefaultName =
+    name === '' || /^Zone \d+$/.test(name) || name === findRoomType(pack, current.roomType)?.label
+  const next = { roomType: type.id, color: ROOM_KIND_COLORS[type.kind] }
+  return isDefaultName ? { ...next, name: type.label } : next
 }
 
 type Ring = ReadonlyArray<readonly [number, number]>

@@ -1162,7 +1162,7 @@ const ZoneItem = memo(function ZoneItem({ zone, isLast }: { zone: ZoneNode; isLa
   }
 
   const handleRoomType = (roomTypeId: string) => {
-    const next = applyRoomType(regionPack, roomTypeId)
+    const next = applyRoomType(regionPack, roomTypeId, zone)
     if (next) updateNode(zone.id, next)
     setRoomTypeOpen(false)
   }

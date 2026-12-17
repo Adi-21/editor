@@ -169,7 +169,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
 | P1-D01 | ★ Rooms detected automatically from closed walls, kept live as walls change | exists | todo | rinkysiwach |
-| P1-D02 | ★ Room types from the region's vocabulary, with colour fills by type. **Done (branch `f-03-region-packs`):** `ZoneNode.roomType` (optional); picking a type in the Zones tab of the scene sidebar sets its name and a fill colour by room kind (`lib/regions/rooms.ts`) | partial | review | rinkysiwach |
+| P1-D02 | ★ Room types from the region's vocabulary, with colour fills by type. **Done (branch `f-03-region-packs`):** `ZoneNode.roomType` (optional); picking a type in the Zones tab of the scene sidebar sets a fill colour by room kind, and the name unless someone typed their own (`lib/regions/rooms.ts`) | partial | review | rinkysiwach |
 | P1-D03 | ★ Room labels showing name, L×W (ft-in) and area; placed automatically, never overlapping (always-on labels done in `76be68a`). **Done (branch `f-03-region-packs`):** each zone label shows L × W and area in the display unit; `zone/label-layout.ts` keeps the label inside its own room (off an L's notch), drops the size line when it won't fit, and moves a smaller overlapping zone's label off a bigger one's | partial | review | rinkysiwach |
 | P1-D04 | ★ Area statement: carpet / built-up / super built-up (IN, RERA) and suite / balcony / total / BUA (AE), per unit and per floor, in sq ft, sq m or sq yd | new | todo | rinkysiwach |
 | P1-D05 | Room properties: floor finish, ceiling height, notes (notes exist) | partial | todo | — |
