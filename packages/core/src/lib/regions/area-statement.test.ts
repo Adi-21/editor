@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { WallNode } from '../../schema/nodes/wall'
 import { ZoneNode } from '../../schema/nodes/zone'
+import { detectSpacesForLevel } from '../space-detection'
 import { computeAreaStatement } from './area-statement'
 import { getRegionPack } from './index'
 
@@ -108,5 +109,32 @@ describe('area statement, UAE', () => {
     expect(s.total.bua).toBeCloseTo(2 * suite, 4)
     expect(s.total.plot).toBe(300)
     expect(s.floors[0]!.values.plot).toBeNull()
+  })
+})
+
+describe('area statement on walls classified by space detection', () => {
+  test('a wall between two rooms counts as a partition in carpet area', () => {
+    // A 7.5 × 5 m box split at x = 5, walls as the editor leaves them (split at the junction).
+    const w = (start: [number, number], end: [number, number]) =>
+      WallNode.parse({ type: 'wall', start, end, thickness: 0.1 })
+    const walls = [
+      w([0, 0], [5, 0]),
+      w([5, 0], [7.5, 0]),
+      w([7.5, 0], [7.5, 5]),
+      w([7.5, 5], [5, 5]),
+      w([5, 5], [0, 5]),
+      w([0, 5], [0, 0]),
+      w([5, 0], [5, 5]),
+    ]
+    const { wallUpdates } = detectSpacesForLevel('level_x', walls)
+    const classified = walls.map((wall) => {
+      const update = wallUpdates.find((u) => u.wallId === wall.id)!
+      return WallNode.parse({ ...wall, frontSide: update.frontSide, backSide: update.backSide })
+    })
+    const s = computeAreaStatement(getRegionPack('IN'), [
+      { levelId: 'level_x', name: 'Ground', zones: [], walls: classified },
+    ])
+    // Only the middle wall is a partition: 5 m × 0.1 m.
+    expect(s.total.carpet).toBeCloseTo(0.5, 6)
   })
 })
