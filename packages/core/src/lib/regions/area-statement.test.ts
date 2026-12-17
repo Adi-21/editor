@@ -198,3 +198,59 @@ describe('area statement per flat (P1-D04)', () => {
     expect(computeAreaStatement(getRegionPack('IN'), [floor]).floors[0]!.flats).toEqual([])
   })
 })
+
+describe('which flat a room belongs to (review fixes)', () => {
+  const pack = getRegionPack('IN')
+  const flatOf = (s: ReturnType<typeof computeAreaStatement>) =>
+    s.floors[0]!.flats.map((f) => [f.name, Number((f.values.carpet ?? 0).toFixed(4))])
+
+  test('an L-shaped room goes to the flat it sits in, even when its centre falls in the notch', () => {
+    const lShape: Array<[number, number]> = [
+      [0, 0],
+      [6, 0],
+      [6, 2],
+      [2, 2],
+      [2, 6],
+      [0, 6],
+    ]
+    const zones = [
+      ZoneNode.parse({ type: 'zone', name: 'L', roomType: 'hall', polygon: lShape }),
+      zone('B room', 'bedroom', rect(2.1, 2.1, 7, 7)),
+      ZoneNode.parse({ type: 'zone', name: 'Flat A', zoneKind: 'flat', polygon: lShape }),
+      ZoneNode.parse({
+        type: 'zone',
+        name: 'Flat B',
+        zoneKind: 'flat',
+        polygon: rect(2, 2, 7.1, 7.1),
+      }),
+    ]
+    const s = computeAreaStatement(pack, [{ levelId: 'l', name: 'G', zones, walls: [] }])
+    expect(flatOf(s)).toEqual([
+      ['Flat A', 20],
+      ['Flat B', Number((4.9 * 4.9).toFixed(4))],
+    ])
+  })
+
+  test('a room under two overlapping outlines counts once, in the flat covering more of it', () => {
+    const zones = [
+      zone('R', 'bedroom', rect(0, 0, 4, 3)),
+      ZoneNode.parse({
+        type: 'zone',
+        name: 'Flat A',
+        zoneKind: 'flat',
+        polygon: rect(-1, -1, 5, 4),
+      }),
+      ZoneNode.parse({
+        type: 'zone',
+        name: 'Flat B',
+        zoneKind: 'flat',
+        polygon: rect(1, -1, 7, 4),
+      }),
+    ]
+    const s = computeAreaStatement(pack, [{ levelId: 'l', name: 'G', zones, walls: [] }])
+    expect(flatOf(s)).toEqual([
+      ['Flat A', 12],
+      ['Flat B', 0],
+    ])
+  })
+})

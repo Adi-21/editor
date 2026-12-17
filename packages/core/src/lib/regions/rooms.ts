@@ -42,7 +42,13 @@ export const FLAT_COLOR = '#94a3b8'
  * rooms. Keeps a name someone typed; otherwise `Flat N`, numbering after the existing flats.
  */
 export function markAsFlat(current: { name?: string }, existingFlats: number) {
-  const patch = { zoneKind: 'flat' as const, roomType: undefined, color: FLAT_COLOR }
+  // A flat is drawn by hand around rooms; it must not keep following one room's walls.
+  const patch = {
+    zoneKind: 'flat' as const,
+    roomType: undefined,
+    color: FLAT_COLOR,
+    autoFromWalls: false,
+  }
   return hasDefaultName(current.name) ? { ...patch, name: `Flat ${existingFlats + 1}` } : patch
 }
 

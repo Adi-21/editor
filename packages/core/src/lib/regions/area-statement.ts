@@ -64,19 +64,42 @@ function measureFloor(pack: RegionPack, floor: AreaStatementFloor): Parts {
   return parts
 }
 
-function centroid(ring: ReadonlyArray<readonly [number, number]>): [number, number] {
-  let a = 0
-  let cx = 0
-  let cy = 0
-  for (let i = 0; i < ring.length; i++) {
-    const [x0, y0] = ring[i]!
-    const [x1, y1] = ring[(i + 1) % ring.length]!
-    const cross = x0 * y1 - x1 * y0
-    a += cross
-    cx += (x0 + x1) * cross
-    cy += (y0 + y1) * cross
+// Points spread across a room (a grid over its bounds, kept where inside the room).
+// ponytail: a 12 × 12 sample of coverage, exact enough to pick a flat; use polygon clipping if
+// two flats ever split a room almost evenly.
+function samplesInside(ring: ReadonlyArray<readonly [number, number]>): Array<[number, number]> {
+  const xs = ring.map(([x]) => x)
+  const ys = ring.map(([, y]) => y)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const out: Array<[number, number]> = []
+  const N = 12
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const x = x0 + ((x1 - x0) * (i + 0.5)) / N
+      const y = y0 + ((y1 - y0) * (j + 0.5)) / N
+      if (pointInPolygon(x, y, ring as Array<[number, number]>)) out.push([x, y])
+    }
   }
-  return Math.abs(a) < 1e-12 ? (ring[0]! as [number, number]) : [cx / (3 * a), cy / (3 * a)]
+  return out
+}
+
+/**
+ * Each room belongs to exactly one flat: the outline covering most of it. Sampling the room's
+ * area (not its centre) keeps an L-shaped room in its own flat and stops overlapping outlines
+ * from counting a room twice.
+ */
+function flatOfEachRoom(rooms: ZoneNode[], flats: ZoneNode[]): Map<string, string> {
+  const owner = new Map<string, string>()
+  for (const room of rooms) {
+    const points = samplesInside(room.polygon)
+    let best: { id: string; hits: number } | null = null
+    for (const flat of flats) {
+      const hits = points.filter(([x, y]) => pointInPolygon(x, y, flat.polygon)).length
+      if (hits > 0 && (!best || hits > best.hits)) best = { id: flat.id, hits }
+    }
+    if (best) owner.set(room.id, best.id)
+  }
+  return owner
 }
 
 // The room on each side of a wall, sampled at a few points along it (a single midpoint can fall
@@ -105,14 +128,17 @@ function roomsEitherSide(
 }
 
 /**
- * One flat's share of a floor: the rooms whose centre is inside its outline, its own walls in
+ * One flat's share of a floor: the rooms it owns (see flatOfEachRoom), its own walls in
  * full, and half of any wall it shares with another flat or a common room.
  */
-function measureFlat(pack: RegionPack, floor: AreaStatementFloor, flat: ZoneNode): Parts {
+function measureFlat(
+  pack: RegionPack,
+  floor: AreaStatementFloor,
+  flat: ZoneNode,
+  owner: Map<string, string>,
+): Parts {
   const rooms = roomsOf(floor)
-  const inFlat = new Set(
-    rooms.filter((r) => pointInPolygon(...centroid(r.polygon), flat.polygon)).map((r) => r.id),
-  )
+  const inFlat = new Set(rooms.filter((r) => owner.get(r.id) === flat.id).map((r) => r.id))
   const parts = emptyParts()
   for (const room of rooms) if (inFlat.has(room.id)) addRoom(pack, parts, room)
   for (const wall of floor.walls) {
@@ -150,6 +176,16 @@ function statementValues(
   return values
 }
 
+function flatRows(pack: RegionPack, floor: AreaStatementFloor, loadingPercent: number | undefined) {
+  const flats = floor.zones.filter((z) => z.zoneKind === 'flat' && z.polygon.length >= 3)
+  const owner = flatOfEachRoom(roomsOf(floor), flats)
+  return flats.map((flat) => ({
+    zoneId: flat.id,
+    name: flat.name,
+    values: statementValues(pack, measureFlat(pack, floor, flat, owner), null, loadingPercent),
+  }))
+}
+
 /**
  * The region's area statement for each floor and for the whole building (P1-D04), in m².
  * Which parts each line adds up is region data (`RegionAreaStatement.adds`), so nothing here
@@ -168,13 +204,7 @@ export function computeAreaStatement(
       levelId: f.levelId,
       name: f.name,
       values: statementValues(pack, measured[i]!, null, options.loadingPercent),
-      flats: f.zones
-        .filter((z) => z.zoneKind === 'flat' && z.polygon.length >= 3)
-        .map((flat) => ({
-          zoneId: flat.id,
-          name: flat.name,
-          values: statementValues(pack, measureFlat(pack, f, flat), null, options.loadingPercent),
-        })),
+      flats: flatRows(pack, f, options.loadingPercent),
     })),
     total: statementValues(pack, sum, options.plotArea ?? null, options.loadingPercent),
   }

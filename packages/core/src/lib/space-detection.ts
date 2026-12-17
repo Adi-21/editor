@@ -726,7 +726,7 @@ export function planAutoZonesForLevel(
   ).filter(
     (room) => !manual.some((z) => pointInPolygon(room.centroid, z.polygon.map(pointFromTuple))),
   )
-  const existingAuto = existingZones.filter((z) => z.autoFromWalls)
+  const existingAuto = existingZones.filter((z) => z.autoFromWalls && z.zoneKind !== 'flat')
   const { updatesById, matchedDetectedIdx } = matchAutoPolygons(detected, existingAuto)
 
   const update = existingAuto.flatMap((zone) => {

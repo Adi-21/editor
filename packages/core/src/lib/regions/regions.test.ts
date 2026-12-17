@@ -131,6 +131,7 @@ describe('room types', () => {
       zoneKind: 'flat',
       roomType: undefined,
       color: FLAT_COLOR,
+      autoFromWalls: false,
       name: 'Flat 3',
     })
     expect(markAsFlat({ name: 'Tower A – 1201' }, 0)).not.toHaveProperty('name')
