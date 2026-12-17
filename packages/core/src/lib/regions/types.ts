@@ -65,7 +65,14 @@ export type RegionPack = {
   walls: { external: number; internal: number }
   heights: { floorToFloor: number; ceiling: [number, number] }
   doors: { main: RegionOpeningPreset; bedroom: RegionOpeningPreset; bathroom: RegionOpeningPreset }
-  windows: { sillHeight: number; headHeight: number; bathroomVentilator: boolean }
+  windows: {
+    sillHeight: number
+    headHeight: number
+    // Width a window gets when placed (typical; the reference table gives none)
+    width: number
+    // Small high window used instead on a wet room's wall; its top sits at headHeight
+    ventilator?: { width: number; height: number }
+  }
   roomTypes: RegionRoomType[]
   areaStatements: RegionAreaStatement[]
   starters: RegionStarter[]

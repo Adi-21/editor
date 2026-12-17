@@ -14,7 +14,7 @@ export const AE_PACK: RegionPack = {
     bedroom: { id: 'bedroom', label: 'Internal door', width: 0.9, height: 2.1 },
     bathroom: { id: 'bathroom', label: 'Bathroom door', width: 0.8, height: 2.1 },
   },
-  windows: { sillHeight: 0.9, headHeight: 2.1, bathroomVentilator: false },
+  windows: { sillHeight: 0.9, headHeight: 2.1, width: 1.2 },
   roomTypes: [
     { id: 'living', label: 'Living', kind: 'living' },
     { id: 'dining', label: 'Dining', kind: 'living' },

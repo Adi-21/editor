@@ -105,9 +105,8 @@ const WindowTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      // Windows sit at the region's sill height (P1-C01), wherever the pointer is.
-      const { centerY: localY, height } = regionWindowSize()
-      const width = 1.5
+      // Region size and sill height (P1-C01); a ventilator beside a wet room, wherever the pointer is.
+      const { centerY: localY, height, width } = regionWindowSize(event.node, localX)
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, localY, width, height)
 
@@ -156,10 +155,15 @@ const WindowTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = regionWindowSize().centerY
-
-      const width = draftRef.current?.width ?? 1.5
-      const height = draftRef.current?.height ?? 1.5
+      // The preset can change along a wall (a toilet at one end), so follow the pointer.
+      const { centerY: localY, width, height } = regionWindowSize(event.node, localX)
+      if (
+        draftRef.current &&
+        (draftRef.current.width !== width || draftRef.current.height !== height)
+      ) {
+        useScene.getState().updateNode(draftRef.current.id, { width, height })
+        draftRef.current = { ...draftRef.current, width, height }
+      }
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, localY, width, height)
 
@@ -219,7 +223,7 @@ const WindowTool: React.FC = () => {
       const itemRotation = calculateItemRotation(event.normal)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = regionWindowSize().centerY
+      const localY = regionWindowSize(event.node, localX).centerY
       const { clampedX, clampedY } = clampToWall(
         event.node,
         localX,
