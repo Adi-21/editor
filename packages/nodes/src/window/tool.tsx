@@ -77,12 +77,15 @@ const WindowTool: React.FC = () => {
       worldPosition: [number, number, number],
       cursorRotationY: number,
       valid: boolean,
+      size: { width: number; height: number },
     ) => {
       const group = cursorGroupRef.current
       if (!group) return
       group.visible = true
       group.position.set(...worldPosition)
       group.rotation.y = cursorRotationY
+      // The outline is built at CURSOR_SIZE; scale it to this window (a ventilator is much smaller).
+      group.scale.set(size.width / CURSOR_SIZE, size.height / CURSOR_SIZE, 1)
       edgeMaterial.color.setHex(valid ? 0x22_c5_5e : 0xef_44_44)
     }
 
@@ -136,6 +139,7 @@ const WindowTool: React.FC = () => {
         ),
         cursorRotation,
         valid,
+        { width, height },
       )
       event.stopPropagation()
     }
@@ -208,6 +212,7 @@ const WindowTool: React.FC = () => {
         ),
         cursorRotation,
         valid,
+        { width, height },
       )
       event.stopPropagation()
     }
@@ -320,8 +325,8 @@ const WindowTool: React.FC = () => {
     }
   }, [])
 
-  // Cursor geometry: window outline rectangle (width × height × frameDepth)
-  const boxGeo = new BoxGeometry(1.5, 1.5, 0.07)
+  // Cursor geometry: window outline rectangle, scaled per window in updateCursor
+  const boxGeo = new BoxGeometry(CURSOR_SIZE, CURSOR_SIZE, 0.07)
   const edgesGeo = new EdgesGeometry(boxGeo)
   boxGeo.dispose()
 
@@ -336,5 +341,7 @@ const WindowTool: React.FC = () => {
     </group>
   )
 }
+
+const CURSOR_SIZE = 1.5
 
 export default WindowTool
