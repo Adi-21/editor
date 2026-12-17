@@ -21,6 +21,7 @@ import { useViewer } from '@pascal-app/viewer'
 import { useEffect, useRef } from 'react'
 import { BoxGeometry, EdgesGeometry, type Group, type LineSegments } from 'three'
 import { LineBasicNodeMaterial } from 'three/webgpu'
+import { regionDoorSize } from '../shared/region-openings'
 import { clampToWall, hasWallChildOverlap, wallLocalToWorld } from './door-math'
 
 const edgeMaterial = new LineBasicNodeMaterial({
@@ -101,8 +102,7 @@ const DoorTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      const width = 0.9
-      const height = 2.1
+      const { width, height } = regionDoorSize(event.node, localX)
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, width, height)
 
@@ -112,6 +112,8 @@ const DoorTool: React.FC = () => {
         side,
         wallId: event.node.id,
         parentId: event.node.id,
+        width,
+        height,
         metadata: { isTransient: true },
       })
 
@@ -148,8 +150,15 @@ const DoorTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      const width = draftRef.current?.width ?? 0.9
-      const height = draftRef.current?.height ?? 2.1
+      // The preset can change along a wall (e.g. a toilet at one end), so follow the pointer.
+      const { width, height } = regionDoorSize(event.node, localX)
+      if (
+        draftRef.current &&
+        (draftRef.current.width !== width || draftRef.current.height !== height)
+      ) {
+        useScene.getState().updateNode(draftRef.current.id, { width, height })
+        draftRef.current = { ...draftRef.current, width, height }
+      }
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, width, height)
 

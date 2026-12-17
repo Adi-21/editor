@@ -59,6 +59,7 @@ export {
   applyRoomType,
   computeAreaStatement,
   DEFAULT_REGION_ID,
+  doorPresetForWall,
   findRoomType,
   getRegionPack,
   isRegionId,
@@ -74,6 +75,7 @@ export {
   ROOM_KIND_COLORS,
   resolveRegionPack,
   roomSize,
+  windowPreset,
 } from './lib/regions'
 export { getRenderableSlabPolygon } from './lib/slab-polygon'
 export {

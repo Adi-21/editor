@@ -21,6 +21,7 @@ import { useViewer } from '@pascal-app/viewer'
 import { useEffect, useRef } from 'react'
 import { BoxGeometry, EdgesGeometry, type Group, type LineSegments } from 'three'
 import { LineBasicNodeMaterial } from 'three/webgpu'
+import { regionWindowSize } from '../shared/region-openings'
 import { clampToWall, hasWallChildOverlap, wallLocalToWorld } from './window-math'
 
 // Shared edge material — reuse across renders, just toggle color
@@ -104,10 +105,9 @@ const WindowTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = snapToHalf(event.localPosition[1])
-
+      // Windows sit at the region's sill height (P1-C01), wherever the pointer is.
+      const { centerY: localY, height } = regionWindowSize()
       const width = 1.5
-      const height = 1.5
 
       const { clampedX, clampedY } = clampToWall(event.node, localX, localY, width, height)
 
@@ -117,6 +117,8 @@ const WindowTool: React.FC = () => {
         side,
         wallId: event.node.id,
         parentId: event.node.id,
+        width,
+        height,
         metadata: { isTransient: true },
       })
 
@@ -154,7 +156,7 @@ const WindowTool: React.FC = () => {
       const cursorRotation = calculateCursorRotation(event.normal, event.node.start, event.node.end)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = snapToHalf(event.localPosition[1])
+      const localY = regionWindowSize().centerY
 
       const width = draftRef.current?.width ?? 1.5
       const height = draftRef.current?.height ?? 1.5
@@ -217,7 +219,7 @@ const WindowTool: React.FC = () => {
       const itemRotation = calculateItemRotation(event.normal)
 
       const localX = snapToHalf(event.localPosition[0])
-      const localY = snapToHalf(event.localPosition[1])
+      const localY = regionWindowSize().centerY
       const { clampedX, clampedY } = clampToWall(
         event.node,
         localX,

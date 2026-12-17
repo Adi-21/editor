@@ -1,3 +1,10 @@
+## 2026-12-17 · P1-C01 · Doors and windows sized from the region pack
+
+- **Did:** `doorPresetForWall` and `windowPreset` (core); the door and window tools use them through `nodes/src/shared/region-openings.ts`. The door preset is re-checked as the pointer moves along a wall.
+- **Result:** tests first: 6 core tests (main / bathroom / internal door, position along the wall, UAE sizes, window heights) and 2 tool tests against a real scene store. Browser (GPU): one tap on an outside wall in 3D places a 1.07 m (3'6") India main door.
+- **Got in the way:** the door and window tools live inside the 3D canvas, which doesn't start in headless Playwright (no GPU), so there can't be an e2e test for placement. A tap on a wall in the 2D plan placed nothing in my check; I haven't confirmed whether main does the same.
+- **Not done:** window width (the packs give no width); the bathroom ventilator flag isn't used yet.
+
 ## 2026-12-17 · P1-D04 · Area statement (IN and AE), per floor and total
 
 - **Did:**
