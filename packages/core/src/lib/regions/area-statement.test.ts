@@ -1,0 +1,140 @@
+import { describe, expect, test } from 'bun:test'
+import { WallNode } from '../../schema/nodes/wall'
+import { ZoneNode } from '../../schema/nodes/zone'
+import { detectSpacesForLevel } from '../space-detection'
+import { computeAreaStatement } from './area-statement'
+import { getRegionPack } from './index'
+
+// One floor of a small flat, worked out by hand.
+// Rooms (inside faces of walls): living 4 × 3 = 12, bedroom 3 × 3 = 9 (x 4.115–7.115) → 21 m²
+// Balcony 3 × 1.5 = 4.5 m²
+// External walls, 0.23 thick, centrelines 0.115 outside the rooms:
+//   2 × 7.46 (x −0.115 to 7.345) + 2 × 3.23 (y −0.115 to 3.115) = 21.38 m × 0.23 = 4.9174 m²
+// Internal wall between living and bedroom: 3 m × 0.115 = 0.345 m²
+const rect = (x0: number, y0: number, x1: number, y1: number): Array<[number, number]> => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1],
+]
+const zone = (name: string, roomType: string, polygon: Array<[number, number]>) =>
+  ZoneNode.parse({ type: 'zone', name, roomType, polygon })
+const wall = (
+  start: [number, number],
+  end: [number, number],
+  thickness: number,
+  sides: 'interior' | 'exterior',
+) =>
+  WallNode.parse({
+    type: 'wall',
+    start,
+    end,
+    thickness,
+    frontSide: 'interior',
+    backSide: sides,
+  })
+
+const floor = {
+  levelId: 'level_0',
+  name: 'Ground',
+  zones: [
+    zone('Living', 'hall', rect(0, 0, 4, 3)),
+    zone('Bedroom', 'bedroom', rect(4.115, 0, 7.115, 3)),
+    zone('Balcony', 'balcony', rect(0, 3.23, 3, 4.73)),
+  ],
+  walls: [
+    wall([-0.115, -0.115], [7.345, -0.115], 0.23, 'exterior'),
+    wall([7.345, -0.115], [7.345, 3.115], 0.23, 'exterior'),
+    wall([7.345, 3.115], [-0.115, 3.115], 0.23, 'exterior'),
+    wall([-0.115, 3.115], [-0.115, -0.115], 0.23, 'exterior'),
+    wall([4.0575, 0], [4.0575, 3], 0.115, 'interior'),
+  ],
+}
+const EXTERNAL = (7.46 + 7.46 + 3.23 + 3.23) * 0.23
+const INTERNAL = 3 * 0.115
+
+describe('area statement, India (RERA)', () => {
+  const pack = getRegionPack('IN')
+
+  test('carpet = rooms + internal walls; built-up adds external walls and balconies', () => {
+    const s = computeAreaStatement(pack, [floor])
+    expect(s.total.carpet).toBeCloseTo(21 + INTERNAL, 4)
+    expect(s.total['built-up']).toBeCloseTo(21 + INTERNAL + EXTERNAL + 4.5, 4)
+  })
+
+  test('super built-up needs a loading figure; it is left blank until someone gives one', () => {
+    expect(computeAreaStatement(pack, [floor]).total['super-built-up']).toBeNull()
+    const s = computeAreaStatement(pack, [floor], { loadingPercent: 30 })
+    expect(s.total['super-built-up']).toBeCloseTo((21 + INTERNAL + EXTERNAL + 4.5) * 1.3, 4)
+  })
+
+  test('per floor, and the total is the sum of the floors', () => {
+    const upper = { ...floor, levelId: 'level_1', name: 'First' }
+    const s = computeAreaStatement(pack, [floor, upper])
+    expect(s.floors.map((f) => f.levelId)).toEqual(['level_0', 'level_1'])
+    expect(s.floors[1]!.values.carpet).toBeCloseTo(21 + INTERNAL, 4)
+    expect(s.total.carpet).toBeCloseTo(2 * (21 + INTERNAL), 4)
+  })
+
+  test('open areas (terrace, car porch) count nowhere; a zone without a type counts as a room', () => {
+    const extra = {
+      ...floor,
+      zones: [
+        ...floor.zones,
+        zone('Terrace', 'terrace', rect(10, 0, 14, 4)),
+        ZoneNode.parse({ type: 'zone', name: 'Zone 9', polygon: rect(20, 0, 21, 1) }),
+      ],
+    }
+    expect(computeAreaStatement(pack, [extra]).total.carpet).toBeCloseTo(21 + INTERNAL + 1, 4)
+  })
+})
+
+describe('area statement, UAE', () => {
+  const pack = getRegionPack('AE')
+  const aeFloor = {
+    ...floor,
+    zones: [
+      zone('Living', 'living', rect(0, 0, 4, 3)),
+      zone('Bedroom', 'bedroom', rect(4.115, 0, 7.115, 3)),
+      zone('Balcony', 'balcony', rect(0, 3.23, 3, 4.73)),
+    ],
+  }
+
+  test('suite = rooms + all walls; total = suite + balcony; BUA sums floors; plot from the site', () => {
+    const s = computeAreaStatement(pack, [aeFloor, aeFloor], { plotArea: 300 })
+    const suite = 21 + INTERNAL + EXTERNAL
+    expect(s.floors[0]!.values.suite).toBeCloseTo(suite, 4)
+    expect(s.floors[0]!.values.balcony).toBeCloseTo(4.5, 4)
+    expect(s.floors[0]!.values.total).toBeCloseTo(suite + 4.5, 4)
+    expect(s.total.bua).toBeCloseTo(2 * suite, 4)
+    expect(s.total.plot).toBe(300)
+    expect(s.floors[0]!.values.plot).toBeNull()
+  })
+})
+
+describe('area statement on walls classified by space detection', () => {
+  test('a wall between two rooms counts as a partition in carpet area', () => {
+    // A 7.5 × 5 m box split at x = 5, walls as the editor leaves them (split at the junction).
+    const w = (start: [number, number], end: [number, number]) =>
+      WallNode.parse({ type: 'wall', start, end, thickness: 0.1 })
+    const walls = [
+      w([0, 0], [5, 0]),
+      w([5, 0], [7.5, 0]),
+      w([7.5, 0], [7.5, 5]),
+      w([7.5, 5], [5, 5]),
+      w([5, 5], [0, 5]),
+      w([0, 5], [0, 0]),
+      w([5, 0], [5, 5]),
+    ]
+    const { wallUpdates } = detectSpacesForLevel('level_x', walls)
+    const classified = walls.map((wall) => {
+      const update = wallUpdates.find((u) => u.wallId === wall.id)!
+      return WallNode.parse({ ...wall, frontSide: update.frontSide, backSide: update.backSide })
+    })
+    const s = computeAreaStatement(getRegionPack('IN'), [
+      { levelId: 'level_x', name: 'Ground', zones: [], walls: classified },
+    ])
+    // Only the middle wall is a partition: 5 m × 0.1 m.
+    expect(s.total.carpet).toBeCloseTo(0.5, 6)
+  })
+})

@@ -2,8 +2,15 @@ import { AE_PACK } from './ae'
 import { IN_PACK } from './in'
 import type { RegionId, RegionPack } from './types'
 
+export {
+  type AreaStatement,
+  type AreaStatementFloor,
+  type AreaStatementValues,
+  computeAreaStatement,
+} from './area-statement'
 export { applyRoomType, findRoomType, polygonArea, ROOM_KIND_COLORS, roomSize } from './rooms'
 export type {
+  AreaPart,
   RegionAreaStatement,
   RegionId,
   RegionOpeningPreset,

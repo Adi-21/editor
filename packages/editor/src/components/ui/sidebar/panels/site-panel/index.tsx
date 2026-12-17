@@ -53,6 +53,7 @@ import { cn } from './../../../../../lib/utils'
 import useEditor from './../../../../../store/use-editor'
 import { useUploadStore } from '../../../../../store/use-upload'
 import { LevelDuplicateDialog } from '../../../level-duplicate-dialog'
+import { AreaStatementSection } from './area-statement-section'
 import { InlineRenameInput } from './inline-rename-input'
 import { focusTreeNode, TreeNode } from './tree-node'
 import { TreeNodeDragProvider } from './tree-node-drag'
@@ -196,6 +197,8 @@ const PropertyLineSection = memo(function PropertyLineSection() {
           value={resolveRegionPack(siteNode.region).id}
         />
       </div>
+
+      <AreaStatementSection site={siteNode} />
 
       {/* Vertex list (shown when editing) */}
       {isEditing && (

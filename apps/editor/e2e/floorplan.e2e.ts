@@ -167,6 +167,45 @@ test('selects a wall on the plan and deletes it', async ({ page }) => {
   expect(unexpectedErrors()).toEqual([])
 })
 
+test('the area statement adds up a drawn room, and super built-up waits for a loading %', async ({
+  page,
+}) => {
+  const { svg, center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'select', viewMode: '2d' },
+    'imperial',
+  )
+  await page.getByText('Zones', { exact: true }).first().click()
+  await page.getByText('Add one').click()
+  const corners = [
+    [center.x - 200, center.y - 150],
+    [center.x + 100, center.y - 150],
+    [center.x + 100, center.y + 50],
+    [center.x - 200, center.y + 50],
+    [center.x - 200, center.y - 150],
+  ]
+  for (const [x, y] of corners) {
+    await page.mouse.move(x!, y!, { steps: 5 })
+    await page.mouse.click(x!, y!)
+  }
+  await expect(svg.locator('text', { hasText: /^Zone 1$/ })).toBeVisible()
+
+  await page.getByText('Site', { exact: true }).first().click()
+  const statement = page.getByTestId('area-statement')
+  await expect(statement.getByText('Carpet area (RERA)')).toBeVisible()
+  const carpet = statement.getByTestId('area-carpet')
+  await expect(carpet).toHaveText(/^\d[\d,]* sq ft$/)
+  await expect(statement.getByTestId('area-super-built-up')).toHaveText('—')
+
+  await statement.getByLabel('Loading %').fill('30')
+  await statement.getByLabel('Loading %').press('Enter')
+  await expect(statement.getByTestId('area-super-built-up')).toHaveText(/^\d[\d,]* sq ft$/)
+
+  await statement.getByRole('button', { name: 'sq m' }).click()
+  await expect(carpet).toHaveText(/^\d+(\.\d)? m²$/)
+  expect(unexpectedErrors()).toEqual([])
+})
+
 test('a wall drawn inside an existing room splits it (clicks go to the active tool)', async ({
   page,
 }) => {

@@ -1,3 +1,12 @@
+## 2026-12-17 · P1-D04 · Area statement (IN and AE), per floor and total
+
+- **Did:**
+  - `computeAreaStatement` (core): each statement line in the region pack lists what it adds up (`adds`, `sumOf`, `loading`); room types say how they count (`area: 'balcony' | 'open'`). Decision [0015](../../decisions/0015-area-statement-rules.md).
+  - `SiteNode.areaLoading` (optional %). Super built-up shows `—` until it's set.
+  - Site panel → Property Line: Area statement in sq ft / sq m / sq yd, per floor and total.
+- **Result:** tests written first: 6 unit tests against a hand-worked flat, plus one Playwright test (draw a room, read carpet area, set loading, switch units). `bun run test` all green; e2e 8/8.
+- **Not done:** per-unit split (no unit grouping in the scene); wall-only rooms count once P1-D01 makes them zones. Rules unconfirmed by designers.
+
 ## 2026-12-17 · P1-D02, P1-D03 · Room types with colour fills; L × W and area on room labels, placed without overlap
 
 - **Did:**

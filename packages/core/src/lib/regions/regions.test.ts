@@ -42,6 +42,7 @@ describe('pack data', () => {
       }
       expect(pack.windows.headHeight).toBeGreaterThan(pack.windows.sillHeight)
       for (const s of pack.areaStatements) {
+        expect((s.adds?.length ?? 0) + (s.sumOf?.length ?? 0)).toBeGreaterThan(0)
         for (const part of s.sumOf ?? []) {
           expect(pack.areaStatements.some((a) => a.id === part)).toBe(true)
         }
@@ -80,6 +81,12 @@ describe('project region setting', () => {
 
   test('a scene saved before F-03 still loads, with the default region', () => {
     expect(SiteNode.parse(base).region).toBe(DEFAULT_REGION_ID)
+  })
+
+  test('loading % for super built-up area is optional and never negative (P1-D04)', () => {
+    expect(SiteNode.parse(base).areaLoading).toBeUndefined()
+    expect(SiteNode.parse({ ...base, areaLoading: 30 }).areaLoading).toBe(30)
+    expect(SiteNode.safeParse({ ...base, areaLoading: -5 }).success).toBe(false)
   })
 })
 
