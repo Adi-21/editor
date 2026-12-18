@@ -1,3 +1,46 @@
+## 2026-12-17 — P1-J02, the plan image
+
+**What it is.** Share → Plan image, and `Export Plan as Image` in the
+palette. Five sizes: WhatsApp, Instagram post (4:5), Instagram square,
+Story (9:16) and a 3000px hi-res PNG. The caption under the drawing is
+the project and the level, and it can be turned off.
+
+**It is the PDF's sheet, rasterised.** `sheet-source.ts` already did the
+hard part for J01: it clones the property line and the registry layer out
+of the live 2D panel and hands back an SVG whose user units are metres.
+J02 takes the same sheet and the same `prepareForOutput`, and the only
+new code is the part that turns an SVG into pixels. One source, two
+outputs; nothing had to be rendered twice.
+
+**A raster is kinder than a PDF.** The PDF has to resolve text to one of
+fourteen built-in faces and has no paint-order, so J01 drops label halos
+and falls back to Helvetica. An image is drawn by the browser, so the
+plan keeps the real font stack and the whole colour stack. There is no
+mono mode here either: these go to a phone, not a plotter.
+
+**Two ways to fit, because the destinations differ.** A fixed frame
+(`canvas`) fits the plan inside the exact pixel size a feed wants — 4:5,
+1:1, 9:16 — and accepts whitespace on the short axis. `longest-edge` does
+the opposite: it caps the long side and cuts the frame to the plan, so
+nothing is padded and nothing is cropped. WhatsApp recompresses what it
+is given, so the right thing to send it is a frame with no slack.
+
+**What "Take Screenshot" actually did.** It called `toDataURL` on the
+first `<canvas>` on the page — the 3D view — at whatever size the window
+happened to be. That is a real feature, so it stays, but it is now
+labelled `Screenshot the 3D View`, because the thing people were looking
+for under "screenshot" was the plan.
+
+**Re-inking is inherited and still right.** `print-ink` flips lightness
+and keeps hue when the plan was drawn on a dark surface. Paper is white
+whether it is paper or a JPEG, so the image wants exactly the same
+treatment, and gets it for free.
+
+**Verified in the app** on the Living room template: WhatsApp 1388×1663
+JPG, Instagram square 1080×1080, hi-res 2602×3000 PNG with no caption
+band, walls re-inked to black on white, the area label and the caption
+both rendered. The PDF still writes `%PDF-1.3`, so J01 did not move.
+
 ## 2026-12-16 — P1-J01, the floor plan PDF
 
 **What it is.** Share → Floor plan PDF. A4 or A3, portrait or landscape,

@@ -401,10 +401,10 @@ export function EditorCommands() {
       },
       {
         id: 'editor.export.screenshot',
-        label: 'Take Screenshot',
+        label: 'Screenshot the 3D View',
         group: 'Export & Share',
         icon: <Camera className="h-4 w-4" />,
-        keywords: ['screenshot', 'capture', 'image', 'photo', 'png'],
+        keywords: ['screenshot', 'capture', '3d', 'photo', 'png', 'view'],
         execute: () =>
           run(() => {
             const canvas = document.querySelector('canvas')

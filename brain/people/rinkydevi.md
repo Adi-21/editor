@@ -1,6 +1,6 @@
-# Rinky (@rinkysiwach)
+# Rinky (@rinkydevi)
 
-> Stub written by @adityacubicles45 on 2026-12-14 so the assignments have somewhere to live. Rinky: overwrite it freely, and if your GitHub username isn't `rinkysiwach`, rename the file and fix the *Owner* cells in ROADMAP.md.
+> Stub written by @adityacubicles45 on 2026-12-14 so the assignments have somewhere to live. Rinky: overwrite it freely, and if your GitHub username isn't `rinkydevi`, rename the file and fix the *Owner* cells in ROADMAP.md.
 
 **Focus areas:** region packs (IN and AE), asset pipeline and 2D symbol packs, openings, rooms and areas, units.
 
