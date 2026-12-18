@@ -348,3 +348,67 @@ test('marking an outline as a flat splits the area statement per flat', async ({
   await expect(flatCarpet).toHaveText(await statement.getByTestId('area-carpet').innerText())
   expect(unexpectedErrors()).toEqual([])
 })
+
+test('splitting a named room keeps its name on one half', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  // Outline plus a divider as one continuous line: a big room on the left, a small one on the right.
+  const [x0, x1, x2, y0, y1] = [
+    center.x - 220,
+    center.x + 40,
+    center.x + 180,
+    center.y - 140,
+    center.y + 140,
+  ]
+  const path = [
+    [x1, y0],
+    [x2, y0],
+    [x2, y1],
+    [x1, y1],
+    [x0, y1],
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+  ]
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i]!
+    const [bx, by] = path[i + 1]!
+    await page.mouse.move(ax!, ay!, { steps: 4 })
+    await page.mouse.click(ax!, ay!)
+    await page.mouse.move(bx!, by!, { steps: 8 })
+    await page.mouse.click(bx!, by!)
+  }
+  await page.keyboard.press('Escape')
+  await expect(planText(page, /^Room 2$/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Zones Zones Z' }).click()
+  const big = page.locator('.group\\/row', { hasText: /^Room 1$/ })
+  await big.hover()
+  await big.getByTitle('Room type').click()
+  await page.getByRole('button', { name: 'Hall / Living', exact: true }).click()
+  await expect(planText(page, /^Hall \/ Living$/)).toBeVisible()
+
+  // Split the named room with a new wall.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Structure Structure B' }).click()
+  await page.mouse.move(center.x, center.y + 300)
+  // B reopens the build tools with the wall tool active
+  await page.keyboard.press('b')
+  await expect(page.getByText('Set wall start / end')).toBeVisible()
+  const xs = center.x - 90
+  await page.mouse.move(xs, y0 + 40, { steps: 4 })
+  await page.mouse.move(xs, y0, { steps: 4 })
+  await page.mouse.click(xs, y0)
+  await page.mouse.move(xs, y1, { steps: 10 })
+  await page.mouse.click(xs, y1)
+  await page.keyboard.press('Escape')
+
+  // Three rooms now (the split happened), and one half kept the name.
+  await expect(planText(page, /^Room \d+$/)).toHaveCount(2)
+  await expect(planText(page, /^Hall \/ Living$/)).toHaveCount(1)
+  expect(unexpectedErrors()).toEqual([])
+})
