@@ -2,6 +2,7 @@ import {
   type AnyNode,
   type AnyNodeId,
   type DoorNode,
+  deferSpaceDetection,
   getScaledDimensions,
   getWallCurveFrameAt,
   getWallCurveLength,
@@ -397,10 +398,16 @@ export function isWallLongEnough(start: WallPlanPoint, end: WallPlanPoint): bool
   return distanceSquared(start, end) >= WALL_MIN_LENGTH * WALL_MIN_LENGTH
 }
 
+// Splitting existing walls and adding the new one are separate store writes; detect rooms once,
+// after all of them (otherwise a room vanishes mid-edit and loses its name and type).
 export function createWallOnCurrentLevel(
   start: WallPlanPoint,
   end: WallPlanPoint,
 ): WallNode | null {
+  return deferSpaceDetection(() => createWall(start, end))
+}
+
+function createWall(start: WallPlanPoint, end: WallPlanPoint): WallNode | null {
   const currentLevelId = useViewer.getState().selection.levelId
   const { createNode, createNodes, deleteNode, nodes } = useScene.getState()
   const { updateNodes } = useScene.getState()

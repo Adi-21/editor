@@ -86,6 +86,7 @@ export {
 export { getRenderableSlabPolygon } from './lib/slab-polygon'
 export {
   type AutoSlabSyncPlan,
+  deferSpaceDetection,
   detectSpacesForLevel,
   initSpaceDetectionSync,
   planAutoSlabsForLevel,

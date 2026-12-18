@@ -430,6 +430,11 @@ export function resolveWallSurfaceSides(
   const frontInside = pointInAnyPolygon(frontPoint, roomPolygons)
   const backInside = pointInAnyPolygon(backPoint, roomPolygons)
 
+  // A room on both sides makes it an inside wall. Keeping the old labels here let a wall that
+  // was briefly outside (mid-edit) stay 'exterior' for good.
+  if (frontInside && backInside) {
+    return { frontSide: 'interior', backSide: 'interior' }
+  }
   if (frontInside === backInside) {
     return {
       frontSide: wall.frontSide,
@@ -1030,11 +1035,31 @@ function runSpaceDetection(
   editorStore.getState().setSpaces(nextSpaces)
 }
 
+let deferDepth = 0
+let runDeferredDetection: (() => void) | null = null
+
+/**
+ * Runs `edit` with space detection held back, then detects once. Use it around an edit made of
+ * several store writes (the wall tool splitting walls, then adding one): detecting between
+ * those writes sees a half-built plan, drops rooms (losing their names and types) and can mark
+ * inside walls as outside.
+ */
+export function deferSpaceDetection<T>(edit: () => T): T {
+  deferDepth++
+  try {
+    return edit()
+  } finally {
+    deferDepth--
+    if (deferDepth === 0) runDeferredDetection?.()
+  }
+}
+
 export function initSpaceDetectionSync(sceneStore: any, editorStore: any): () => void {
   const previousSnapshots = new Map<string, string>()
   let isProcessing = false
 
-  const unsubscribe = sceneStore.subscribe((state: any) => {
+  const detect = (state: any) => {
+    if (deferDepth > 0) return
     if (isProcessing) return
     if (getSceneHistoryPauseDepth() > 0) return
 
@@ -1082,9 +1107,15 @@ export function initSpaceDetectionSync(sceneStore: any, editorStore: any): () =>
       }
       isProcessing = false
     }
-  })
+  }
 
-  return unsubscribe
+  const unsubscribe = sceneStore.subscribe(detect)
+  runDeferredDetection = () => detect(sceneStore.getState())
+
+  return () => {
+    unsubscribe()
+    runDeferredDetection = null
+  }
 }
 
 export function wallTouchesOthers(wall: WallNode, otherWalls: WallNode[]): boolean {
