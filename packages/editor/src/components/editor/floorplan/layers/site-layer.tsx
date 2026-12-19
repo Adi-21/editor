@@ -24,6 +24,9 @@ export const FloorplanSiteLayer = memo(function FloorplanSiteLayer({
 
   return (
     <polygon
+      // The PDF export (P1-J01) copies the plan out of the live SVG and
+      // needs to pick the property line out of it by hand.
+      data-floorplan-site=""
       fill={FLOORPLAN_SITE_COLOR}
       fillOpacity={isEditing ? 0.12 : 0.08}
       pointerEvents="none"

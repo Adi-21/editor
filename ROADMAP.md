@@ -222,7 +222,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-J01 | ★ PDF export: A4/A3, 1:50, 1:100 or fit-to-page, title block, black-and-white or colour. There's no PDF infrastructure yet | new | todo | adityacubicles45 |
+| P1-J01 | ★ PDF export: A4/A3, 1:50, 1:100 or fit-to-page, title block, black-and-white or colour. There's no PDF infrastructure yet | exists | review | adityacubicles45 |
 | P1-J02 | ★ PNG/JPG export sized for WhatsApp and Instagram. Today "Take Screenshot" in the command palette saves the first `<canvas>` on the page (the 3D view) as a PNG at screen size (`ui/command-palette/editor-commands.tsx:403`); there's no 2D plan image, no JPG and no size presets | partial | todo | adityacubicles45 |
 | P1-J03 | DXF export, for handing off to AutoCAD | new | todo | — |
 | P1-J04 | DXF import: an architect's CAD plan becomes editable walls (stretch; overlaps P2-B) | new | todo | — |
@@ -411,6 +411,7 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 ## Roadmap changelog
 
+- **2026-12-16**: P1-J01 done — floor plan PDF from the Share menu: A4 or A3, portrait or landscape, 1:50, 1:100 or fit-to-page, colour or black-and-white, with a title block. The sheet is measured: a metre of building is twenty millimetres of paper at 1:50, so a print can be read with a scale rule. The plan is copied out of the live 2D SVG, whose user units are already metres, rather than re-derived — what you see is what prints. Upstream's own export (PR #636) was **not** ported: it is built on PDFKit and on two modules our fork never took. Scales that overflow the page are refused with the scale that fits, instead of a silently clipped drawing. The title block is the slice of P1-E05 the sheet needs, remembered per person until E05 gives it a home in the scene. Decision in [0013-the-pdf-is-the-plan-re-inked](brain/decisions/0013-the-pdf-is-the-plan-re-inked.md).
 - **2026-12-16**: three blocking defects fixed after an experience audit of the running app — the six templates threw on click (`builders.ts` passed a node where an id belongs), walls rendered in 2D but not in 3D (the same builder never set `parentId`, which the 3D wall system groups by), and `/present` opened on a blank white page. Written up in [templates-crash-on-use](brain/issues/templates-crash-on-use.md), [walls-missing-in-3d](brain/issues/walls-missing-in-3d.md) and [present-view-blank-while-loading](brain/issues/present-view-blank-while-loading.md) — the last is half done: the blank page is gone, the load time is not.
 - **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.

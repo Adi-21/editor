@@ -501,6 +501,8 @@ export function FloorplanPanel() {
         ) : (
           <svg
             className="h-full w-full touch-none"
+            // The handle the PDF export (P1-J01) copies the plan out of.
+            data-floorplan-surface=""
             onClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundClick}
             onContextMenu={(event) => event.preventDefault()}
             onDoubleClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundDoubleClick}

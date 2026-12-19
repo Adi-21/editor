@@ -1,14 +1,23 @@
 'use client'
 
 import { useViewer } from '@pascal-app/viewer'
-import { Box, Check, Link2, Share2, Smartphone } from 'lucide-react'
+import { Box, Check, FileText, Link2, Share2, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '../../lib/utils'
+import { FloorplanExportDialog } from './floorplan-export-dialog'
 import { Popover, PopoverContent, PopoverTrigger } from './primitives/popover'
 
 type Busy = 'glb' | 'usdz' | null
 
-export function ShareMenu({ className }: { className?: string }) {
+export function ShareMenu({
+  className,
+  projectName,
+}: {
+  className?: string
+  /** The scene's name, which the PDF's title block starts from. */
+  projectName?: string
+}) {
+  const [pdfOpen, setPdfOpen] = useState(false)
   const exportScene = useViewer((state) => state.exportScene)
   const [busy, setBusy] = useState<Busy>(null)
   const [copied, setCopied] = useState(false)
@@ -38,7 +47,13 @@ export function ShareMenu({ className }: { className?: string }) {
   const exportReady = Boolean(exportScene)
 
   return (
-    <Popover>
+    <>
+      <FloorplanExportDialog
+        onOpenChange={setPdfOpen}
+        open={pdfOpen}
+        projectName={projectName}
+      />
+      <Popover>
       <PopoverTrigger asChild>
         <button
           aria-label="Share"
@@ -83,6 +98,22 @@ export function ShareMenu({ className }: { className?: string }) {
           </button>
 
           <button
+            className="flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-accent"
+            onClick={() => setPdfOpen(true)}
+            type="button"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-foreground/80">
+              <FileText className="h-3.5 w-3.5" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-medium text-xs">Floor plan PDF</span>
+              <span className="block text-[10px] text-muted-foreground">
+                A4 or A3, drawn to scale
+              </span>
+            </span>
+          </button>
+
+          <button
             className="flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!exportReady || busy === 'glb'}
             onClick={() => runExport('glb')}
@@ -121,6 +152,7 @@ export function ShareMenu({ className }: { className?: string }) {
           </button>
         </div>
       </PopoverContent>
-    </Popover>
+      </Popover>
+    </>
   )
 }
