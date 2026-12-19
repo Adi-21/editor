@@ -1,10 +1,11 @@
 'use client'
 
 import { useViewer } from '@pascal-app/viewer'
-import { Box, Check, FileText, Link2, Share2, Smartphone } from 'lucide-react'
-import { useState } from 'react'
+import { Box, Check, FileText, Image as ImageIcon, Link2, Share2, Smartphone } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { cn } from '../../lib/utils'
-import { FloorplanExportDialog } from './floorplan-export-dialog'
+import { useCommandRegistry } from '../../store/use-command-registry'
+import { type ExportMode, FloorplanExportDialog } from './floorplan-export-dialog'
 import { Popover, PopoverContent, PopoverTrigger } from './primitives/popover'
 
 type Busy = 'glb' | 'usdz' | null
@@ -17,10 +18,36 @@ export function ShareMenu({
   /** The scene's name, which the PDF's title block starts from. */
   projectName?: string
 }) {
-  const [pdfOpen, setPdfOpen] = useState(false)
+  const [exportMode, setExportMode] = useState<ExportMode | null>(null)
   const exportScene = useViewer((state) => state.exportScene)
   const [busy, setBusy] = useState<Busy>(null)
   const [copied, setCopied] = useState(false)
+  const register = useCommandRegistry((state) => state.register)
+
+  // Registered here rather than with the rest of the palette's commands:
+  // this is where the dialog and the project name both live.
+  useEffect(
+    () =>
+      register([
+        {
+          id: 'editor.export.plan-image',
+          label: 'Export Plan as Image',
+          group: 'Export & Share',
+          icon: <ImageIcon className="h-4 w-4" />,
+          keywords: ['image', 'png', 'jpg', 'whatsapp', 'instagram', 'send', 'plan', 'share'],
+          execute: () => setExportMode('image'),
+        },
+        {
+          id: 'editor.export.plan-pdf',
+          label: 'Export Floor Plan PDF',
+          group: 'Export & Share',
+          icon: <FileText className="h-4 w-4" />,
+          keywords: ['pdf', 'sheet', 'print', 'a4', 'a3', 'scale', 'plan'],
+          execute: () => setExportMode('pdf'),
+        },
+      ]),
+    [register],
+  )
 
   const runExport = async (format: 'glb' | 'usdz') => {
     if (!exportScene || busy) return
@@ -49,8 +76,11 @@ export function ShareMenu({
   return (
     <>
       <FloorplanExportDialog
-        onOpenChange={setPdfOpen}
-        open={pdfOpen}
+        defaultMode={exportMode ?? undefined}
+        onOpenChange={(next) => {
+          if (!next) setExportMode(null)
+        }}
+        open={exportMode !== null}
         projectName={projectName}
       />
       <Popover>
@@ -99,7 +129,7 @@ export function ShareMenu({
 
           <button
             className="flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-accent"
-            onClick={() => setPdfOpen(true)}
+            onClick={() => setExportMode('pdf')}
             type="button"
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-foreground/80">
@@ -109,6 +139,22 @@ export function ShareMenu({
               <span className="block font-medium text-xs">Floor plan PDF</span>
               <span className="block text-[10px] text-muted-foreground">
                 A4 or A3, drawn to scale
+              </span>
+            </span>
+          </button>
+
+          <button
+            className="flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-accent"
+            onClick={() => setExportMode('image')}
+            type="button"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-foreground/80">
+              <ImageIcon className="h-3.5 w-3.5" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-medium text-xs">Plan image</span>
+              <span className="block text-[10px] text-muted-foreground">
+                Sized for WhatsApp or Instagram
               </span>
             </span>
           </button>

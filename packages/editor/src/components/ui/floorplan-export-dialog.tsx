@@ -2,7 +2,7 @@
 
 import { type LevelNode, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
-import { FileText } from 'lucide-react'
+import { FileText, Image as ImageIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   exportFloorplanPdf,
@@ -10,6 +10,13 @@ import {
   type FloorplanSheetFields,
   measureFloorplanContent,
 } from '../../lib/floorplan/floorplan-export'
+import { exportFloorplanImage } from '../../lib/floorplan/floorplan-image'
+import {
+  findImagePreset,
+  IMAGE_PRESETS,
+  type ImagePresetId,
+  resolveImageLayout,
+} from '../../lib/floorplan/image-layout'
 import {
   formatSheetScale,
   type PaperSize,
@@ -39,6 +46,9 @@ import { Input } from './primitives/input'
  */
 const SHEET_PREFS_KEY = 'beeaver.sheet-preferences'
 
+/** Which of the two outputs the dialog is set to produce. */
+export type ExportMode = 'pdf' | 'image'
+
 interface SheetPreferences {
   client: string
   designer: string
@@ -46,6 +56,9 @@ interface SheetPreferences {
   orientation: SheetOrientation
   scale: SheetScale
   colourMode: SheetColourMode
+  mode: ExportMode
+  imagePreset: ImagePresetId
+  imageCaption: boolean
 }
 
 const DEFAULT_PREFERENCES: SheetPreferences = {
@@ -55,6 +68,9 @@ const DEFAULT_PREFERENCES: SheetPreferences = {
   orientation: 'landscape',
   scale: 'fit',
   colourMode: 'colour',
+  mode: 'pdf',
+  imagePreset: 'whatsapp',
+  imageCaption: true,
 }
 
 function readPreferences(): SheetPreferences {
@@ -82,9 +98,16 @@ export interface FloorplanExportDialogProps {
   onOpenChange: (open: boolean) => void
   /** The scene's name, which is the project name until someone edits it. */
   projectName?: string
+  /**
+   * Which output to open on. The entry points are separate — "Floor plan
+   * PDF" and "Plan image" — so each opens the dialog already on its own
+   * side rather than on whichever was used last.
+   */
+  defaultMode?: ExportMode
 }
 
 export function FloorplanExportDialog({
+  defaultMode,
   onOpenChange,
   open,
   projectName,
@@ -104,13 +127,13 @@ export function FloorplanExportDialog({
 
   useEffect(() => {
     if (!open) return
-    setPreferences(readPreferences())
+    setPreferences({ ...readPreferences(), ...(defaultMode ? { mode: defaultMode } : {}) })
     setProject(projectName ?? 'Untitled')
     setError(null)
     // Measured on open rather than on every change: the plan does not
     // move while the dialog is over it.
     setMeasure(measureFloorplanContent())
-  }, [open, projectName])
+  }, [open, projectName, defaultMode])
 
   const update = useCallback((patch: Partial<SheetPreferences>) => {
     setPreferences((current) => {
@@ -133,6 +156,18 @@ export function FloorplanExportDialog({
     [content, preferences.paper, preferences.orientation, preferences.scale],
   )
 
+  const preset = findImagePreset(preferences.imagePreset)
+
+  const imageLayout = useMemo(
+    () =>
+      resolveImageLayout({
+        content: content ?? { width: 0, height: 0 },
+        preset,
+        caption: preferences.imageCaption,
+      }),
+    [content, preset, preferences.imageCaption],
+  )
+
   const runExport = async () => {
     if (busy) return
     setBusy(true)
@@ -148,13 +183,20 @@ export function FloorplanExportDialog({
     }
 
     try {
-      const result = await exportFloorplanPdf({
-        paper: preferences.paper,
-        orientation: preferences.orientation,
-        scale: preferences.scale,
-        colourMode: preferences.colourMode,
-        fields,
-      })
+      const result =
+        preferences.mode === 'image'
+          ? await exportFloorplanImage({
+              preset,
+              caption: preferences.imageCaption,
+              fields: { project, level: levelName },
+            })
+          : await exportFloorplanPdf({
+              paper: preferences.paper,
+              orientation: preferences.orientation,
+              scale: preferences.scale,
+              colourMode: preferences.colourMode,
+              fields,
+            })
 
       const url = URL.createObjectURL(result.blob)
       const link = Object.assign(document.createElement('a'), {
@@ -165,11 +207,11 @@ export function FloorplanExportDialog({
       URL.revokeObjectURL(url)
       onOpenChange(false)
     } catch (cause) {
-      console.error('[export] floor plan PDF failed', cause)
+      console.error(`[export] floor plan ${preferences.mode} failed`, cause)
       setError(
         cause instanceof Error
           ? cause.message
-          : 'The sheet could not be written. Nothing was downloaded.',
+          : 'Nothing was downloaded — the export did not finish.',
       )
     } finally {
       setBusy(false)
@@ -177,6 +219,9 @@ export function FloorplanExportDialog({
   }
 
   const nothingToDraw = measure.status !== 'ok'
+  const isImage = preferences.mode === 'image'
+  // Only paper can run out of room; an image frame is cut to fit.
+  const blocked = nothingToDraw || (!isImage && !layout.fits)
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -184,12 +229,68 @@ export function FloorplanExportDialog({
         <DialogHeader>
           <DialogTitle>Export floor plan</DialogTitle>
           <DialogDescription>
-            A measured sheet of {levelName} — print it, or send it to a client.
+            {isImage
+              ? `${levelName} as a picture — sized to send without being re-cut.`
+              : `A measured sheet of ${levelName} — print it, or send it to a client.`}
           </DialogDescription>
         </DialogHeader>
 
+        <Choices
+          onChange={(mode) => update({ mode })}
+          options={[
+            { value: 'pdf' as const, label: 'PDF sheet' },
+            { value: 'image' as const, label: 'Image' },
+          ]}
+          value={preferences.mode}
+        />
+
         <div className="grid gap-6 sm:grid-cols-[1fr_15rem]">
           <div className="flex flex-col gap-4">
+            {isImage ? (
+              <>
+                <Field label="Project">
+                  <Input onChange={(event) => setProject(event.target.value)} value={project} />
+                </Field>
+
+                <Field label="Size">
+                  <div className="grid gap-1.5">
+                    {IMAGE_PRESETS.map((option) => (
+                      <button
+                        className={cn(
+                          'flex items-baseline justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors',
+                          option.id === preferences.imagePreset
+                            ? 'border-foreground/30 bg-foreground/10'
+                            : 'border-border hover:bg-white/5',
+                        )}
+                        key={option.id}
+                        onClick={() => update({ imagePreset: option.id })}
+                        type="button"
+                      >
+                        <span className="flex flex-col gap-0.5">
+                          <span className="font-medium text-xs">{option.label}</span>
+                          <span className="text-[11px] text-muted-foreground">{option.note}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px] text-muted-foreground uppercase">
+                          {option.format === 'jpeg' ? 'JPG' : 'PNG'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+
+                <Field label="Caption">
+                  <Choices
+                    onChange={(imageCaption) => update({ imageCaption })}
+                    options={[
+                      { value: true as const, label: 'Project and level' },
+                      { value: false as const, label: 'No caption' },
+                    ]}
+                    value={preferences.imageCaption}
+                  />
+                </Field>
+              </>
+            ) : (
+              <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Project">
                 <Input onChange={(event) => setProject(event.target.value)} value={project} />
@@ -257,20 +358,36 @@ export function FloorplanExportDialog({
                 />
               </div>
             </Field>
+              </>
+            )}
           </div>
 
           <div className="flex flex-col gap-3">
-            <SheetPreview
-              drawing={layout.drawing}
-              fits={layout.fits}
-              page={layout.page}
-              titleBlock={layout.titleBlock}
-            />
+            {isImage ? (
+              <ImagePreview canvas={imageLayout.canvas} drawing={imageLayout.drawing} />
+            ) : (
+              <SheetPreview
+                drawing={layout.drawing}
+                fits={layout.fits}
+                page={layout.page}
+                titleBlock={layout.titleBlock}
+              />
+            )}
             <p className="text-[11px] text-muted-foreground leading-4">
               {measure.status === 'plan-not-open' ? (
-                'Open the 2D plan — the sheet is drawn from it.'
+                'Open the 2D plan — the output is drawn from it.'
               ) : measure.status === 'empty' ? (
                 'Nothing on this level to draw yet.'
+              ) : isImage ? (
+                <>
+                  <span className="text-foreground">
+                    {imageLayout.canvas.width} × {imageLayout.canvas.height}
+                  </span>{' '}
+                  pixels, {preset.format === 'jpeg' ? 'JPG' : 'PNG'}
+                  {preset.fit === 'longest-edge'
+                    ? ' — the frame is cut to the plan.'
+                    : ' — the plan is fitted to the frame.'}
+                </>
               ) : layout.fits ? (
                 <>
                   Drawn at <span className="text-foreground">{formatSheetScale(layout.scaleDenominator)}</span>{' '}
@@ -298,13 +415,13 @@ export function FloorplanExportDialog({
           <Button onClick={() => onOpenChange(false)} type="button" variant="ghost">
             Cancel
           </Button>
-          <Button
-            disabled={busy || nothingToDraw || !layout.fits}
-            onClick={runExport}
-            type="button"
-          >
-            <FileText className="h-4 w-4" />
-            {busy ? 'Writing…' : 'Download PDF'}
+          <Button disabled={busy || blocked} onClick={runExport} type="button">
+            {isImage ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+            {busy
+              ? 'Writing…'
+              : isImage
+                ? `Download ${preset.format === 'jpeg' ? 'JPG' : 'PNG'}`
+                : 'Download PDF'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -323,7 +440,7 @@ function Field({ children, label }: { children: React.ReactNode; label: string }
   )
 }
 
-function Choices<T extends string | number>({
+function Choices<T extends string | number | boolean>({
   onChange,
   options,
   value,
@@ -392,6 +509,38 @@ function SheetPreview({
           width={titleBlock.width}
           x={titleBlock.x}
           y={titleBlock.y}
+        />
+      </svg>
+    </div>
+  )
+}
+
+/** The image as it will come out: the frame, and the plan inside it. */
+function ImagePreview({
+  canvas,
+  drawing,
+}: {
+  canvas: { width: number; height: number }
+  drawing: { x: number; y: number; width: number; height: number }
+}) {
+  return (
+    <div className="flex items-center justify-center rounded-lg border border-border bg-muted/30 p-4">
+      <svg
+        aria-label="Image preview"
+        className="w-full"
+        role="img"
+        style={{ maxHeight: '13rem' }}
+        viewBox={`0 0 ${canvas.width} ${canvas.height}`}
+      >
+        <rect fill="#ffffff" height={canvas.height} width={canvas.width} x="0" y="0" />
+        <rect
+          fill="rgba(16,185,129,0.18)"
+          height={drawing.height}
+          stroke="#10b981"
+          strokeWidth={Math.max(2, canvas.width * 0.004)}
+          width={drawing.width}
+          x={drawing.x}
+          y={drawing.y}
         />
       </svg>
     </div>
