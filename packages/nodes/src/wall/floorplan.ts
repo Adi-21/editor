@@ -9,6 +9,7 @@ import {
   getWallMidpointHandlePoint,
   getWallPlanFootprint,
   isCurvedWall,
+  lengthFormatFor,
   lengthUnitFor,
   type WallNode,
 } from '@pascal-app/core'
@@ -164,7 +165,11 @@ export function buildWallFloorplan(node: WallNode, ctx: GeometryContext): Floorp
     // centroid (matches the legacy `getWallMeasurementOverlay`).
     const length = getWallCurveLength(node)
     if (length >= 0.1) {
-      const text = formatLength(length, lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric'))
+      const text = formatLength(
+        length,
+        lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric'),
+        lengthFormatFor(ctx.viewState?.unitSystem ?? 'metric'),
+      )
       const dx = node.end[0] - node.start[0]
       const dz = node.end[1] - node.start[1]
       const midX = (node.start[0] + node.end[0]) / 2

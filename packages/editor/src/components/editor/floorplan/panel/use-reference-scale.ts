@@ -1,6 +1,12 @@
 'use client'
 
-import { type AnyNodeId, formatLength, type GuideNode, parseLength } from '@pascal-app/core'
+import {
+  type AnyNodeId,
+  formatLength,
+  type GuideNode,
+  isImperialSystem,
+  parseLength,
+} from '@pascal-app/core'
 import { useCallback, useEffect } from 'react'
 import { guideEmitter } from '../../../../lib/guide-events'
 import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
@@ -49,7 +55,7 @@ export function useFloorplanReferenceScale({
   guideById,
 }: UseFloorplanReferenceScaleInput) {
   useEffect(() => {
-    setReferenceScaleUnit(unit === 'imperial' ? 'ft' : 'm')
+    setReferenceScaleUnit(isImperialSystem(unit) ? 'ft' : 'm')
   }, [unit, setReferenceScaleUnit])
 
   const startReferenceScaleForGuide = useCallback(

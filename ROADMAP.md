@@ -100,7 +100,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | F-00 | ★ Audit the 2D editor and fill in every `?` in the *Today* column of Phase 1 (30–60 min of clicking through `/scene` in 2D). Done 2026-12-10 from a code audit; see `brain/log/2026-12/adi-21.md` | — | done | adi-21 |
 | F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | review | adityacubicles45 |
 | F-02 | ★ Units module: one length/area formatter and parser (ft-in with fractions, mm/cm/m, sq ft/sq m/sq yd, expressions like `12' + 6"`) shared by 2D, 3D, panels and exports. It replaces `formatLength`/`formatArea` inside `floorplan-panel.tsx`. **Done (branch `f-02-units`):** `packages/core/src/lib/units.ts` ([wiki](wiki/architecture/units.md), [0004](brain/decisions/0004-units-module.md)) replaced 7 copies of the ft-in formatter and every hard-coded `m`/`m²` label. Lengths and areas now follow the unit toggle in 2D, 3D, panels and the scene tree; length fields accept typed `10'6"`, `3.2m`, `12' + 6"` | exists | review | adi-21 |
-| F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table | new | todo | rinkysiwach |
+| F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table. **Done (#7):** `packages/core/src/lib/regions/` ([0014](brain/decisions/0014-region-pack-shape.md)); `SiteNode.region` defaults to `IN`, picked in the site panel's Property Line section; packs are `verified: false` until designers confirm | new | done | rinkysiwach |
 | F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI. Today there's no schema stamp, only ad-hoc per-node fallbacks (e.g. `packages/core/src/schema/nodes/dormer.ts:111`); the SQLite store's `version` counts saves, it isn't a schema version | new | todo | adi-21 |
 | F-05 | Tenancy fields: `workspaceId`, `createdBy` and `updatedBy` on persisted scenes and assets, with one default workspace for now | new | todo | — |
 | F-06 | ★ Tests and CI: a root `bun test`, Playwright for the 2D flows, and CI on every PR running `check-types`, `bun run build` and the tests. Today there are 79 unit test files, and CI covers only MCP and releases. **Done (PR #4):** `bun run test` runs 595 unit tests across 6 packages; `bun run test:e2e` runs Playwright 2D tests (render and zoom, draw a wall, select and delete). All green. CI (`.github/workflows/ci.yml`) runs Biome on changed files, then build, typecheck, unit tests and e2e, on every PR. Follow-ups: more 2D flows as Phase 1 lands; clean the ~19 older Biome errors so CI can lint the whole repo | exists | done | adi-21 |
@@ -159,7 +159,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-C01 | ★ One-tap door or window on a wall, using region size presets | partial | todo | rinkysiwach |
+| P1-C01 | ★ One-tap door or window on a wall, using region size presets. **Done (#9, #12, #14):** the door and window tools take their size from the project's region: main door on a wall facing outside, bathroom door where a wet room is on either side at that spot, internal door otherwise; windows at the region's sill and head heights (`lib/regions/openings.ts`). **Also:** window width per region (IN 4 ft, AE 1.2 m) and India bathroom ventilators (2 ft × 1.5 ft, top at 7 ft). Sizes typical, unconfirmed; UAE floor-to-ceiling glazing not offered as a preset | partial | done | rinkysiwach |
 | P1-C02 | Door types: single, double, sliding, folding, pocket, main door; tap to flip the swing | partial | todo | — |
 | P1-C03 | Window types: sliding, casement, fixed, French, bay, ventilator; sill and lintel heights | partial | todo | — |
 | P1-C04 | Tags (D1, W1…) and a door and window schedule table | new | todo | — |
@@ -168,10 +168,10 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-D01 | ★ Rooms detected automatically from closed walls, kept live as walls change | exists | todo | rinkysiwach |
-| P1-D02 | ★ Room types from the region's vocabulary, with colour fills by type | partial | todo | rinkysiwach |
-| P1-D03 | ★ Room labels showing name, L×W (ft-in) and area; placed automatically, never overlapping (always-on labels done in `76be68a`) | partial | todo | rinkysiwach |
-| P1-D04 | ★ Area statement: carpet / built-up / super built-up (IN, RERA) and suite / balcony / total / BUA (AE), per unit and per floor, in sq ft, sq m or sq yd | new | todo | rinkysiwach |
+| P1-D01 | ★ Rooms detected automatically from closed walls, kept live as walls change. **Done (#10):** closed walls now also make a room zone (`Room N`) measured to the inside wall faces, kept in step as walls move (keeps its name and type), removed when the walls open, skipped where a zone is already drawn; the floor slab's label hides under a room ([0016](brain/decisions/0016-rooms-are-zones.md)) | exists | done | rinkysiwach |
+| P1-D02 | ★ Room types from the region's vocabulary, with colour fills by type. **Done (#7):** `ZoneNode.roomType` (optional); picking a type in the Zones tab of the scene sidebar sets a fill colour by room kind, and the name unless someone typed their own (`lib/regions/rooms.ts`) | partial | done | rinkysiwach |
+| P1-D03 | ★ Room labels showing name, L×W (ft-in) and area; placed automatically, never overlapping (always-on labels done in `76be68a`). **Done (#7):** each zone label shows L × W and area in the display unit; `zone/label-layout.ts` keeps the label inside its own room (off an L's notch), drops the size line when it won't fit, and moves a smaller overlapping zone's label off a bigger one's | partial | done | rinkysiwach |
+| P1-D04 | ★ Area statement: carpet / built-up / super built-up (IN, RERA) and suite / balcony / total / BUA (AE), per unit and per floor, in sq ft, sq m or sq yd. **Done (#8, #15):** `computeAreaStatement` in `lib/regions/area-statement.ts`, lines defined as region data ([0015](brain/decisions/0015-area-statement-rules.md)); shown per floor and in total in the site panel, in sq ft, sq m or sq yd; loading % on the site. **Also:** per-flat split (mark a zone as "Flat"; shared walls half to each flat; a duplex adds up by name across floors). Rules typical, unconfirmed (0015) | new | done | rinkysiwach |
 | P1-D05 | Room properties: floor finish, ceiling height, notes (notes exist) | partial | todo | — |
 
 ### 1.E Measurement and annotation
@@ -188,7 +188,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02) | partial | todo | rinkysiwach |
+| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02). **Done (#11):** `SiteNode.units` (length ft-in/ft/mm/cm/m, inch fraction 1"–⅛", area), defaulting to the region's plan units (India ft-in + sq ft, UAE mm + m²); picked in Site → Property Line; the m / ft toggle switches the project; every length label passes the fraction. **Still open:** mixed mode — what counts as a "detail" isn't decided; side-panel fields stay in m or decimal ft | partial | in-progress | rinkysiwach |
 | P1-F02 | Precision and rounding settings for dimensions and areas | new | todo | — |
 | P1-F03 | Land units: sq yd (gaj), cents, guntha, acre for IN | new | todo | — |
 

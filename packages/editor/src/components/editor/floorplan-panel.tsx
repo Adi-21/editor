@@ -5,6 +5,7 @@ import {
   type BuildingNode,
   formatLength,
   type LevelNode,
+  lengthFormatFor,
   lengthUnitFor,
   parseLength,
   type SiteNode,
@@ -420,7 +421,11 @@ export function FloorplanPanel() {
                 Drawn line
               </div>
               <div className="mt-1 font-medium text-sm">
-                {formatLength(pendingReferenceScale.measuredLengthUnits, lengthUnitFor(unit))}
+                {formatLength(
+                  pendingReferenceScale.measuredLengthUnits,
+                  lengthUnitFor(unit),
+                  lengthFormatFor(unit),
+                )}
               </div>
             </div>
 

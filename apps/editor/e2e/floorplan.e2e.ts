@@ -28,6 +28,12 @@ async function openFloorplan(page: Page, ui: EditorUi, unit: 'metric' | 'imperia
 
   const svg = page.locator('svg').filter({ has: page.locator('[data-floorplan-scene]') })
   await expect(svg).toBeVisible()
+  // Units belong to the project now (P1-F01): a new project starts in its region's units
+  // (India: ft-in), and the m / ft toggle switches the project.
+  if (unit === 'metric') await page.getByRole('button', { name: 'ft', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: unit === 'metric' ? 'm' : 'ft', exact: true }),
+  ).toBeVisible()
   const box = await svg.boundingBox()
   if (!box) throw new Error('floor plan has no size')
 
@@ -123,7 +129,9 @@ test(`typing 10'6" into a wall's length resizes it`, async ({ page }) => {
   expect(unexpectedErrors()).toEqual([])
 })
 
-test('a closed room is labelled with its area in square feet', async ({ page }) => {
+test('a closed room becomes one room, labelled once with its size and area in feet', async ({
+  page,
+}) => {
   const { center, unexpectedErrors } = await openFloorplan(
     page,
     { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
@@ -144,8 +152,10 @@ test('a closed room is labelled with its area in square feet', async ({ page }) 
   }
   await page.keyboard.press('Escape')
 
-  await expect(planText(page, /^Room 1$/)).toBeVisible()
-  await expect(planText(page, /^\d+ sq ft$/)).toBeVisible()
+  await expect(planText(page, /^Room 1$/)).toHaveCount(1)
+  await expect(planText(page, /^\d+'\d+" × \d+'\d+" · \d+ sq ft$/)).toBeVisible()
+  await page.getByText('Zones', { exact: true }).first().click()
+  await expect(page.locator('.group\\/row', { hasText: /^Room 1$/ })).toHaveCount(1)
   expect(unexpectedErrors()).toEqual([])
 })
 
@@ -164,5 +174,241 @@ test('selects a wall on the plan and deletes it', async ({ page }) => {
 
   await expect(levelIsEmpty(page)).toBeVisible()
   await expect(page.getByText('Wall 1')).toHaveCount(0)
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('the area statement adds up a drawn room, and super built-up waits for a loading %', async ({
+  page,
+}) => {
+  const { svg, center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'select', viewMode: '2d' },
+    'imperial',
+  )
+  await page.getByText('Zones', { exact: true }).first().click()
+  await page.getByText('Add one').click()
+  const corners = [
+    [center.x - 200, center.y - 150],
+    [center.x + 100, center.y - 150],
+    [center.x + 100, center.y + 50],
+    [center.x - 200, center.y + 50],
+    [center.x - 200, center.y - 150],
+  ]
+  for (const [x, y] of corners) {
+    await page.mouse.move(x!, y!, { steps: 5 })
+    await page.mouse.click(x!, y!)
+  }
+  await expect(svg.locator('text', { hasText: /^Zone 1$/ })).toBeVisible()
+
+  await page.getByText('Site', { exact: true }).first().click()
+  const statement = page.getByTestId('area-statement')
+  await expect(statement.getByText('Carpet area (RERA)')).toBeVisible()
+  const carpet = statement.getByTestId('area-carpet')
+  await expect(carpet).toHaveText(/^\d[\d,]* sq ft$/)
+  await expect(statement.getByTestId('area-super-built-up')).toHaveText('—')
+
+  await statement.getByLabel('Loading %').fill('30')
+  await statement.getByLabel('Loading %').press('Enter')
+  await expect(statement.getByTestId('area-super-built-up')).toHaveText(/^\d[\d,]* sq ft$/)
+
+  // One area unit per project: the statement follows Site → Units (P1-F01)
+  await expect(statement.getByRole('button', { name: 'sq m' })).toHaveCount(0)
+  await page.getByTestId('project-units').getByRole('button', { name: 'sq m' }).click()
+  await expect(carpet).toHaveText(/^\d+(\.\d)? m²$/)
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a project in ft-in to the nearest ½" shows a typed 10\'6 1/2" exactly', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  await drawHorizontalWall(page, center)
+
+  await page.getByText('Site', { exact: true }).first().click()
+  const units = page.getByTestId('project-units')
+  await units.getByRole('button', { name: '½"' }).click()
+
+  await page.getByText('Building', { exact: true }).first().click()
+  await page.getByText('Level 0', { exact: true }).first().click()
+  await page.getByText('Wall 1', { exact: true }).click()
+  const length = page.getByText('Length', { exact: true }).locator('xpath=../..')
+  await length.locator('.cursor-text').click()
+  await length.locator('input').fill(`10'6 1/2"`)
+  await length.locator('input').press('Enter')
+
+  await expect(planText(page, /^10'6 1\/2"$/)).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a project switched to millimetres labels walls in mm', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  await drawHorizontalWall(page, center)
+  await page.getByText('Site', { exact: true }).first().click()
+  await page.getByTestId('project-units').getByRole('button', { name: 'mm', exact: true }).click()
+  await page.getByText('Building', { exact: true }).first().click()
+  await page.getByText('Level 0', { exact: true }).first().click()
+  await page.getByText('Wall 1', { exact: true }).click()
+  await expect(planText(page, /^\d+mm$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'm', exact: true })).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a wall drawn inside an existing room splits it (clicks go to the active tool)', async ({
+  page,
+}) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  const corners = [
+    { x: center.x - 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y + 160 },
+    { x: center.x - 200, y: center.y + 160 },
+  ]
+  for (const [index, start] of corners.entries()) {
+    const end = corners[(index + 1) % corners.length]!
+    await page.mouse.move(start.x, start.y, { steps: 4 })
+    await page.mouse.click(start.x, start.y)
+    await page.mouse.move(end.x, end.y, { steps: 8 })
+    await page.mouse.click(end.x, end.y)
+  }
+  await page.keyboard.press('Escape')
+  await expect(planText(page, /^Room 1$/)).toBeVisible()
+
+  // Pick the wall tool again and draw across the room, starting and ending over its floor.
+  await page.getByAltText('Wall', { exact: true }).click({ force: true })
+  await page.mouse.move(center.x - 20, center.y - 160, { steps: 4 })
+  await page.mouse.click(center.x - 20, center.y - 160)
+  await page.mouse.move(center.x - 20, center.y + 160, { steps: 8 })
+  await page.mouse.click(center.x - 20, center.y + 160)
+  await page.keyboard.press('Escape')
+
+  await expect(planText(page, /^Room 2$/)).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('marking an outline as a flat splits the area statement per flat', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  const corners = [
+    { x: center.x - 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y - 160 },
+    { x: center.x + 200, y: center.y + 160 },
+    { x: center.x - 200, y: center.y + 160 },
+  ]
+  for (const [index, start] of corners.entries()) {
+    const end = corners[(index + 1) % corners.length]!
+    await page.mouse.move(start.x, start.y, { steps: 4 })
+    await page.mouse.click(start.x, start.y)
+    await page.mouse.move(end.x, end.y, { steps: 8 })
+    await page.mouse.click(end.x, end.y)
+  }
+  await page.keyboard.press('Escape')
+  await expect(planText(page, /^Room 1$/)).toBeVisible()
+
+  // Draw an outline around the whole room with the zone tool, then mark it as a flat.
+  await page.getByRole('button', { name: 'Zones Zones Z' }).click()
+  const zoneTool = page.getByAltText('Zone', { exact: true })
+  await expect(zoneTool).toHaveCount(1)
+  await zoneTool.click({ force: true })
+  // Just outside the walls, and clear of the bottom toolbar.
+  const outline = [
+    [center.x - 230, center.y - 180],
+    [center.x + 230, center.y - 180],
+    [center.x + 230, center.y + 180],
+    [center.x - 230, center.y + 180],
+    [center.x - 230, center.y - 180],
+  ]
+  for (const [x, y] of outline) {
+    await page.mouse.move(x!, y!, { steps: 5 })
+    await page.mouse.click(x!, y!)
+  }
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Zones Zones Z' }).click()
+  const row = page.locator('.group\\/row', { hasText: /^Zone \d+$/ })
+  await row.hover()
+  await row.getByTitle('Room type').click()
+  await page.getByRole('button', { name: 'Flat (group of rooms)' }).click()
+
+  await page.getByText('Site', { exact: true }).first().click()
+  const statement = page.getByTestId('area-statement')
+  const flatCarpet = statement.getByTestId('area-carpet-flat-Flat 1')
+  await expect(flatCarpet).toHaveText(await statement.getByTestId('area-carpet').innerText())
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('splitting a named room keeps its name on one half', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  // Outline plus a divider as one continuous line: a big room on the left, a small one on the right.
+  const [x0, x1, x2, y0, y1] = [
+    center.x - 220,
+    center.x + 40,
+    center.x + 180,
+    center.y - 140,
+    center.y + 140,
+  ]
+  const path = [
+    [x1, y0],
+    [x2, y0],
+    [x2, y1],
+    [x1, y1],
+    [x0, y1],
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+  ]
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i]!
+    const [bx, by] = path[i + 1]!
+    await page.mouse.move(ax!, ay!, { steps: 4 })
+    await page.mouse.click(ax!, ay!)
+    await page.mouse.move(bx!, by!, { steps: 8 })
+    await page.mouse.click(bx!, by!)
+  }
+  await page.keyboard.press('Escape')
+  await expect(planText(page, /^Room 2$/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Zones Zones Z' }).click()
+  const big = page.locator('.group\\/row', { hasText: /^Room 1$/ })
+  await big.hover()
+  await big.getByTitle('Room type').click()
+  await page.getByRole('button', { name: 'Hall / Living', exact: true }).click()
+  await expect(planText(page, /^Hall \/ Living$/)).toBeVisible()
+
+  // Split the named room with a new wall.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Structure Structure B' }).click()
+  await page.mouse.move(center.x, center.y + 300)
+  // B reopens the build tools with the wall tool active
+  await page.keyboard.press('b')
+  await expect(page.getByText('Set wall start / end')).toBeVisible()
+  const xs = center.x - 90
+  await page.mouse.move(xs, y0 + 40, { steps: 4 })
+  await page.mouse.move(xs, y0, { steps: 4 })
+  await page.mouse.click(xs, y0)
+  await page.mouse.move(xs, y1, { steps: 10 })
+  await page.mouse.click(xs, y1)
+  await page.keyboard.press('Escape')
+
+  // Three rooms now (the split happened), and one half kept the name.
+  await expect(planText(page, /^Room \d+$/)).toHaveCount(2)
+  await expect(planText(page, /^Hall \/ Living$/)).toHaveCount(1)
   expect(unexpectedErrors()).toEqual([])
 })

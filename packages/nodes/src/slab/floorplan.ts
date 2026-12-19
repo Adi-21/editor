@@ -1,4 +1,6 @@
 import {
+  type AnyNode,
+  type AnyNodeId,
   areaUnitFor,
   type FloorplanGeometry,
   type FloorplanPoint,
@@ -90,8 +92,10 @@ export function buildSlabFloorplan(node: SlabNode, ctx: GeometryContext): Floorp
   // default auto-generated names ("Room 1 Slab") read as "Room 1".
   const polyForLabel = outer
   const area = polygonArea(polyForLabel)
-  if (area >= 0.5) {
-    const centroid = polygonCentroid(polyForLabel)
+  const centroid = polygonCentroid(polyForLabel)
+  // A room (zone) drawn over this floor carries the label — name, size and area — so the plan
+  // doesn't show two (P1-D01: closed walls now make a room as well as a floor).
+  if (area >= 0.5 && !hasRoomOver(centroid, ctx)) {
     const rawName = typeof node.name === 'string' ? node.name.trim() : ''
     const displayName = rawName ? rawName.replace(/\s*Slab\s*$/i, '').trim() : ''
     const lineGap = 0.18
@@ -210,4 +214,22 @@ function polygonCentroid(points: ReadonlyArray<readonly [number, number]>): [num
     sy += y
   }
   return [sx / points.length, sy / points.length]
+}
+
+function hasRoomOver([x, y]: [number, number], ctx: GeometryContext): boolean {
+  const level = ctx.parent as { children?: string[] } | null
+  return (level?.children ?? []).some((id) => {
+    const node = ctx.resolve<AnyNode>(id as AnyNodeId)
+    return node?.type === 'zone' && node.polygon.length >= 3 && insideRing(x, y, node.polygon)
+  })
+}
+
+function insideRing(x: number, y: number, ring: ReadonlyArray<readonly [number, number]>) {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!
+    const [xj, yj] = ring[j]!
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
 }

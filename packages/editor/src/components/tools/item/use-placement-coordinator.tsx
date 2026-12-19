@@ -7,6 +7,7 @@ import {
   type GridEvent,
   getScaledDimensions,
   type ItemEvent,
+  lengthFormatFor,
   lengthUnitFor,
   resolveLevelId,
   type ShelfEvent,
@@ -1638,9 +1639,21 @@ export function usePlacementCoordinator(config: PlacementCoordinatorConfig): Rea
   const initialDepthGuideGeometry = useMemo(() => createLineGeometry(), [])
   const initialHeightGuideGeometry = useMemo(() => createLineGeometry(), [])
   const currentDimensionBounds = dimensionBounds ?? initialDimensionBounds
-  const widthLabel = formatLength(currentDimensionBounds.dimensions[0], lengthUnitFor(unit))
-  const depthLabel = formatLength(currentDimensionBounds.dimensions[2], lengthUnitFor(unit))
-  const heightLabel = formatLength(currentDimensionBounds.dimensions[1], lengthUnitFor(unit))
+  const widthLabel = formatLength(
+    currentDimensionBounds.dimensions[0],
+    lengthUnitFor(unit),
+    lengthFormatFor(unit),
+  )
+  const depthLabel = formatLength(
+    currentDimensionBounds.dimensions[2],
+    lengthUnitFor(unit),
+    lengthFormatFor(unit),
+  )
+  const heightLabel = formatLength(
+    currentDimensionBounds.dimensions[1],
+    lengthUnitFor(unit),
+    lengthFormatFor(unit),
+  )
   const widthLabelPosition: [number, number, number] = [
     currentDimensionBounds.center[0],
     0.04,

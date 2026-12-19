@@ -5,8 +5,10 @@ import {
   type GridEvent,
   getWallMiterBoundaryPoints,
   type LevelNode,
+  lengthFormatFor,
   lengthUnitFor,
   type Point2D,
+  type UnitSystem,
   useScene,
   type WallMiterData,
   type WallNode,
@@ -323,7 +325,7 @@ function getDraftMeasurementState(
   start: WallPlanPoint,
   end: WallPlanPoint,
   walls: WallNode[],
-  unit: 'metric' | 'imperial',
+  unit: UnitSystem,
   baseY: number,
 ): DraftMeasurementState {
   const dx = end[0] - start[0]
@@ -331,7 +333,7 @@ function getDraftMeasurementState(
   const length = Math.hypot(dx, dz)
   if (length < 0.01) return null
   return {
-    lengthLabel: formatLength(length, lengthUnitFor(unit)),
+    lengthLabel: formatLength(length, lengthUnitFor(unit), lengthFormatFor(unit)),
     lengthPosition: [(start[0] + end[0]) / 2, baseY + DRAFT_LABEL_Y, (start[1] + end[1]) / 2],
     angleLabels: getDraftAngleLabels(start, end, walls, baseY),
   }

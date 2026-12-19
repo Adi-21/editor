@@ -1,6 +1,6 @@
 'use client'
 
-import { lengthToUnit, parseLength, useScene } from '@pascal-app/core'
+import { isImperialSystem, lengthToUnit, parseLength, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../lib/utils'
@@ -33,7 +33,8 @@ export function MetricControl({
   restoreOnCommit = true,
 }: MetricControlProps) {
   const viewerUnit = useViewer((state) => state.unit)
-  const isImperial = viewerUnit === 'imperial' && unit === 'm'
+  // Panel fields stay in m or decimal ft; which unit "details" use in mixed mode is open (P1-F01).
+  const isImperial = isImperialSystem(viewerUnit) && unit === 'm'
   const multiplier = isImperial ? lengthToUnit(1, 'ft') : 1
   const displayUnit = isImperial ? 'ft' : unit
 
