@@ -74,4 +74,4 @@ Split assets by how they're made:
 **Unlocks:** P1-G02's modular kitchen kit and P2-D02's asset packs. Touches G2 (metres inside), G5 (packs), G10 (metadata) and G13.
 
 ## Triage decision
-- 2026-12-10, @adi-21: wants us to generate our own assets ("if we generate it by ourselves that would be best") and to borrow sculta's engineering ideas. **Pending:** a go-ahead to add this to ROADMAP as **F-13** and start steps 1–2, with a kitchen base unit and a wardrobe as the first recipes.
+- 2026-12-10, @adi-21: wants us to generate our own assets ("if we generate it by ourselves that would be best") and to borrow sculta's engineering ideas. **Pending:** a go-ahead to add this to ROADMAP as a new Foundations item and start steps 1–2. `F-13` is taken (dependency updates), and branch `ux-track-plan` proposes F-14–F-17, so the next free ID is **F-18** if that branch merges first., with a kitchen base unit and a wardrobe as the first recipes.

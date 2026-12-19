@@ -9,7 +9,7 @@
   - Generate the box-built carpentry: kitchens, wardrobes, beds, TV units, pooja units.
   - Source the soft and decor items: CC0, AI image-to-3D, brands.
   - We already have `ParametricDescriptor` (auto inspector + MCP tools for 27 kinds) and the parametric shelf kind to build on.
-- **Next:** @adi-21 to decide: add F-13 (parametric furniture engine) and start it, or do F-04 (scene schema versioning) first.
+- **Next:** @adi-21 to decide: add the parametric furniture engine as a new Foundations item and start it, or do F-04 (scene schema versioning) first. (`F-13` was already taken; the ID gets set at triage.)
 
 ## 2026-12-10 · F-02 · Units module; lengths and areas follow the unit toggle everywhere
 

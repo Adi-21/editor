@@ -31,26 +31,33 @@ export function buildRoom({ width, depth, height = 2.7, palette }: RoomSpec): Sc
 
   const level0 = LevelNode.parse({ level: 0, children: [] })
 
+  // Children are referenced by id, and every child also carries `parentId`.
+  // Both directions are load-bearing: 2D traverses `children`, while the 3D
+  // wall system groups walls by `parentId` and drops any wall without one
+  // (`packages/viewer/src/systems/wall/wall-system.tsx`), and `resolveLevelId`
+  // walks the parent chain to find a wall's level.
   const walls = [
-    WallNode.parse({ start: [-halfW, halfD], end: [halfW, halfD], height }),
-    WallNode.parse({ start: [halfW, halfD], end: [halfW, -halfD], height }),
-    WallNode.parse({ start: [halfW, -halfD], end: [-halfW, -halfD], height }),
-    WallNode.parse({ start: [-halfW, -halfD], end: [-halfW, halfD], height }),
+    WallNode.parse({ start: [-halfW, halfD], end: [halfW, halfD], height, parentId: level0.id }),
+    WallNode.parse({ start: [halfW, halfD], end: [halfW, -halfD], height, parentId: level0.id }),
+    WallNode.parse({ start: [halfW, -halfD], end: [-halfW, -halfD], height, parentId: level0.id }),
+    WallNode.parse({ start: [-halfW, -halfD], end: [-halfW, halfD], height, parentId: level0.id }),
   ]
 
   const polygon = rectanglePolygon(halfW, halfD)
 
-  const slab = SlabNode.parse({ polygon })
-  const ceiling = CeilingNode.parse({ polygon, height })
+  const slab = SlabNode.parse({ polygon, parentId: level0.id })
+  const ceiling = CeilingNode.parse({ polygon, height, parentId: level0.id })
 
   level0.children = [...walls.map((w) => w.id), slab.id, ceiling.id]
 
   const building = BuildingNode.parse({ children: [level0.id] })
+  level0.parentId = building.id
 
   const site = SiteNode.parse({
-    children: [building],
+    children: [building.id],
     metadata: palette ? { palette } : {},
   })
+  building.parentId = site.id
 
   const nodes: Record<string, unknown> = {
     [site.id]: site,

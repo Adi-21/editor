@@ -3,7 +3,7 @@
 **Focus areas:** product owner: owns the roadmap, runs the weekly triage, assigns Foundations and Phase 1 work.
 
 ## Now
-- Nothing in progress (paused 2026-12-12). **Open decision:** add `F-13` parametric furniture engine ([idea](../ideas/parametric-furniture-engine.md)) and start it, or do `F-04` (scene schema versioning) first.
+- Nothing in progress (paused 2026-12-12). **Open decision:** add the parametric furniture engine ([idea](../ideas/parametric-furniture-engine.md)) as a new Foundations item and start it, or do `F-04` (scene schema versioning) first. Still assigned and open: `F-04`, `P1-A01`, `P1-A02`, `P1-A08`, `P1-B01`, `P1-B02` (the last needs `F-03`).
 
 ## Next
 - Assign owners to the ★ Foundations items (F-00, F-01, F-02, F-03, F-06, F-07, F-09) and the first Phase 1 ★ items.
