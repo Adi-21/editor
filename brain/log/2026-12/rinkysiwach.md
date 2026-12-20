@@ -1,3 +1,9 @@
+## 2026-12-20 · P1-F01 · Side-panel lengths in the project's units
+
+- **Did:** `useLengthDisplay` (`packages/editor/src/components/ui/controls/use-length-display.ts`) formats `unit="m"` fields with `formatLength` + the project's units; `SliderControl` (192 length fields) and `MetricControl` (stair panel) show it and parse typed text in that unit (bare `3200` in a mm project = 3200 mm). Typed slider lengths keep 0.1 mm instead of rounding to the field's precision, so a typed ½" survives. Dragging still steps in m (or ft in `MetricControl`).
+- **Overlap:** the `SliderControl` part was P1-A08's (@adi-21) open gap; done here with Rinky's OK, A08 row updated.
+- **Result:** e2e 13/13 (imperial wall Length field now reads `10'6"`; mm project field reads and takes mm); unit tests, check-types green.
+
 ## 2026-12-18 · P1-D04 · Area statement per flat
 
 - **Did:** `ZoneNode.zoneKind` ('room' | 'flat'); `markAsFlat`; "Flat (group of rooms)" at the top of the room-type list; `computeAreaStatement` returns `flats` per floor (rooms by centre; walls full, or half when shared with another flat or a common room); flat outlines skipped by room detection and by room areas. Decision 0015 updated.

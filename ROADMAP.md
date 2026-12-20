@@ -136,7 +136,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | P1-A05 | Copy, paste and duplicate with offset; mirror; rotate (90° and free) | partial | todo | — |
 | P1-A06 | Arrow-key nudge: 1" or 10 mm; with Shift, 1' or 100 mm. Today arrow keys only step values inside number inputs | new | todo | — |
 | P1-A07 | Layers panel: tree, lock, hide, rename, reorder | partial | todo | — |
-| P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02. Today every length field parses typed lengths and expressions (F-02), but `SliderControl` fields still show metres in imperial mode | partial | todo | adi-21 |
+| P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02. Today every length field parses typed lengths and expressions (F-02), and since #PR_NO (P1-F01, @rinkysiwach) `SliderControl` and `MetricControl` length fields show the project's units too | partial | todo | adi-21 |
 | P1-A09 | Undo/redo that never loses work, including multi-step drags | exists | todo | — |
 | P1-A10 | Keyboard shortcuts familiar to Figma and AutoCAD users, plus a cheat sheet | partial | todo | — |
 | P1-A11 | Context menu (right-click or long-press) with common actions. Today a floating action menu appears on selection, but the context-menu UI primitive (`ui/primitives/context-menu.tsx`) is unused and right-click is suppressed in the plan (`floorplan-panel.tsx:8360`) | partial | todo | — |
@@ -188,7 +188,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02). **Done (#11):** `SiteNode.units` (length ft-in/ft/mm/cm/m, inch fraction 1"–⅛", area), defaulting to the region's plan units (India ft-in + sq ft, UAE mm + m²); picked in Site → Property Line; the m / ft toggle switches the project; every length label passes the fraction. **Still open:** mixed mode — what counts as a "detail" isn't decided; side-panel fields stay in m or decimal ft | partial | in-progress | rinkysiwach |
+| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02). **Done (#11):** `SiteNode.units` (length ft-in/ft/mm/cm/m, inch fraction 1"–⅛", area), defaulting to the region's plan units (India ft-in + sq ft, UAE mm + m²); picked in Site → Property Line; the m / ft toggle switches the project; every length label passes the fraction. Side-panel length fields (sliders and number fields) now show and take the project's units, e.g. `10'6 1/2"`, `3200mm` (#PR_NO). **Still open:** mixed mode — what counts as a "detail" isn't decided | partial | in-progress | rinkysiwach |
 | P1-F02 | Precision and rounding settings for dimensions and areas | new | todo | — |
 | P1-F03 | Land units: sq yd (gaj), cents, guntha, acre for IN | new | todo | — |
 

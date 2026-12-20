@@ -125,7 +125,8 @@ test(`typing 10'6" into a wall's length resizes it`, async ({ page }) => {
   await length.locator('input').press('Enter')
 
   await expect(planText(page, /^10'6"$/)).toBeVisible()
-  await expect(length).toContainText('3.20')
+  // The field shows the project's units, not metres (P1-F01)
+  await expect(length).toContainText(`10'6"`)
   expect(unexpectedErrors()).toEqual([])
 })
 
@@ -255,6 +256,13 @@ test('a project switched to millimetres labels walls in mm', async ({ page }) =>
   await page.getByText('Level 0', { exact: true }).first().click()
   await page.getByText('Wall 1', { exact: true }).click()
   await expect(planText(page, /^\d+mm$/)).toBeVisible()
+  const length = page.getByText('Length', { exact: true }).locator('xpath=../..')
+  await expect(length).toContainText(/\d+mm/)
+  // A bare number is read in the shown unit
+  await length.locator('.cursor-text').click()
+  await length.locator('input').fill('3200')
+  await length.locator('input').press('Enter')
+  await expect(length).toContainText('3200mm')
   await expect(page.getByRole('button', { name: 'm', exact: true })).toBeVisible()
   expect(unexpectedErrors()).toEqual([])
 })
