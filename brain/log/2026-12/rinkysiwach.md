@@ -1,3 +1,10 @@
+## 2026-12-20 · F-07 · Asset metadata standard (G10)
+
+- **Did:** `assetSchema` gains optional `regions`, `roomTypes`, `licence` (`{ id: SPDX, author?, source? }`); `assetMetadataGaps`; `RegionIdSchema` shared by site and asset. Decision [0017](../../decisions/0017-asset-metadata-standard.md).
+- **Result:** 5 core tests (gaps, old items still load, round-trip, bad region / empty licence rejected) + 2 editor tests (region-tagged catalog items must be complete and use their packs' room types). All unit tests, check-types and the editor build green.
+- **Found:** catalog models, thumbnails and plan PNGs load from Pascal's Supabase project (`byrpxoiotywskoojsrzd`); our Supabase holds scenes only (0007). The Pascal items' licence isn't stated anywhere in the repo, so it's left blank.
+- **Not done:** storage/CDN choice; moving assets off Pascal's bucket.
+
 ## 2026-12-18 · P1-D04 · Area statement per flat
 
 - **Did:** `ZoneNode.zoneKind` ('room' | 'flat'); `markAsFlat`; "Flat (group of rooms)" at the top of the room-type list; `computeAreaStatement` returns `flats` per floor (rooms by centre; walls full, or half when shared with another flat or a common room); flat outlines skipped by room detection and by room areas. Decision 0015 updated.
