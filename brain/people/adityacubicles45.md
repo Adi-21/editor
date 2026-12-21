@@ -23,6 +23,7 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 - 2026-12-17: `P1-J02` — the plan image, five sizes, sharing the PDF's sheet so there is still only one renderer; `Take Screenshot` renamed to say it grabs the 3D view.
 - 2026-12-16: `P1-J01` — the floor plan PDF, drawn to a real scale from the plan already on screen rather than ported from upstream's PDFKit stack.
 - 2026-12-16: `P1-K01` — autosave writes drafts and checkpoints every five minutes; `listRevisions`/`getRevision` on both stores, three revision routes, and a history panel whose Restore adds a version instead of rewinding.
+- 2026-12-16: `P1-H01` — plot starters for both markets, written as region data before F-03 exists, plus the property line now showing in every phase of the 2D plan.
 - 2026-12-16: fixed the three audit blockers — template crash (+ a registry test), walls invisible in 3D (`parentId` never set on the template graph), and the blank share page (arrival frame on `/present`).
 - 2026-12-16: experience audit of the running app, and the UX track it produced — guardrail G14, foundations F-14–F-17, Phase 1 §§ 1.L/1.M, mirrored as DOT-193 → DOT-210. [0008](../decisions/0008-ux-is-a-tracked-track.md).
 - 2026-12-16: `F-01` — hosted scene store on Supabase behind `SceneStore`, draft autosave endpoint, migration with an atomic `save_scene`; closed [scenes-not-persisted-on-vercel](../issues/scenes-not-persisted-on-vercel.md) and [bun-test-fails-on-generic-arrow-in-tsx](../issues/bun-test-fails-on-generic-arrow-in-tsx.md).

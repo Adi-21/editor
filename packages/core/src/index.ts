@@ -123,6 +123,7 @@ export {
   type MaterialCategory,
   toLibraryMaterialRef,
 } from './material-library'
+export * from './regions'
 export * from './registry'
 export * from './schema'
 export * from './services'

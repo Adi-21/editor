@@ -252,7 +252,12 @@ export function useFloorplanToolState({
     mode === 'select' && floorplanSelectionTool === 'click' && !movingNode && !movingFenceEndpoint
   const canFocusFloorplanStairs = canFocusFloorplanItems
   const canFocusFloorplanSpawns = canFocusFloorplanItems
-  const visibleSitePolygon = phase === 'site' ? displaySitePolygon : null
+  // The property line belongs on the plan at every phase, not only while
+  // it is being edited: a plot starter (P1-H01) hands over the land first
+  // and the house is drawn against it. `FloorplanSiteLayer` already draws
+  // a quieter, non-interactive version when `isEditing` is false, and the
+  // boundary handles stay behind `shouldShowSiteBoundaryHandles`.
+  const visibleSitePolygon = displaySitePolygon
   const shouldShowSiteBoundaryHandles = isSiteEditActive && visibleSitePolygon !== null
   const visibleZonePolygons = displayZonePolygons
 
