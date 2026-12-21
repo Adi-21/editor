@@ -13,7 +13,11 @@ export function useLengthDisplay(unit: string, precision: number) {
   const show = useCallback(
     (value: number) =>
       isLength
-        ? formatLength(value, lengthUnit, lengthFormatFor(system))
+        ? formatLength(value, lengthUnit, {
+            ...lengthFormatFor(system),
+            // In metres keep the field's own precision (wall thickness is 0.115m, not 0.12m)
+            ...(lengthUnit === 'm' && { decimals: Math.max(precision, 2) }),
+          })
         : value.toFixed(precision),
     [isLength, lengthUnit, system, precision],
   )

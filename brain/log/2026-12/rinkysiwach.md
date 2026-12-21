@@ -1,6 +1,7 @@
 ## 2026-12-20 · P1-F01 · Side-panel lengths in the project's units
 
 - **Did:** `useLengthDisplay` (`packages/editor/src/components/ui/controls/use-length-display.ts`) formats `unit="m"` fields with `formatLength` + the project's units; `SliderControl` (192 length fields) and `MetricControl` (stair panel) show it and parse typed text in that unit (bare `3200` in a mm project = 3200 mm). Typed slider lengths keep 0.1 mm instead of rounding to the field's precision, so a typed ½" survives. Dragging still steps in m (or ft in `MetricControl`).
+- **Review fix (2026-12-21):** metre fields first rounded to 2 decimals, so 61 fields with `precision={3}` lost a mm (a 115 mm wall showed `0.12m`); they now keep the field's precision. e2e added; it fails without the fix.
 - **Overlap:** the `SliderControl` part was P1-A08's (@adi-21) open gap; done here with Rinky's OK, A08 row updated.
 - **Result:** e2e 13/13 (imperial wall Length field now reads `10'6"`; mm project field reads and takes mm); unit tests, check-types green.
 

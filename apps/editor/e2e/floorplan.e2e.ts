@@ -328,6 +328,24 @@ test('a project in ft-in to the nearest ½" shows a typed 10\'6 1/2" exactly', a
   expect(unexpectedErrors()).toEqual([])
 })
 
+test('a metric field keeps its own precision: a 115 mm wall reads 0.115m', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  await drawHorizontalWall(page, center)
+  await page.mouse.click(center.x, center.y)
+
+  const thickness = page.getByText('Thickness', { exact: true }).locator('xpath=../..')
+  await thickness.locator('.cursor-text').click()
+  await thickness.locator('input').fill('115mm')
+  await thickness.locator('input').press('Enter')
+  await expect(thickness).toContainText('0.115m')
+  expect(unexpectedErrors()).toEqual([])
+})
+
 test('a project switched to millimetres labels walls in mm', async ({ page }) => {
   const { center, unexpectedErrors } = await openFloorplan(
     page,
