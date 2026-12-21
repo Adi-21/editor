@@ -69,6 +69,8 @@ export type {
   AnimationEffect,
   Asset,
   AssetInput,
+  AssetLicence,
+  AssetMetadataField,
   Control,
   Effect,
   Interactive,
@@ -78,6 +80,7 @@ export type {
   ToggleControl,
 } from './nodes/item'
 export {
+  assetMetadataGaps,
   getScaledDimensions,
   ItemNode,
   isLowProfileItemSurface,
@@ -105,7 +108,7 @@ export {
 } from './nodes/roof-segment'
 export { ScanNode } from './nodes/scan'
 export { ShelfNode } from './nodes/shelf'
-export { SiteNode } from './nodes/site'
+export { RegionIdSchema, SiteNode } from './nodes/site'
 export {
   SKYLIGHT_TYPE_ORDER,
   SKYLIGHT_TYPE_PRESETS,
