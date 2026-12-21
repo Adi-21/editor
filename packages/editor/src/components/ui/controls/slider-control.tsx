@@ -3,6 +3,7 @@
 import { parseLength, useScene } from '@pascal-app/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../lib/utils'
+import { useLengthDisplay } from './use-length-display'
 
 interface SliderControlProps {
   label: React.ReactNode
@@ -62,7 +63,9 @@ export function SliderControl({
   const [isEditing, setIsEditing] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
-  const [inputValue, setInputValue] = useState(value.toFixed(precision))
+  const { isLength, lengthUnit, show } = useLengthDisplay(unit, precision)
+  const displayUnit = isLength ? '' : unit
+  const [inputValue, setInputValue] = useState(show(value))
 
   const dragRef = useRef<{
     // Original value at drag start — preserved across modifier re-anchors so
@@ -83,9 +86,9 @@ export function SliderControl({
 
   useEffect(() => {
     if (!isEditing) {
-      setInputValue(value.toFixed(precision))
+      setInputValue(show(value))
     }
-  }, [value, precision, isEditing])
+  }, [value, show, isEditing])
 
   // Wheel support on the label
   useEffect(() => {
@@ -195,28 +198,29 @@ export function SliderControl({
 
   const handleValueClick = useCallback(() => {
     setIsEditing(true)
-    setInputValue(value.toFixed(precision))
-  }, [value, precision])
+    setInputValue(show(value))
+  }, [value, show])
 
   const submitValue = useCallback(() => {
-    // Metre fields also take `10'6"`, `320cm` or `3m - 20cm`.
-    const typed = unit === 'm' ? parseLength(inputValue, 'm') : Number.parseFloat(inputValue)
+    // Length fields also take `10'6"`, `320cm` or `3m - 20cm`; a bare number is in the shown unit.
+    const typed = isLength ? parseLength(inputValue, lengthUnit) : Number.parseFloat(inputValue)
     if (typed === null || Number.isNaN(typed)) {
-      setInputValue(value.toFixed(precision))
+      setInputValue(show(value))
     } else {
-      const nextValue = clamp(Number.parseFloat(typed.toFixed(precision)))
+      // Lengths keep 0.1 mm so a typed 1/2" isn't rounded away to the nearest cm.
+      const nextValue = clamp(Number.parseFloat(typed.toFixed(isLength ? 4 : precision)))
       onChange(nextValue)
       onCommit?.(nextValue)
     }
     setIsEditing(false)
-  }, [inputValue, unit, onChange, onCommit, clamp, precision, value])
+  }, [inputValue, isLength, lengthUnit, onChange, onCommit, clamp, precision, value, show])
 
   const handleInputKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') {
         submitValue()
       } else if (e.key === 'Escape') {
-        setInputValue(value.toFixed(precision))
+        setInputValue(show(value))
         setIsEditing(false)
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
@@ -225,7 +229,7 @@ export function SliderControl({
           Number.parseFloat((value + adjustedStep).toFixed(stepPrecision(adjustedStep))),
         )
         onChange(newV)
-        setInputValue(newV.toFixed(precision))
+        setInputValue(show(newV))
       } else if (e.key === 'ArrowDown') {
         e.preventDefault()
         const adjustedStep = getAdjustedStep(step, e)
@@ -233,10 +237,10 @@ export function SliderControl({
           Number.parseFloat((value - adjustedStep).toFixed(stepPrecision(adjustedStep))),
         )
         onChange(newV)
-        setInputValue(newV.toFixed(precision))
+        setInputValue(show(newV))
       }
     },
-    [submitValue, value, precision, step, clamp, onChange],
+    [submitValue, value, step, clamp, onChange, show],
   )
 
   return (
@@ -282,14 +286,14 @@ export function SliderControl({
           <>
             <input
               autoFocus
-              className="w-14 bg-transparent p-0 text-right font-mono text-foreground outline-none selection:bg-primary/30"
+              className="w-20 bg-transparent p-0 text-right font-mono text-foreground outline-none selection:bg-primary/30"
               onBlur={submitValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleInputKeyDown}
               type="text"
               value={inputValue}
             />
-            {unit && <span className="ml-[1px] text-muted-foreground">{unit}</span>}
+            {displayUnit && <span className="ml-[1px] text-muted-foreground">{displayUnit}</span>}
           </>
         ) : (
           <div
@@ -297,9 +301,9 @@ export function SliderControl({
             onClick={handleValueClick}
           >
             <span className="font-mono tabular-nums tracking-tight" suppressHydrationWarning>
-              {Number(value.toFixed(precision)).toFixed(precision)}
+              {show(value)}
             </span>
-            {unit && <span className="ml-[1px] text-muted-foreground">{unit}</span>}
+            {displayUnit && <span className="ml-[1px] text-muted-foreground">{displayUnit}</span>}
           </div>
         )}
       </div>

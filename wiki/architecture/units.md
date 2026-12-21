@@ -41,4 +41,4 @@ parseLength('nonsense', 'm') // null
 
 It accepts `10'6"`, `10' 6 1/2"`, `10'-6"`, `5'6`, `10ft 6in`, `3.2m`, `320 cm`, `1m 20cm`, and `+ - * /` with brackets: `12' + 6"`, `3m - 20cm`, `(12' + 6") / 2`. `10'-6"` is 10 ft 6 in, as on drawings; `10' - 6"` with spaces subtracts.
 
-`MetricControl` and `SliderControl` (`packages/editor/src/components/ui/controls/`) already parse every field with `unit="m"`, so any length field accepts these.
+`MetricControl` and `SliderControl` (`packages/editor/src/components/ui/controls/`) show every field with `unit="m"` in the project's units and parse what's typed there (a bare number is in the shown unit), through `useLengthDisplay`. Any length field accepts these.

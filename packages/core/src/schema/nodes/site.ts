@@ -4,6 +4,9 @@ import dedent from 'dedent'
 import { z } from 'zod'
 import { BaseNode, nodeType, objectId } from '../base'
 
+// Region pack ids (F-03). Shared by the site and the asset metadata, so there's one list in schemas.
+export const RegionIdSchema = z.enum(['IN', 'AE'])
+
 // 2D Polygon
 const PropertyLineData = z.object({
   type: z.literal('polygon'),
@@ -31,7 +34,7 @@ export const SiteNode = BaseNode.extend({
     ],
   }),
   // Project-level region (F-03). Optional with a default, so old scenes keep loading (G3).
-  region: z.enum(['IN', 'AE']).optional().default('IN'),
+  region: RegionIdSchema.optional().default('IN'),
   // Display units for this project (P1-F01). Unset = the region pack's plan units.
   units: z
     .object({

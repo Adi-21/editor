@@ -8,6 +8,7 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 - `P1-J02`: in review. Plan image — WhatsApp, the three Instagram sizes and a hi-res PNG, rasterised from the same sheet the PDF is built from.
 - `P1-E01` / `P1-E02` / `P1-H01` / `P1-J01`: in review. Dimension tool, dimension chains, plot starters, and the floor plan PDF — A4/A3, 1:50/1:100/fit, title block, colour or mono; the sheet is a copy of the live plan, see [0013](../decisions/0013-the-pdf-is-the-plan-re-inked.md).
 - Blockers cleared (templates, 3D walls, the blank share page) after auditing the running app — see `brain/issues/`.
+- **UX track**: audited the running app (`docs/ux-audit-2026-12.md`) and turned it into G14 + F-14–F-17 + Phase 1 §§ 1.L and 1.M; see [0008](../decisions/0008-ux-is-a-tracked-track.md). Unowned at triage. G14 needs @adi-21's sign-off.
 - `P1-K01`: in review. Draft autosave + five-minute checkpoints + a version history panel that restores additively. **The deploy is still on SQLite until the two migrations are applied to a Supabase project and the keys are set in Vercel** — DEPLOY.md → "Scene storage". `F-01` is done.
 
 ## Next
@@ -23,4 +24,5 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 - 2026-12-16: `P1-J01` — the floor plan PDF, drawn to a real scale from the plan already on screen rather than ported from upstream's PDFKit stack.
 - 2026-12-16: `P1-K01` — autosave writes drafts and checkpoints every five minutes; `listRevisions`/`getRevision` on both stores, three revision routes, and a history panel whose Restore adds a version instead of rewinding.
 - 2026-12-16: fixed the three audit blockers — template crash (+ a registry test), walls invisible in 3D (`parentId` never set on the template graph), and the blank share page (arrival frame on `/present`).
+- 2026-12-16: experience audit of the running app, and the UX track it produced — guardrail G14, foundations F-14–F-17, Phase 1 §§ 1.L/1.M, mirrored as DOT-193 → DOT-210. [0008](../decisions/0008-ux-is-a-tracked-track.md).
 - 2026-12-16: `F-01` — hosted scene store on Supabase behind `SceneStore`, draft autosave endpoint, migration with an atomic `save_scene`; closed [scenes-not-persisted-on-vercel](../issues/scenes-not-persisted-on-vercel.md) and [bun-test-fails-on-generic-arrow-in-tsx](../issues/bun-test-fails-on-generic-arrow-in-tsx.md).
