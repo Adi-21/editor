@@ -196,7 +196,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-G01 | ★ True-size furniture symbols in a clean line style. All 110 catalog items have top-view PNGs today; upgrade them to crisp vector symbols **In progress (#22):** 24 common items (beds, sofas, chairs, tables, storage, bathroom, kitchen) now draw vector line symbols from their true size via `asset.planSymbol` ([0018](brain/decisions/0018-plan-symbols-drawn-from-size.md)); the rest still use PNGs | exists | in-progress | rinkysiwach |
+| P1-G01 | ★ True-size furniture symbols in a clean line style. All 110 catalog items have top-view PNGs today; upgrade them to crisp vector symbols **In progress (#22):** 24 common items (beds, sofas, chairs, tables, storage, bathroom, kitchen) now draw vector line symbols from their true size via `asset.planSymbol` ([0019](brain/decisions/0019-plan-symbols-drawn-from-size.md)); the rest still use PNGs | exists | in-progress | rinkysiwach |
 | P1-G02 | ★ India pack (see the region table), including a modular kitchen kit (L, U, parallel and island, with sink, hob and chimney) | new | todo | rinkysiwach |
 | P1-G03 | ★ UAE pack (see the region table) | new | todo | rinkysiwach |
 | P1-G04 | Sanitary and electrical symbols (switchboards, lights, fans, AC, sockets) for an electrical layout sheet (stretch) | new | todo | — |

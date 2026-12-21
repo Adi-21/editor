@@ -1,5 +1,5 @@
 ---
-id: 0018
+id: 0019
 title: Furniture plan symbols are drawn by code from the item's true size, picked by `asset.planSymbol`
 status: accepted
 date: 2026-12-20

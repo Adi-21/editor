@@ -7,7 +7,7 @@
 Keep this file to *current state*; history goes in `brain/log/`. Overwrite these sections freely.
 
 ## Now
-- `P1-G01`: vector plan symbols for 24 items (0018, this PR); 86 items still on PNGs.
+- `P1-G01`: vector plan symbols for 24 items (0019, this PR); 86 items still on PNGs.
 - `F-07`: metadata standard done (0017, this PR). Storage/CDN half waits on the storage choice.
 - `P1-F01` mixed mode (plan in ft-in, details in mm): waits on what counts as a "detail".
 - Fortune7: `DOT-29` supervisor board and `DOT-39` back-office panel, paired with Yash (due 2026-12-18).
