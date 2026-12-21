@@ -106,6 +106,22 @@ export function useFloorplanToolState({
   const isRegistryToolBuildActive = placesOnFloorplanGrid(mode, tool, (kind) =>
     nodeRegistry.has(kind),
   )
+  // The kinds the plan draws itself — wall, slab, openings and the rest
+  // above — are registry kinds too, so `isRegistryToolBuildActive` is true
+  // while they are armed. Bridging their clicks onto `grid:*` would steal
+  // them from the 2D flows that handle them, so the bridge uses this
+  // narrower flag: a registry tool with no plan-side flow of its own.
+  const isPlanOwnedToolActive =
+    isWallBuildActive ||
+    isSlabBuildActive ||
+    isCeilingBuildActive ||
+    isZoneBuildActive ||
+    isOpeningBuildActive ||
+    isFenceBuildActive ||
+    isRoofBuildActive ||
+    isStairBuildActive ||
+    (mode === 'build' && tool === 'item')
+  const isRegistryOnlyToolBuildActive = isRegistryToolBuildActive && !isPlanOwnedToolActive
   const isFloorplanGridInteractionActive =
     isFenceBuildActive ||
     isRoofBuildActive ||
@@ -275,6 +291,8 @@ export function useFloorplanToolState({
     isStairBuildActive,
     isItemPlacementPreviewActive,
     isFloorplanGridInteractionActive,
+    isRegistryToolBuildActive,
+    isRegistryOnlyToolBuildActive,
     renderedFloorplanStairEntries,
     floorplanOpeningLocalY,
     isMarqueeSelectionToolActive,

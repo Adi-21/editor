@@ -175,6 +175,132 @@ an unstamped v1 straight to the store, restores it and reads back
 `schemaVersion: 1`. Without the fix that test reads `undefined`.
 
 
+## 2026-12-16 — P1-E02, dimension chains
+
+**What it is.** A `dimension-chain` kind: pick a side of the plan, get the
+three bands a working drawing carries — openings (wall end → jamb → jamb →
+wall end), room to room, and the overall span — stacked outwards from the
+building. One click places it; the tool reads the pointer against the plan
+bounds and takes the nearest side.
+
+**It stores the question, not the answer.** The node holds a side, three
+band toggles and two distances. Every segment comes out of
+`buildDimensionChain` in `packages/core/src/services/dimension-chains.ts`,
+recomputed each render from the live walls and openings — so widening a
+door from 0.9 to 1.4 redrew its band as 2.3 / 1.4 / 1.3 with nothing to
+refresh. A band with fewer than two segments is dropped rather than drawn
+as the overall span twice, and hidden bands close the gap instead of
+leaving a hole. Reasoning in [0011](../../decisions/0011-dimension-chains-are-derived.md).
+18 tests on the service.
+
+**Two things were broken underneath, both found by the feature not working.**
+
+The 2D-only view mounts no registry tool at all. The 3D pane is kept
+mounted "to avoid destroying the WebGL context" but hidden with
+`display: none`, and R3F only builds the canvas tree once it measures a
+non-zero box — so with the plan alone on screen there was no `ToolManager`,
+and the dimension tool from P1-E01 had the same problem the moment anyone
+left split view. The pane is now hidden with `position: absolute;
+visibility: hidden` instead, which keeps its size.
+
+Every `hit-line` in the plan was a third of a pixel wide.
+`floorplan-registry-layer` multiplied `strokeWidthPx` by `unitsPerPixel`
+*and* set `vector-effect="non-scaling-stroke"`, which already means screen
+pixels — 16px became 0.27px. Walls hid it because their body polygon is
+clickable; a chain is nothing but its hit line, so it could not be
+selected at all. The same double-scale was on the endpoint and edge-handle
+hit strokes. The visible hover rings have it too, but fixing those changes
+how every handle in the editor looks, so they are left for the UX track.
+
+**And the bridge from P1-E01 was too wide.** The capture-phase handler
+that routes plan clicks to the armed registry tool fired for *any* kind in
+the registry — and wall, slab and the openings are registry kinds, so
+arming the wall tool meant every click was swallowed and re-emitted as
+`grid:click` with nothing left for the panel's own wall flow. Six e2e
+tests caught it on CI, which is the first time that suite has earned its
+keep. It now uses a narrower flag: a registry tool with no plan-side flow
+of its own.
+
+**Open.** The inspector names sides by compass while the plan draws the
+building rotated, so "North" need not be the top of the screen. Waiting on
+P1-E04's north arrow rather than inventing screen-relative names.
+
+
+**2026-12-21, on meeting project units and wall chaining.** Merged `main`
+(P1-F01 project units, P1-B01 wall chaining, F-04). The units setting can now
+be a `ProjectUnits` object, so the three places that typed it as
+`'metric' | 'imperial'` no longer compiled: the dimension text, the chain
+bands and the inspector take `UnitSystem` and pass `lengthFormatFor`, so a
+reading honours the project's inch fraction like a wall label does. In
+`use-tool-state.ts`, `main`'s `placesOnFloorplanGrid` defines the grid-tool
+flag and the click bridge's narrower flag is derived from it.
+
+Tried in the app on the merged code, 2D view, a four-wall room: an aligned
+dimension between two wall corners reads 9'10" and 14'9", and a chain on one
+side reads 6'7" + 14'9" over 21'4". Drawing walls with the chaining tray still
+works beside it.
+
+Seen while testing, not caused by the merge: a click made in the instant
+after choosing a tool can reach the tool that was active before, because the
+tools live in the 3D canvas tree and swap a render later. In a background
+tab running at 1 FPS that window is about a second, and stray clicks went
+to the wall tool and split an existing wall. Worth closing by having the plan drop clicks until the new tool has
+mounted.
+
+## 2026-12-16 — P1-E01, the dimension tool
+
+**What it is.** A `dimension` kind: aligned (measures the span), linear
+(projects it onto x or y) and angular (two legs from a corner). It ships
+`floorplan` and no `geometry` — an annotation, 2D only, invisible to 3D
+per G1. Everything hangs off `packages/core/src/services/dimensions.ts`,
+which is pure: resolve anchors, collect snap candidates, build the
+geometry, measure. 17 tests there, 10 on the builder.
+
+**The anchors are the point.** A dimension that stores two numbers is
+lying the moment someone drags the wall. So an endpoint also stores
+`{ nodeId, feature }` — a wall's end or midpoint, an opening's jamb or
+centre — and the builder re-reads that node every render. Written up in
+[0010](../../decisions/0010-dimensions-anchor-to-features.md).
+
+**What took the time: the 2D plan swallowed the clicks.** The tool is a
+registry `def.tool` driven by the event bus, and the floor-plan panel does
+bridge its pointer events onto `grid:*` — but only from
+`handleBackgroundClick`, so only for clicks that land on empty plan. A
+dimension is aimed at a wall corner, which is a node, whose own handler
+selects it and stops the event. Fixed at the panel's SVG with an
+`onClickCapture` that forwards the click to whichever registry tool is in
+build mode, ahead of any node handler. That also fixes the shelf tool
+(clicking a slab to place a shelf used to select the slab), and it is why
+every registry-driven placement tool now works in the 2D view, not just
+in 3D.
+
+Two follow-ons from that same handler: a click that lands on a drag
+handle has to be left alone, or releasing a handle drops a stray point —
+hence `data-floorplan-handle` on the handle groups in the registry layer.
+And the capture runs in the capture phase on purpose: the handles'
+`onClick` stop is a bubble-phase stop and would never have seen it.
+
+**Three smaller things worth remembering.**
+
+- `LevelNode.children` is a hand-written union of child id types. A new
+  kind that lives on a level has to be added to it or every save fails
+  the API's `AnyNode` re-validation with a 400 — and the editor shows
+  "Save failed (400)" with nothing to say which node was at fault.
+- Committing the node from inside a `setPlaced` updater creates a scene
+  node during React's render pass. React says so ("Cannot update a
+  component while rendering a different component"). The click handler
+  now keeps its points in a ref and commits outside the updater.
+- The plan snaps the pointer to its own grid *before* the tool sees it,
+  so at the default half-metre step a click can arrive 0.25 m from the
+  corner it was aimed at. A 0.35 m feature radius missed; 0.6 m catches
+  it. A screen-space radius would be better still, but the affordance
+  contract has no `unitsPerPixel` to compute one from.
+
+**Left undone.** The 2D plan draws no snap highlight while the tool is
+armed — you get the grid crosshair the panel already draws, not "this
+will attach to that wall's midpoint". The 3D view does show it (the
+cursor dot turns teal). That gap belongs with the UX track, G14 / 1.L.
+
 ## 2026-12-16 — the three blockers, fixed
 
 **Templates.** One line: `builders.ts` passed a node object where every sibling

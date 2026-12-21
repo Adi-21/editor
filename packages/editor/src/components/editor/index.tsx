@@ -904,11 +904,25 @@ const ViewerCanvas = memo(function ViewerCanvas({
           )}
         </div>
 
-        {/* 3D viewer — always mounted, hidden via CSS to avoid destroying the WebGL context */}
+        {/* 3D viewer — always mounted, hidden via CSS to avoid destroying the
+            WebGL context. Hidden means out of sight but still sized: R3F only
+            mounts the canvas tree once it measures a non-zero box, and the
+            tools registered kinds provide live inside that tree. With
+            `display: none` the plan-only view silently had no active tool at
+            all — placing a dimension in 2D did nothing. */}
         <div
           className="relative min-w-0 flex-1 overflow-hidden"
           ref={viewer3dRef}
-          style={{ display: show3d ? undefined : 'none' }}
+          style={
+            show3d
+              ? undefined
+              : {
+                  position: 'absolute',
+                  inset: 0,
+                  visibility: 'hidden',
+                  pointerEvents: 'none',
+                }
+          }
         >
           <DeleteCursorLayer
             containerRef={viewer3dRef}

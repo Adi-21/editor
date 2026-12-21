@@ -76,6 +76,8 @@ export type StructureTool =
   | 'solar-panel'
   | 'skylight'
   | 'dormer'
+  | 'dimension'
+  | 'dimension-chain'
 
 // Furnish mode tools (items and decoration)
 export type FurnishTool = 'item'
@@ -94,6 +96,13 @@ export type CatalogCategory =
   | 'door'
 
 export type StructureLayer = 'zones' | 'elements'
+
+/**
+ * Which kind of dimension the dimension tool places. Editor-only UI
+ * state — the choice is written onto the node at commit, so nothing
+ * here reaches the scene.
+ */
+export type DimensionVariantChoice = 'aligned' | 'linear' | 'angular'
 
 export type FloorplanSelectionTool = 'click' | 'marquee'
 export type GridSnapStep = 0.5 | 0.25 | 0.1 | 0.05
@@ -144,6 +153,8 @@ type EditorState = {
   setTool: (tool: Tool | null) => void
   structureLayer: StructureLayer
   setStructureLayer: (layer: StructureLayer) => void
+  dimensionVariant: DimensionVariantChoice
+  setDimensionVariant: (variant: DimensionVariantChoice) => void
   catalogCategory: CatalogCategory | null
   setCatalogCategory: (category: CatalogCategory | null) => void
   selectedItem: AssetInput | null
@@ -559,6 +570,8 @@ const useEditor = create<EditorState>()(
       },
       tool: DEFAULT_PERSISTED_EDITOR_UI_STATE.tool,
       setTool: (tool) => set({ tool }),
+      dimensionVariant: 'aligned',
+      setDimensionVariant: (variant) => set({ dimensionVariant: variant }),
       structureLayer: DEFAULT_PERSISTED_EDITOR_UI_STATE.structureLayer,
       setStructureLayer: (layer) => {
         const { mode } = get()

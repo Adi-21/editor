@@ -4,6 +4,8 @@ import { BuildingNode } from './nodes/building'
 import { CeilingNode } from './nodes/ceiling'
 import { ChimneyNode } from './nodes/chimney'
 import { ColumnNode } from './nodes/column'
+import { DimensionNode } from './nodes/dimension'
+import { DimensionChainNode } from './nodes/dimension-chain'
 import { DoorNode } from './nodes/door'
 import { DormerNode } from './nodes/dormer'
 import { ElevatorNode } from './nodes/elevator'
@@ -49,6 +51,8 @@ export const AnyNode = z.discriminatedUnion('type', [
   SpawnNode,
   WindowNode,
   DoorNode,
+  DimensionNode,
+  DimensionChainNode,
   BoxVentNode,
   RidgeVentNode,
   ChimneyNode,

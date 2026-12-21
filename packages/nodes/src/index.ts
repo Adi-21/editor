@@ -4,6 +4,8 @@ import { buildingDefinition } from './building'
 import { ceilingDefinition } from './ceiling'
 import { chimneyDefinition } from './chimney'
 import { columnDefinition } from './column'
+import { dimensionDefinition } from './dimension'
+import { dimensionChainDefinition } from './dimension-chain'
 import { doorDefinition } from './door'
 import { dormerDefinition } from './dormer'
 import { elevatorDefinition } from './elevator'
@@ -71,6 +73,9 @@ export const builtinPlugin: Plugin = {
     levelDefinition as unknown as AnyNodeDefinition,
     guideDefinition as unknown as AnyNodeDefinition,
     scanDefinition as unknown as AnyNodeDefinition,
+    // Annotations — 2D only, no 3D mesh (G1).
+    dimensionDefinition as unknown as AnyNodeDefinition,
+    dimensionChainDefinition as unknown as AnyNodeDefinition,
     // Roof-mounted accessories (custom renderer + bespoke roof-event tool).
     boxVentDefinition as unknown as AnyNodeDefinition,
     ridgeVentDefinition as unknown as AnyNodeDefinition,
@@ -86,6 +91,8 @@ export { buildingDefinition } from './building'
 export { ceilingDefinition } from './ceiling'
 export { chimneyDefinition } from './chimney'
 export { columnDefinition } from './column'
+export { dimensionDefinition } from './dimension'
+export { dimensionChainDefinition } from './dimension-chain'
 export { doorDefinition } from './door'
 export { dormerDefinition } from './dormer'
 export { elevatorDefinition } from './elevator'

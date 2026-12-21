@@ -385,6 +385,13 @@ export type FloorplanGeometry =
       text: string
       /** Optional override for the line/text colour. Defaults to the palette accent. */
       stroke?: string
+      /**
+       * Where the extension lines spring from, when that isn't `start` /
+       * `end`. An axis-projected (linear) dimension draws its line along
+       * the projected span but must reach back to the features the user
+       * actually measured, which sit off the line by different amounts.
+       */
+      extendFrom?: readonly [FloorplanPoint, FloorplanPoint]
     }
 
 // ─── FloorplanAffordance ─────────────────────────────────────────────

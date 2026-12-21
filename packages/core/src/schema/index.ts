@@ -50,6 +50,17 @@ export {
   ColumnStyle,
   ColumnSupportStyle,
 } from './nodes/column'
+export {
+  DimensionAnchor,
+  DimensionNode,
+  type DimensionNodeId,
+  DimensionVariant,
+} from './nodes/dimension'
+export {
+  DimensionChainNode,
+  type DimensionChainNodeId,
+  DimensionChainSide,
+} from './nodes/dimension-chain'
 export { DoorNode, DoorSegment } from './nodes/door'
 export {
   DormerNode,

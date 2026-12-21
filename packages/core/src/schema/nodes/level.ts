@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { BaseNode, nodeType, objectId } from '../base'
 import { CeilingNode } from './ceiling'
 import { ColumnNode } from './column'
+import { DimensionNode } from './dimension'
+import { DimensionChainNode } from './dimension-chain'
 import { FenceNode } from './fence'
 import { GuideNode } from './guide'
 import { ItemNode } from './item'
@@ -34,6 +36,8 @@ export const LevelNode = BaseNode.extend({
         GuideNode.shape.id,
         SpawnNode.shape.id,
         ShelfNode.shape.id,
+        DimensionNode.shape.id,
+        DimensionChainNode.shape.id,
       ]),
     )
     .default([]),
@@ -42,7 +46,7 @@ export const LevelNode = BaseNode.extend({
 }).describe(
   dedent`
   Level node - used to represent a level in the building
-  - children: array of floor, wall, ceiling, roof, item nodes
+  - children: array of floor, wall, ceiling, roof, item and annotation nodes
   - level: level number
   `,
 )

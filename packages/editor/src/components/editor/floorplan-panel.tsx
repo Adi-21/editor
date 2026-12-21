@@ -237,7 +237,7 @@ export function FloorplanPanel() {
     floorplanUnitsPerPixel,
   } = paletteAndGrid
   const { handleReferenceScaleConfirm } = referenceScaleTool
-  const { handlePointerDown, endPanning } = pointerEvents
+  const { handlePointerDown, endPanning, handleRegistryToolClickCapture } = pointerEvents
   const { handleBackgroundClick, handleBackgroundDoubleClick } = backgroundClicks
   const { handleGuideSelect } = selectionHandlers
   const {
@@ -508,6 +508,7 @@ export function FloorplanPanel() {
             // The handle the PDF export (P1-J01) copies the plan out of.
             data-floorplan-surface=""
             onClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundClick}
+            onClickCapture={handleRegistryToolClickCapture}
             onContextMenu={(event) => event.preventDefault()}
             onDoubleClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundDoubleClick}
             onPointerCancel={endPanning}
