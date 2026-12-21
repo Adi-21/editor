@@ -20,6 +20,7 @@ Canonical rules for code that touches `packages/core`, `packages/viewer`, `packa
 | [node-schemas](node-schemas.md) | Zod schema pattern for node types, `createNode`, `updateNode` |
 | [events](events.md) | Typed event bus — emitting and listening to node and grid events |
 | [units](units.md) | Showing and typing lengths and areas: `formatLength` / `formatArea` / `parseLength`, metres inside |
+| [scene-versioning](scene-versioning.md) | Saved-scene format version: repairs vs migrations, who stamps and who migrates, adding a migration and fixture |
 | [creating-rules](creating-rules.md) | How to add or update a page in this folder |
 
 ## Reading order for an architecture review

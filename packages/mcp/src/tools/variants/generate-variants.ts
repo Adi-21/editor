@@ -1,6 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { forkSceneGraph, type SceneGraph } from '@pascal-app/core/clone-scene-graph'
-import { AnyNode as AnyNodeSchema } from '@pascal-app/core/schema'
+import {
+  AnyNode as AnyNodeSchema,
+  isSceneSchemaVersionError,
+  migrateSceneGraph,
+} from '@pascal-app/core/schema'
 import { z } from 'zod'
 import type { SceneOperations } from '../../operations'
 import { ErrorCode, throwMcpError } from '../errors'
@@ -74,7 +78,15 @@ export function registerGenerateVariants(server: McpServer, bridge: SceneOperati
         if (!loaded) {
           throwMcpError(ErrorCode.InvalidParams, 'scene_not_found', { id: baseSceneId })
         }
-        base = loaded.graph
+        try {
+          base = migrateSceneGraph(loaded.graph).graph
+        } catch (error) {
+          if (!isSceneSchemaVersionError(error)) throw error
+          throwMcpError(ErrorCode.InvalidParams, 'scene_version_unsupported', {
+            id: baseSceneId,
+            message: error.message,
+          })
+        }
         baseName = loaded.name
       } else {
         base = bridge.exportSceneGraph()

@@ -20,6 +20,7 @@ import {
 import { FLOORPLAN_DEFAULT_WINDOW_LOCAL_Y } from '../constants'
 import { getFloorplanCurvedStairHitPolygon } from '../elements'
 import { formatPolygonPoints } from '../geometry'
+import { placesOnFloorplanGrid } from './grid-placement'
 import type { UseFloorplanPanelStateResult } from './use-panel-state'
 import type { UseFloorplanSceneEntriesResult } from './use-scene-entries'
 
@@ -102,7 +103,9 @@ export function useFloorplanToolState({
   // (shelf today; future Phase 5 kinds the moment they register a `tool`).
   // Independent of whether the kind has a `def.floorplan` builder — placement
   // works as long as the kind's tool subscribes to the emitter.
-  const isRegistryToolBuildActive = mode === 'build' && tool != null && nodeRegistry.has(tool)
+  const isRegistryToolBuildActive = placesOnFloorplanGrid(mode, tool, (kind) =>
+    nodeRegistry.has(kind),
+  )
   // The kinds the plan draws itself — wall, slab, openings and the rest
   // above — are registry kinds too, so `isRegistryToolBuildActive` is true
   // while they are armed. Bridging their clicks onto `grid:*` would steal

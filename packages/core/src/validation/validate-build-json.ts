@@ -1,4 +1,7 @@
+import { isSceneSchemaVersionError, migrateSceneGraph } from '../schema/scene-version'
 import { AnyNode, type AnyNodeType } from '../schema/types'
+import { repairNodes } from '../store/use-scene'
+import type { SceneGraph } from '../utils/clone-scene-graph'
 
 export type ValidationSeverity = 'error' | 'warning'
 
@@ -19,6 +22,7 @@ export type BuildStats = {
 export type ParsedBuildJson = {
   nodes: Record<string, unknown>
   rootNodeIds: string[]
+  schemaVersion: number
 }
 
 export type SchemaIssue = {
@@ -70,9 +74,10 @@ function isPointArray(value: unknown): value is ReadonlyArray<readonly [number, 
  * Pre-flight validator for `{ nodes, rootNodeIds }` build JSON loaded via
  * Load Build (drag-drop, IFC converter output, hand-edited files).
  *
- * Reports issues without mutating; the scene store still owns migration
- * and orphan cleanup at import time. Hard errors mean the file is
- * structurally unusable and import should be blocked.
+ * Reports issues without mutating the input. Format migrations and node
+ * repairs run first, so the issues and stats describe what will actually
+ * load; orphan cleanup still happens in the scene store at import time. Hard
+ * errors mean the file is structurally unusable and import should be blocked.
  */
 export function validateBuildJson(input: unknown): ValidateBuildJsonResult {
   const errors: ValidationIssue[] = []
@@ -127,8 +132,38 @@ export function validateBuildJson(input: unknown): ValidateBuildJsonResult {
     }
   }
 
-  const nodes = nodesRaw as Record<string, unknown>
-  const rootNodeIds = rootNodeIdsRaw as string[]
+  let migrated: SceneGraph & { schemaVersion: number }
+  try {
+    migrated = migrateSceneGraph({
+      nodes: nodesRaw,
+      rootNodeIds: rootNodeIdsRaw,
+      ...(input.schemaVersion !== undefined && { schemaVersion: input.schemaVersion }),
+    } as SceneGraph).graph
+  } catch (error) {
+    if (!isSceneSchemaVersionError(error)) throw error
+    errors.push({
+      severity: 'error',
+      code: error.isNewer ? 'newer_schema_version' : 'invalid_schema_version',
+      message: error.message,
+    })
+    return {
+      ok: false,
+      parsed: null,
+      stats,
+      errors,
+      warnings,
+      schemaIssues,
+      schemaIssueCount: 0,
+    }
+  }
+
+  // Judge the nodes the editor will actually load: `loadSceneGraph` runs these repairs on every
+  // load, so an old export (e.g. nested site children) is importable, not a schema failure.
+  const objectNodes = Object.fromEntries(
+    Object.entries(migrated.nodes).filter(([, value]) => isPlainObject(value)),
+  )
+  const nodes: Record<string, unknown> = { ...migrated.nodes, ...repairNodes(objectNodes) }
+  const rootNodeIds = migrated.rootNodeIds as string[]
 
   if (rootNodeIds.length === 0) {
     errors.push({
@@ -282,7 +317,7 @@ export function validateBuildJson(input: unknown): ValidateBuildJsonResult {
   const ok = errors.length === 0
   return {
     ok,
-    parsed: ok ? { nodes, rootNodeIds } : null,
+    parsed: ok ? { nodes, rootNodeIds, schemaVersion: migrated.schemaVersion } : null,
     stats,
     errors,
     warnings,

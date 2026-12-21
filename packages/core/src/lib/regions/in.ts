@@ -1,0 +1,93 @@
+import type { RegionPack } from './types'
+
+const FT = 0.3048
+const plot = (w: number, d: number) => ({ width: w * FT, depth: d * FT })
+
+export const IN_PACK: RegionPack = {
+  id: 'IN',
+  name: 'India',
+  currency: 'INR',
+  verified: false,
+  language: { first: 'en', later: ['hi'], rtl: false },
+  units: { planLength: 'ft-in', structureLength: 'mm', area: 'sqft', salesArea: 'sqft' },
+  walls: { external: 0.23, internal: 0.115 },
+  heights: { floorToFloor: 3.0, ceiling: [2.7, 3.0] },
+  doors: {
+    main: { id: 'main', label: 'Main door', width: 3.5 * FT, height: 7 * FT },
+    bedroom: { id: 'bedroom', label: 'Bedroom door', width: 3 * FT, height: 7 * FT },
+    bathroom: { id: 'bathroom', label: 'Bathroom door', width: 2.5 * FT, height: 7 * FT },
+  },
+  windows: {
+    sillHeight: 3 * FT,
+    headHeight: 7 * FT,
+    width: 4 * FT,
+    ventilator: { width: 2 * FT, height: 1.5 * FT },
+  },
+  roomTypes: [
+    { id: 'hall', label: 'Hall / Living', kind: 'living' },
+    { id: 'dining', label: 'Dining', kind: 'living' },
+    { id: 'kitchen', label: 'Kitchen', kind: 'service' },
+    { id: 'pooja', label: 'Pooja', kind: 'living' },
+    { id: 'master-bedroom', label: 'Master bedroom', kind: 'sleeping' },
+    { id: 'bedroom', label: 'Bedroom', kind: 'sleeping' },
+    { id: 'toilet-attached', label: 'Toilet (attached)', kind: 'wet' },
+    { id: 'toilet-common', label: 'Toilet (common)', kind: 'wet' },
+    { id: 'utility', label: 'Utility / Wash area', kind: 'service' },
+    { id: 'balcony', label: 'Balcony', kind: 'outdoor', area: 'balcony' },
+    { id: 'sit-out', label: 'Sit-out', kind: 'outdoor', area: 'balcony' },
+    { id: 'foyer', label: 'Foyer', kind: 'circulation' },
+    { id: 'store', label: 'Store', kind: 'service' },
+    { id: 'servant-room', label: 'Servant room', kind: 'service' },
+    { id: 'car-porch', label: 'Car porch', kind: 'outdoor', area: 'open' },
+    { id: 'terrace', label: 'Terrace', kind: 'outdoor', area: 'open' },
+  ],
+  areaStatements: [
+    // RERA 2016: net usable floor area, with internal partitions, without external walls or balconies
+    {
+      id: 'carpet',
+      label: 'Carpet area (RERA)',
+      appliesTo: 'apartment',
+      adds: ['rooms', 'internal-walls'],
+    },
+    {
+      id: 'built-up',
+      label: 'Built-up area',
+      appliesTo: 'apartment',
+      adds: ['rooms', 'all-walls', 'balconies'],
+    },
+    {
+      id: 'super-built-up',
+      label: 'Super built-up area',
+      appliesTo: 'apartment',
+      sumOf: ['built-up'],
+      loading: true,
+    },
+  ],
+  starters: [
+    { id: 'plot-20x30', label: '20 × 30 ft plot', plot: plot(20, 30) },
+    { id: 'plot-30x40', label: '30 × 40 ft plot', plot: plot(30, 40) },
+    { id: 'plot-30x50', label: '30 × 50 ft plot', plot: plot(30, 50) },
+    { id: 'plot-40x60', label: '40 × 60 ft plot', plot: plot(40, 60) },
+    { id: 'apartment-1bhk', label: '1 BHK apartment' },
+    { id: 'apartment-2bhk', label: '2 BHK apartment' },
+    { id: 'apartment-3bhk', label: '3 BHK apartment' },
+    { id: 'apartment-4bhk', label: '4 BHK apartment' },
+  ],
+  mustHaveAssets: [
+    'Sofa sets',
+    'Diwan',
+    'Pooja unit',
+    'Shoe rack',
+    "Queen bed (5' × 6'6\")",
+    "King bed (6' × 6'6\")",
+    "Wardrobe (2' deep)",
+    'Modular kitchen (L, U, parallel) with hob and chimney',
+    'Indian WC',
+    'Western WC',
+    'Health faucet',
+    'Geyser',
+    'Split AC',
+    'Ceiling fan',
+  ],
+  culturalLayer: { id: 'vastu', label: 'Vastu (directions from north)', qiblaMarker: false },
+}

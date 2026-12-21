@@ -1,42 +1,46 @@
 import {
+  type AnyNodeId,
   calculateLevelMiters,
   emitter,
   formatLength,
   type GridEvent,
   getWallMiterBoundaryPoints,
-  type LevelNode,
+  lengthFormatFor,
   lengthUnitFor,
   type Point2D,
+  sceneRegistry,
+  type UnitSystem,
   useScene,
   type WallMiterData,
   type WallNode,
 } from '@pascal-app/core'
 import {
   CursorSphere,
-  createWallOnCurrentLevel,
+  cancelWallDraft,
+  clickWallDraft,
   EDITOR_LAYER,
   formatAngleRadians,
   getAngleArcToSegmentReference,
   getAngleToSegmentReference,
   getSegmentAngleReferenceAtPoint,
   markToolCancelConsumed,
+  moveWallDraft,
   type SegmentAngleReference,
-  snapWallDraftPoint,
-  triggerSFX,
+  useWallDraft,
   type WallPlanPoint,
 } from '@pascal-app/editor'
 import { getSceneTheme, useViewer } from '@pascal-app/viewer'
 import { Html } from '@react-three/drei'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { BoxGeometry, BufferGeometry, DoubleSide, type Group, type Mesh, Vector3 } from 'three'
 
 /**
  * Phase 5 Stage D — wall placement tool (kind-owned).
  *
- * 1:1 port of the legacy `WallTool`. Two-click flow: click 1 sets the
- * start, click 2 creates the wall. Between clicks a vertical preview
- * rectangle + length/angle measurement HUD follow the pointer. Shift
- * bypasses the angle snap; Esc cancels.
+ * The 3D side of the shared wall draft (`useWallDraft`): grid events
+ * drive it, and the preview wall + length/angle labels show it, whether
+ * the pointer is here or on the 2D plan. Corners, chaining and wall
+ * creation all live in the draft store.
  *
  * Not a `DragAction` — same reasoning as fence/slab/ceiling placement:
  * stateful sequence of grid:click events, not a single drag-up.
@@ -323,7 +327,7 @@ function getDraftMeasurementState(
   start: WallPlanPoint,
   end: WallPlanPoint,
   walls: WallNode[],
-  unit: 'metric' | 'imperial',
+  unit: UnitSystem,
   baseY: number,
 ): DraftMeasurementState {
   const dx = end[0] - start[0]
@@ -331,7 +335,7 @@ function getDraftMeasurementState(
   const length = Math.hypot(dx, dz)
   if (length < 0.01) return null
   return {
-    lengthLabel: formatLength(length, lengthUnitFor(unit)),
+    lengthLabel: formatLength(length, lengthUnitFor(unit), lengthFormatFor(unit)),
     lengthPosition: [(start[0] + end[0]) / 2, baseY + DRAFT_LABEL_Y, (start[1] + end[1]) / 2],
     angleLabels: getDraftAngleLabels(start, end, walls, baseY),
   }
@@ -359,154 +363,69 @@ function updateWallPreview(mesh: Mesh, start: Vector3, end: Vector3) {
   mesh.geometry = geometry
 }
 
-function getCurrentLevelWalls(): WallNode[] {
-  const currentLevelId = useViewer.getState().selection.levelId
-  const { nodes } = useScene.getState()
-  if (!currentLevelId) return []
-  const levelNode = nodes[currentLevelId]
-  if (!levelNode || levelNode.type !== 'level') return []
-  return (levelNode as LevelNode).children
-    .map((childId) => nodes[childId])
-    .filter((node): node is WallNode => node?.type === 'wall')
+function getWallsOnLevel(levelId: AnyNodeId | null): WallNode[] {
+  if (!levelId) return []
+  return Object.values(useScene.getState().nodes).filter(
+    (node): node is WallNode => node.type === 'wall' && node.parentId === levelId,
+  )
 }
 
 export const WallTool: React.FC = () => {
   const unit = useViewer((state) => state.unit)
+  const levelId = useViewer((state) => state.selection.levelId) as AnyNodeId | null
   const isDark = useViewer((state) => getSceneTheme(state.sceneTheme).appearance === 'dark')
+  const start = useWallDraft((state) => state.points[state.points.length - 1] ?? null)
+  const end = useWallDraft((state) => state.end)
   const cursorRef = useRef<Group>(null)
   const wallPreviewRef = useRef<Mesh>(null!)
-  const startingPoint = useRef(new Vector3(0, 0, 0))
-  const endingPoint = useRef(new Vector3(0, 0, 0))
-  const buildingState = useRef(0)
-  const shiftPressed = useRef(false)
-  const [draftMeasurement, setDraftMeasurement] = useState<DraftMeasurementState>(null)
   const measurementColor = isDark ? '#ffffff' : '#111111'
   const measurementShadowColor = isDark ? '#111111' : '#ffffff'
 
   useEffect(() => {
-    let gridPosition: WallPlanPoint = [0, 0]
-    let previousWallEnd: [number, number] | null = null
-
-    const stopDrafting = () => {
-      buildingState.current = 0
-      wallPreviewRef.current.visible = false
-      setDraftMeasurement(null)
-    }
-
-    const onGridMove = (event: GridEvent) => {
-      if (!(cursorRef.current && wallPreviewRef.current)) return
-
-      const walls = getCurrentLevelWalls()
-      const localPoint: WallPlanPoint = [event.localPosition[0], event.localPosition[2]]
-      gridPosition = snapWallDraftPoint({ point: localPoint, walls })
-
-      if (buildingState.current === 1) {
-        const snappedLocal = snapWallDraftPoint({
-          point: localPoint,
-          walls,
-          start: [startingPoint.current.x, startingPoint.current.z],
-          angleSnap: !shiftPressed.current,
-        })
-        endingPoint.current.set(snappedLocal[0], event.localPosition[1], snappedLocal[1])
-        cursorRef.current.position.copy(endingPoint.current)
-
-        const currentWallEnd: [number, number] = [snappedLocal[0], snappedLocal[1]]
-        if (
-          previousWallEnd &&
-          (currentWallEnd[0] !== previousWallEnd[0] || currentWallEnd[1] !== previousWallEnd[1])
-        ) {
-          triggerSFX('sfx:grid-snap')
-        }
-        previousWallEnd = currentWallEnd
-
-        updateWallPreview(wallPreviewRef.current, startingPoint.current, endingPoint.current)
-        setDraftMeasurement(
-          getDraftMeasurementState(
-            [startingPoint.current.x, startingPoint.current.z],
-            snappedLocal,
-            walls,
-            unit,
-            startingPoint.current.y,
-          ),
-        )
-      } else {
-        cursorRef.current.position.set(gridPosition[0], event.localPosition[1], gridPosition[1])
-        setDraftMeasurement(null)
-      }
-    }
-
-    const onGridClick = (event: GridEvent) => {
-      if (buildingState.current === 1 && event.nativeEvent.detail >= 2) {
-        stopDrafting()
-        return
-      }
-
-      const walls = getCurrentLevelWalls()
-      const localClick: WallPlanPoint = [event.localPosition[0], event.localPosition[2]]
-
-      if (buildingState.current === 0) {
-        const snappedStart = snapWallDraftPoint({ point: localClick, walls })
-        gridPosition = snappedStart
-        startingPoint.current.set(snappedStart[0], event.localPosition[1], snappedStart[1])
-        endingPoint.current.copy(startingPoint.current)
-        buildingState.current = 1
-        wallPreviewRef.current.visible = true
-        setDraftMeasurement(null)
-      } else if (buildingState.current === 1) {
-        const snappedEnd = snapWallDraftPoint({
-          point: localClick,
-          walls,
-          start: [startingPoint.current.x, startingPoint.current.z],
-          angleSnap: !shiftPressed.current,
-        })
-        const dx = snappedEnd[0] - startingPoint.current.x
-        const dz = snappedEnd[1] - startingPoint.current.z
-        if (dx * dx + dz * dz < 0.01 * 0.01) return
-        // Both start and end are building-local ✓
-        const createdWall = createWallOnCurrentLevel(
-          [startingPoint.current.x, startingPoint.current.z],
-          snappedEnd,
-        )
-        if (!createdWall) return
-
-        const nextStart = createdWall.end
-        startingPoint.current.set(nextStart[0], event.localPosition[1], nextStart[1])
-        endingPoint.current.copy(startingPoint.current)
-        cursorRef.current?.position.copy(startingPoint.current)
-        buildingState.current = 1
-        setDraftMeasurement(null)
-      }
-    }
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Shift') shiftPressed.current = true
-    }
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'Shift') shiftPressed.current = false
-    }
-
+    const planPoint = (event: GridEvent): WallPlanPoint => [
+      event.localPosition[0],
+      event.localPosition[2],
+    ]
+    const onGridMove = (event: GridEvent) =>
+      moveWallDraft(planPoint(event), event.nativeEvent.shiftKey)
+    const onGridClick = (event: GridEvent) => clickWallDraft(planPoint(event), event.nativeEvent)
     const onCancel = () => {
-      if (buildingState.current === 1) {
-        markToolCancelConsumed()
-        stopDrafting()
-      }
+      if (cancelWallDraft()) markToolCancelConsumed()
     }
 
     emitter.on('grid:move', onGridMove)
     emitter.on('grid:click', onGridClick)
     emitter.on('tool:cancel', onCancel)
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
-
     return () => {
       emitter.off('grid:move', onGridMove)
       emitter.off('grid:click', onGridClick)
       emitter.off('tool:cancel', onCancel)
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
     }
-  }, [unit])
+  }, [])
+
+  const baseY = levelId ? (sceneRegistry.nodes.get(levelId)?.position.y ?? 0) : 0
+
+  useEffect(() => {
+    const cursor = end ?? start
+    if (cursor) cursorRef.current?.position.set(cursor[0], baseY, cursor[1])
+    if (start && end) {
+      updateWallPreview(
+        wallPreviewRef.current,
+        new Vector3(start[0], baseY, start[1]),
+        new Vector3(end[0], baseY, end[1]),
+      )
+    } else {
+      wallPreviewRef.current.visible = false
+    }
+  }, [start, end, baseY])
+
+  const draftMeasurement = useMemo(
+    () =>
+      start && end
+        ? getDraftMeasurementState(start, end, getWallsOnLevel(levelId), unit, baseY)
+        : null,
+    [start, end, levelId, unit, baseY],
+  )
 
   return (
     <group>

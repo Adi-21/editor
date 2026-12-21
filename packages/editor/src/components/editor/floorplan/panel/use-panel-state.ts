@@ -5,6 +5,7 @@ import {
   type ElevatorNode,
   type FenceNode,
   type ItemNode,
+  isImperialSystem,
   type SlabNode,
   type SpawnNode,
   type StairNode,
@@ -18,6 +19,7 @@ import { getSceneTheme, useViewer } from '@pascal-app/viewer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import useEditor from '../../../../store/use-editor'
+import { useWallDraft } from '../../../../store/use-wall-draft'
 import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { useFloorplanSceneData } from '../../use-floorplan-scene-data'
 import {
@@ -140,8 +142,8 @@ export function useFloorplanPanelState() {
   const buildingRotationDeg = (buildingRotationY * 180) / Math.PI
   const floorplanSceneRotationDeg = FLOORPLAN_VIEW_ROTATION_DEG - buildingRotationDeg
 
-  const [draftStart, setDraftStart] = useState<WallPlanPoint | null>(null)
-  const [draftEnd, setDraftEnd] = useState<WallPlanPoint | null>(null)
+  const draftStart = useWallDraft((state) => state.points[state.points.length - 1] ?? null)
+  const draftEnd = useWallDraft((state) => state.end)
   const [fenceDraftStart, setFenceDraftStart] = useState<WallPlanPoint | null>(null)
   const [fenceDraftEnd, setFenceDraftEnd] = useState<WallPlanPoint | null>(null)
   const [roofDraftStart, setRoofDraftStart] = useState<WallPlanPoint | null>(null)
@@ -158,7 +160,7 @@ export function useFloorplanPanelState() {
   )
   const [referenceScaleValue, setReferenceScaleValue] = useState('1')
   const [referenceScaleUnit, setReferenceScaleUnit] = useState<ReferenceScaleUnit>(
-    unit === 'imperial' ? 'ft' : 'm',
+    isImperialSystem(unit) ? 'ft' : 'm',
   )
   const [cursorPoint, setCursorPoint] = useState<WallPlanPoint | null>(null)
   const [floorplanCursorPosition, setFloorplanCursorPosition] = useState<SvgPoint | null>(null)
@@ -352,9 +354,7 @@ export function useFloorplanPanelState() {
     zones,
     floorplanSceneRotationDeg,
     draftStart,
-    setDraftStart,
     draftEnd,
-    setDraftEnd,
     fenceDraftStart,
     setFenceDraftStart,
     fenceDraftEnd,

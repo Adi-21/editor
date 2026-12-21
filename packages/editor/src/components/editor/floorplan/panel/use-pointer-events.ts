@@ -9,8 +9,9 @@ import {
   useRef,
 } from 'react'
 import { sfxEmitter } from '../../../../lib/sfx-bus'
+import { moveWallDraft, useWallDraft } from '../../../../store/use-wall-draft'
 import { snapFenceDraftPoint } from '../../../tools/fence/fence-drafting'
-import { snapWallDraftPoint, type WallPlanPoint } from '../../../tools/wall/wall-drafting'
+import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { getSnappedFloorplanPoint, pointsEqual, snapPolygonDraftPoint } from '../geometry'
 import { findClosestWallPoint } from '../walls'
 import type { UseFloorplanClientPointResult } from './use-client-point'
@@ -31,8 +32,6 @@ type UseFloorplanPointerEventsInput = Pick<
   | 'buildingRotationY'
   | 'walls'
   | 'fences'
-  | 'draftStart'
-  | 'setDraftEnd'
   | 'fenceDraftStart'
   | 'setFenceDraftEnd'
   | 'roofDraftStart'
@@ -76,8 +75,6 @@ export function useFloorplanPointerEvents({
   buildingRotationY,
   walls,
   fences,
-  draftStart,
-  setDraftEnd,
   fenceDraftStart,
   setFenceDraftEnd,
   roofDraftStart,
@@ -398,37 +395,10 @@ export function useFloorplanPointerEvents({
         return
       }
 
-      const snappedPoint = snapWallDraftPoint({
-        point: planPoint,
-        walls,
-        start: draftStart ?? undefined,
-        angleSnap: Boolean(draftStart) && !shiftPressed,
-      })
-
-      // Emit `grid:move` so the registry-driven wall tool's 3D preview
-      // tracks the cursor. The local draftEnd update below is what
-      // drives the 2D draft polygon — both views update in parallel.
-      emitFloorplanGridEvent('move', snappedPoint, event)
-      setCursorPoint(snappedPoint)
-
-      if (!draftStart) {
-        return
-      }
-
-      setDraftEnd((previousEnd) => {
-        if (
-          !previousEnd ||
-          previousEnd[0] !== snappedPoint[0] ||
-          previousEnd[1] !== snappedPoint[1]
-        ) {
-          sfxEmitter.emit('sfx:grid-snap')
-        }
-
-        return snappedPoint
-      })
+      moveWallDraft(planPoint, event.shiftKey)
+      setCursorPoint(useWallDraft.getState().end)
     },
     [
-      draftStart,
       ceilingDraftPoints,
       emitFloorplanWallLeave,
       emitFloorplanGridEvent,
@@ -458,7 +428,6 @@ export function useFloorplanPointerEvents({
       viewBox.width,
       viewport,
       walls,
-      setDraftEnd,
       panStateRef,
       guideInteractionRef,
       wallEndpointDragRef,

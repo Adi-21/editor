@@ -2,7 +2,9 @@
 
 import { emitter, SlabNode, useScene, ZoneNode as ZoneNodeSchema } from '@pascal-app/core'
 import { useCallback, useEffect } from 'react'
+import { markToolCancelConsumed } from '../../../../hooks/use-keyboard'
 import { sfxEmitter } from '../../../../lib/sfx-bus'
+import { cancelWallDraft } from '../../../../store/use-wall-draft'
 import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { PALETTE_COLORS } from '../../../ui/primitives/color-dot'
 import type { UseFloorplanPanelStateResult } from './use-panel-state'
@@ -14,8 +16,6 @@ type UseFloorplanDraftsInput = Pick<
   | 'wallCurveDragRef'
   | 'levelId'
   | 'setSelection'
-  | 'setDraftStart'
-  | 'setDraftEnd'
   | 'setFenceDraftStart'
   | 'setFenceDraftEnd'
   | 'setRoofDraftStart'
@@ -42,8 +42,6 @@ export function useFloorplanDrafts({
   wallCurveDragRef,
   levelId,
   setSelection,
-  setDraftStart,
-  setDraftEnd,
   setFenceDraftStart,
   setFenceDraftEnd,
   setRoofDraftStart,
@@ -64,10 +62,6 @@ export function useFloorplanDrafts({
   isFenceBuildActive,
   isRoofBuildActive,
 }: UseFloorplanDraftsInput) {
-  const clearWallPlacementDraft = useCallback(() => {
-    setDraftStart(null)
-    setDraftEnd(null)
-  }, [setDraftEnd, setDraftStart])
   const clearFencePlacementDraft = useCallback(() => {
     setFenceDraftStart(null)
     setFenceDraftEnd(null)
@@ -103,7 +97,6 @@ export function useFloorplanDrafts({
   }, [setHoveredSiteHandleId, setSiteBoundaryDraft, setSiteVertexDragState])
 
   const clearDraft = useCallback(() => {
-    clearWallPlacementDraft()
     clearFencePlacementDraft()
     clearRoofPlacementDraft()
     clearCeilingPlacementDraft()
@@ -121,7 +114,6 @@ export function useFloorplanDrafts({
     clearSiteBoundaryInteraction,
     clearSlabPlacementDraft,
     clearWallEndpointDrag,
-    clearWallPlacementDraft,
     clearZonePlacementDraft,
     setCursorPoint,
   ])
@@ -140,8 +132,17 @@ export function useFloorplanDrafts({
     isWallBuildActive,
   ])
 
+  // The run belongs to the wall tool on this level.
+  useEffect(
+    () => () => {
+      cancelWallDraft()
+    },
+    [isWallBuildActive, levelId],
+  )
+
   useEffect(() => {
     const handleCancel = () => {
+      if (cancelWallDraft()) markToolCancelConsumed()
       clearDraft()
     }
 

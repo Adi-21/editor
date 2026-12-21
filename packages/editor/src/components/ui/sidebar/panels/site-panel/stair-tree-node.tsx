@@ -1,6 +1,7 @@
 import {
   type AnyNodeId,
   formatLength,
+  lengthFormatFor,
   lengthUnitFor,
   type StairNode,
   type StairSegmentNode,
@@ -186,7 +187,7 @@ function StairSegmentTreeNode({
     [node.id, isDragging, setSelection],
   )
 
-  const size = (metres: number) => formatLength(metres, lengthUnitFor(unit), { decimals: 1 })
+  const size = (metres: number) => formatLength(metres, lengthUnitFor(unit), { ...lengthFormatFor(unit), decimals: 1 })
   const typeLabel = node.segmentType === 'stair' ? 'Flight' : 'Landing'
   const defaultName = `${typeLabel} (${size(node.width)}×${size(node.length)})`
 

@@ -1,6 +1,13 @@
 'use client'
 
-import { emitter, useScene, validateBuildJson } from '@pascal-app/core'
+import {
+  emitter,
+  type SceneGraph,
+  stampSceneGraph,
+  useScene,
+  type ValidateBuildJsonResult,
+  validateBuildJson,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { TreeView, VisualJson } from '@visual-json/react'
 import { Camera, Download, Save, Trash2, Upload } from 'lucide-react'
@@ -181,7 +188,7 @@ export function SettingsPanel({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const nodes = useScene((state) => state.nodes)
   const rootNodeIds = useScene((state) => state.rootNodeIds)
-  const setScene = useScene((state) => state.setScene)
+  const loadSceneGraph = useScene((state) => state.loadSceneGraph)
   const clearScene = useScene((state) => state.clearScene)
   const resetSelection = useViewer((state) => state.resetSelection)
   const exportScene = useViewer((state) => state.exportScene)
@@ -208,7 +215,7 @@ export function SettingsPanel({
   const isLocalProject = false // Props-based; only show cloud sections when projectId provided
 
   const handleSaveBuild = () => {
-    const sceneData = { nodes, rootNodeIds }
+    const sceneData = stampSceneGraph({ nodes, rootNodeIds })
     const json = JSON.stringify(sceneData, null, 2)
     const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -264,11 +271,8 @@ export function SettingsPanel({
     e.target.value = ''
   }
 
-  const handleConfirmImport = (parsed: { nodes: Record<string, unknown>; rootNodeIds: string[] }) => {
-    setScene(
-      parsed.nodes as Parameters<typeof setScene>[0],
-      parsed.rootNodeIds as Parameters<typeof setScene>[1],
-    )
+  const handleConfirmImport = (parsed: NonNullable<ValidateBuildJsonResult['parsed']>) => {
+    loadSceneGraph(parsed as SceneGraph)
     resetSelection()
     setPhase('site')
     setPendingImport(null)
