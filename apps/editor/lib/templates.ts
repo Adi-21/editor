@@ -1,5 +1,6 @@
 'use client'
 
+import { stampSceneGraph } from '@pascal-app/core'
 import type { TemplateEntry } from '@pascal-app/editor'
 
 export interface CreateSceneFromTemplateResult {
@@ -9,7 +10,7 @@ export interface CreateSceneFromTemplateResult {
 export async function createSceneFromTemplate(
   template: TemplateEntry,
 ): Promise<CreateSceneFromTemplateResult> {
-  const graph = template.build()
+  const graph = stampSceneGraph(template.build())
   const response = await fetch('/api/scenes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

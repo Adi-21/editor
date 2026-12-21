@@ -208,7 +208,7 @@ The fix is to clone in the preview, mutate the clone, and reassign `mesh.materia
 
 If your kind declares `relations.hosts: [...]`, add `children: z.array(...).default([])` to the schema. `useScene.createNode(child, parentId)` writes `child.parentId = parentId` **and** appends `child.id` to `parent.children`. Without the field, the parent-side write is a no-op — `<ParametricNodeRenderer>`'s `n.children.map(...)` then has nothing to mount and the host renderer never sees the new child. Symptom: hosted node lives in `useScene.nodes` but no React mount fires, so the host's tree-node sidebar entry is empty and the 3D scene shows nothing where the host should pick it up.
 
-Migrations matter: if your kind shipped before hosting was added, patch existing nodes in `migrateNodes` so `Array.isArray(node.children)` holds for every loaded scene before the renderer reads it.
+Old scenes matter: if your kind shipped before hosting was added, patch existing nodes in `repairNodes` (`core/src/store/use-scene.ts`) so `Array.isArray(node.children)` holds for every loaded scene before the renderer reads it. A change that isn't a simple fill-in like this needs a scene migration; see [scene-versioning](scene-versioning.md).
 
 ## Capability reference
 
