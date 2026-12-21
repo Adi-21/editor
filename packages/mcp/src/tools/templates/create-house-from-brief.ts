@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { cloneSceneGraph } from '@pascal-app/core/clone-scene-graph'
-import type { AnyNode, AnyNodeId } from '@pascal-app/core/schema'
+import { type AnyNode, type AnyNodeId, stampSceneGraph } from '@pascal-app/core/schema'
 import { z } from 'zod'
 import { rehydrateSiteChildren } from '../../lib/rehydrate-site-children'
 import type { SceneOperations } from '../../operations'
@@ -169,7 +169,7 @@ export function registerCreateHouseFromBrief(server: McpServer, bridge: SceneOpe
         const meta = await bridge.saveScene({
           ...(saveProjectId !== undefined ? { id: saveProjectId, projectId: saveProjectId } : {}),
           name: projectName ?? entry.name,
-          graph: { nodes, rootNodeIds },
+          graph: stampSceneGraph({ nodes, rootNodeIds }),
           saveMode: 'draft',
           publish: false,
           operation: 'create_house_from_brief',

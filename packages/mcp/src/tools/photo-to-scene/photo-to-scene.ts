@@ -1,12 +1,14 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import type { SceneGraph } from '@pascal-app/core/clone-scene-graph'
-import type { AnyNodeId, AnyNode as AnyNodeT } from '@pascal-app/core/schema'
 import {
   AnyNode,
+  type AnyNodeId,
+  type AnyNode as AnyNodeT,
   BuildingNode,
   LevelNode,
   SiteNode,
+  stampSceneGraph,
   WallNode,
   ZoneNode,
 } from '@pascal-app/core/schema'
@@ -357,11 +359,11 @@ export function registerPhotoToScene(server: McpServer, bridge: SceneOperations)
       // 2. Build scene graph.
       const built = buildSceneGraphFromVision(vision, defaultWallThickness, defaultWallHeight)
 
-      const graph: SceneGraph = {
+      const graph: SceneGraph = stampSceneGraph({
         nodes: built.nodes as SceneGraph['nodes'],
         rootNodeIds: built.rootNodeIds as SceneGraph['rootNodeIds'],
         collections: {} as SceneGraph['collections'],
-      }
+      })
 
       // 5. Swap the bridge to the new scene so follow-up MCP calls operate on it.
       bridge.setScene(graph.nodes, graph.rootNodeIds)

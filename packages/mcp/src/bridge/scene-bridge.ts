@@ -3,7 +3,12 @@ import './node-shims'
 
 import type { SceneGraph } from '@pascal-app/core/clone-scene-graph'
 import type { AnyNode } from '@pascal-app/core/schema'
-import { type AnyNodeId, AnyNode as AnyNodeSchema, type AnyNodeType } from '@pascal-app/core/schema'
+import {
+  type AnyNodeId,
+  AnyNode as AnyNodeSchema,
+  type AnyNodeType,
+  stampSceneGraph,
+} from '@pascal-app/core/schema'
 // Per PLAN §0.6: `useScene` is the DEFAULT export from `@pascal-app/core/store`.
 import useScene from '@pascal-app/core/store'
 import type { SceneMeta } from '../storage/types'
@@ -68,17 +73,20 @@ export class SceneBridge {
     const state = useScene.getState()
     // Deep-clone so callers can't mutate store state directly.
     return JSON.parse(
-      JSON.stringify({
-        nodes: state.nodes,
-        rootNodeIds: state.rootNodeIds,
-        collections: state.collections ?? {},
-      }),
+      JSON.stringify(
+        stampSceneGraph({
+          nodes: state.nodes,
+          rootNodeIds: state.rootNodeIds,
+          collections: state.collections ?? {},
+        }),
+      ),
     )
   }
 
   /**
-   * Import. Accepts either a JSON string or a parsed SceneGraph object.
-   * Throws on invalid JSON, unexpected shape, or prototype-polluting keys.
+   * Import. Accepts either a JSON string or a parsed SceneGraph object, and
+   * migrates it to the current format. Throws on invalid JSON, unexpected
+   * shape, prototype-polluting keys, or a scene saved by a newer app.
    */
   loadJSON(json: string | SceneGraph): void {
     let parsed: unknown
@@ -116,7 +124,11 @@ export class SceneBridge {
       }
     }
 
-    this.setScene(nodes as Record<AnyNodeId, AnyNode>, rootNodeIds as AnyNodeId[])
+    useScene.getState().loadSceneGraph({
+      nodes: nodes as Record<AnyNodeId, AnyNode>,
+      rootNodeIds: rootNodeIds as AnyNodeId[],
+      ...(obj.schemaVersion !== undefined && { schemaVersion: obj.schemaVersion as number }),
+    })
   }
 
   /** Read a single node, or `null` if not present. */

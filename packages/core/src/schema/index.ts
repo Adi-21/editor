@@ -146,6 +146,17 @@ export {
 } from './nodes/wall'
 export { WindowNode, WindowType } from './nodes/window'
 export { ZoneNode } from './nodes/zone'
+export {
+  isSceneSchemaVersionError,
+  migrateSceneGraph,
+  readSceneSchemaVersion,
+  SCENE_SCHEMA_VERSION,
+  type SceneMigration,
+  type SceneMigrationResult,
+  SceneSchemaVersionError,
+  sceneMigrations,
+  stampSceneGraph,
+} from './scene-version'
 export type { AnyNodeId, AnyNodeType } from './types'
 // Union types
 export { AnyNode } from './types'

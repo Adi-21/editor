@@ -107,6 +107,7 @@ export {
   lengthToUnit,
   lengthUnitFor,
   type ProjectUnits,
+  parseAngle,
   parseLength,
   type UnitSystem,
 } from './lib/units'
