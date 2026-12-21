@@ -11,6 +11,9 @@ type SvgLine = {
 
 type FloorplanDraftLayerProps = {
   draftPolygonPoints: string | null
+  wallDraftLabel: { x: number; y: number; angleDeg: number; text: string } | null
+  labelFill: string
+  labelHalo: string
   linearDraftSegment: SvgLine | null
   polygonDraftPolygonPoints: string | null
   polygonDraftPolylinePoints: string | null
@@ -26,6 +29,9 @@ type FloorplanDraftLayerProps = {
 
 export const FloorplanDraftLayer = memo(function FloorplanDraftLayer({
   draftPolygonPoints,
+  wallDraftLabel,
+  labelFill,
+  labelHalo,
   linearDraftSegment,
   polygonDraftPolygonPoints,
   polygonDraftPolylinePoints,
@@ -54,6 +60,24 @@ export const FloorplanDraftLayer = memo(function FloorplanDraftLayer({
           strokeWidth="0.07"
           vectorEffect="non-scaling-stroke"
         />
+      )}
+
+      {wallDraftLabel && (
+        <text
+          dominantBaseline="middle"
+          fill={labelFill}
+          fontSize={14 * unitsPerPixel}
+          fontWeight={700}
+          paintOrder="stroke"
+          pointerEvents="none"
+          stroke={labelHalo}
+          strokeLinejoin="round"
+          strokeWidth={4 * unitsPerPixel}
+          textAnchor="middle"
+          transform={`translate(${wallDraftLabel.x} ${wallDraftLabel.y}) rotate(${wallDraftLabel.angleDeg}) translate(0 ${-18 * unitsPerPixel})`}
+        >
+          {wallDraftLabel.text}
+        </text>
       )}
 
       {linearDraftSegment && (

@@ -143,10 +143,20 @@ export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
       if (payload.sceneId !== meta.id) return
       if (payload.version <= versionRef.current) return
 
-      versionRef.current = payload.version
       lastRemoteGraphJsonRef.current = sceneGraphSignature(payload.graph)
       suppressRemoteSaveUntilRef.current = Date.now() + 2500
-      applySceneGraphToEditor(payload.graph)
+      try {
+        applySceneGraphToEditor(payload.graph)
+      } catch (error) {
+        // Typically a save from a newer app. Keep the old version so our next save hits a 409
+        // instead of overwriting data we couldn't read.
+        console.error('[scene] live update could not be applied', error)
+        lastRemoteGraphJsonRef.current = null
+        suppressRemoteSaveUntilRef.current = 0
+        setConflict(true)
+        return
+      }
+      versionRef.current = payload.version
       setConflict(false)
       setSaveError(null)
     })

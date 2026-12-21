@@ -11,10 +11,12 @@ import { useReducedMotion } from './../../../hooks/use-reduced-motion'
 import { resolvePaintTargetFromSelection } from './../../../lib/material-paint'
 import { cn } from './../../../lib/utils'
 import useEditor from './../../../store/use-editor'
+import { useWallDraft } from './../../../store/use-wall-draft'
 import { CameraActions } from './camera-actions'
 import { ControlModes } from './control-modes'
 import { StructureTools } from './structure-tools'
 import { GridSnapControl, SecondaryToggles } from './view-toggles'
+import { WallDraftTray } from './wall-draft-tray'
 
 // Mobile bottom offset matches the viewer's overlap behind the sheet's
 // rounded corners (SHEET_OVERLAP_PX in editor-layout-mobile) so the menu sits
@@ -71,6 +73,10 @@ export function ActionMenu({ className }: { className?: string }) {
   )
   const reducedMotion = useReducedMotion()
   const showPaintTray = useMemo(() => mode === 'material-paint', [mode])
+  const isDrawingWalls = useWallDraft((state) => state.points.length > 0)
+  // A phone has little plan left above the menu: show the row only once there's a wall to measure.
+  const showWallDraftTray =
+    phase === 'structure' && mode === 'build' && tool === 'wall' && (!isMobile || isDrawingWalls)
 
   // On mobile, defer the bottom rail to the selection bar when something
   // is selected — the contextual actions take priority over mode controls.
@@ -128,6 +134,38 @@ export function ActionMenu({ className }: { className?: string }) {
               <div className="w-max">
                 <StructureTools />
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {showWallDraftTray && (
+            <motion.div
+              animate={{
+                opacity: 1,
+                maxHeight: 80,
+                paddingTop: 8,
+                paddingBottom: 8,
+                borderBottomWidth: 1,
+              }}
+              className={cn('max-h-20 overflow-hidden border-border border-b px-2 py-2')}
+              exit={{
+                opacity: 0,
+                maxHeight: 0,
+                paddingTop: 0,
+                paddingBottom: 0,
+                borderBottomWidth: 0,
+              }}
+              initial={{
+                opacity: 0,
+                maxHeight: 0,
+                paddingTop: 0,
+                paddingBottom: 0,
+                borderBottomWidth: 0,
+              }}
+              transition={transition}
+            >
+              <WallDraftTray />
             </motion.div>
           )}
         </AnimatePresence>

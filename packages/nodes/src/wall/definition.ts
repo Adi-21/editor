@@ -100,9 +100,11 @@ export const wallDefinition: NodeDefinition<typeof WallNode> = {
   },
 
   toolHints: [
-    { key: 'Left click', label: 'Set wall start / end' },
+    { key: 'Left click', label: 'Set the next corner' },
+    { key: '0–9', label: 'Type length, Tab for angle' },
+    { key: 'Enter', label: 'Place it' },
     { key: 'Shift', label: 'Allow non-45° angles' },
-    { key: 'Esc', label: 'Cancel' },
+    { key: 'Esc', label: 'Finish' },
   ],
 
   presentation: {
