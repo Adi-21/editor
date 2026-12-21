@@ -3,17 +3,19 @@
  *
  * This is region data, not an if-statement (G5): everything specific to a
  * market lives in `REGION_STARTERS` keyed by `RegionId`, and adding a market
- * means adding a key. F-03 owns the full region pack — units, wall
- * thicknesses, room names, area rules, Vastu — and when it lands it absorbs
- * this file rather than duplicating it; the shape here is the slice the
- * starters need and nothing more.
+ * means adding a key. F-03's region pack (`lib/regions`) owns what a market
+ * builds with — wall thicknesses, floor heights, units, room names — so those
+ * are read from the pack here, never repeated. This file adds only what the
+ * pack does not carry: setbacks, footprints and floors for each starter.
  *
  * All lengths are metres (G2). Feet appear only in the names, because that
  * is how Indian plots are spoken about.
  */
 
-/** A market we ship defaults for. F-03 extends this list. */
-export type RegionId = 'IN' | 'AE'
+import { getRegionPack } from '../lib/regions'
+import type { RegionId } from '../lib/regions/types'
+
+export type { RegionId }
 
 /**
  * `plot` starters hand over a piece of land and put the house inside the
@@ -62,14 +64,26 @@ export interface RegionStarterDefaults {
   readonly internalWall: number
 }
 
+function defaultsFromPack(id: RegionId, label: string): RegionStarterDefaults {
+  const pack = getRegionPack(id)
+  return {
+    label,
+    floorHeight: pack.heights.floorToFloor,
+    externalWall: pack.walls.external,
+    internalWall: pack.walls.internal,
+  }
+}
+
 /**
- * ⚠ Typical values, not law. The ROADMAP's region table carries the same
- * warning: confirm each with practising designers before anyone draws an
- * approval drawing on top of them.
+ * What a starter in each market is built with, taken from its region pack so
+ * the two can never disagree. The label is the short name for a tab.
+ *
+ * ⚠ Typical values, not law: the packs are `verified: false` until practising
+ * designers confirm them.
  */
 export const REGION_DEFAULTS: Record<RegionId, RegionStarterDefaults> = {
-  IN: { label: 'India', floorHeight: 3, externalWall: 0.23, internalWall: 0.115 },
-  AE: { label: 'UAE', floorHeight: 3.2, externalWall: 0.2, internalWall: 0.1 },
+  IN: defaultsFromPack('IN', 'India'),
+  AE: defaultsFromPack('AE', 'UAE'),
 }
 
 const FEET = 0.3048

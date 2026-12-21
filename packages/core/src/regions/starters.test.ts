@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { getRegionPack } from '../lib/regions'
 import {
   findStarter,
   REGION_STARTERS,
@@ -60,17 +61,17 @@ describe('the catalogue', () => {
     }
   })
 
-  test('each region carries its own wall and floor defaults (G5)', () => {
-    for (const starter of startersForRegion('IN')) {
-      expect(starter.externalWall).toBe(0.23)
-      expect(starter.internalWall).toBe(0.115)
-      expect(starter.floorHeight).toBe(3)
+  test("each region's starters are built with its region pack's walls and floor height (G5)", () => {
+    for (const region of ['IN', 'AE'] as const) {
+      const pack = getRegionPack(region)
+      for (const starter of startersForRegion(region)) {
+        expect(starter.externalWall).toBe(pack.walls.external)
+        expect(starter.internalWall).toBe(pack.walls.internal)
+        expect(starter.floorHeight).toBe(pack.heights.floorToFloor)
+      }
     }
-    for (const starter of startersForRegion('AE')) {
-      expect(starter.externalWall).toBe(0.2)
-      expect(starter.internalWall).toBe(0.1)
-      expect(starter.floorHeight).toBe(3.2)
-    }
+    // The two markets really do differ; a shared default would pass the loop above.
+    expect(getRegionPack('IN').walls.external).not.toBe(getRegionPack('AE').walls.external)
   })
 })
 

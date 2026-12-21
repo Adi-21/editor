@@ -118,6 +118,14 @@ the boundary handles stay behind their own flag. Every scene has a site
 node, so this shows a faint property line on old scenes too — which is what
 a plan view should do.
 
+**2026-12-21, on meeting F-03.** `main` has the region packs now, so the
+starters read wall thickness and floor height from the pack
+(`getRegionPack`) instead of keeping their own copy, and `RegionId` is the
+pack's type. The UAE floor height moved from 3.2 m to the pack's 3.3 m.
+Not folded in yet: each pack also has its own `starters` list (ids and plot
+sizes only), so there are two lists of the same plots until one absorbs the
+other.
+
 
 
 ## 2026-12-16 — the three blockers, fixed

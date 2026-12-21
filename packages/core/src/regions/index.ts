@@ -2,7 +2,6 @@ export {
   findStarter,
   REGION_DEFAULTS,
   REGION_STARTERS,
-  type RegionId,
   type RegionStarterDefaults,
   type StarterKind,
   type StarterSetbacks,
