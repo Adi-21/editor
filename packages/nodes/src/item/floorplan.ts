@@ -8,6 +8,7 @@ import {
   type ItemNode,
   useLiveTransforms,
 } from '@pascal-app/core'
+import { planSymbolDetails } from './plan-symbols'
 
 /**
  * Stage C floor-plan builder for item.
@@ -154,6 +155,28 @@ export function buildItemFloorplan(node: ItemNode, ctx: GeometryContext): Floorp
   })
 
   const isSelected = ctx.viewState?.selected ?? false
+  const planSymbol = node.asset.planSymbol
+  if (planSymbol) {
+    // Same quiet line style as doors; orange when selected. The white fill is the hit target.
+    const style = {
+      stroke: isSelected ? '#f97316' : 'rgba(71, 85, 105, 0.9)',
+      strokeWidth: isSelected ? 1.5 : 1,
+      vectorEffect: 'non-scaling-stroke' as const,
+      strokeLinejoin: 'round' as const,
+      strokeLinecap: 'round' as const,
+    }
+    const symbol: FloorplanGeometry[] = [
+      { kind: 'polygon', points, fill: '#ffffff', ...style },
+      {
+        kind: 'group',
+        // `rotateVec` turns clockwise; SVG `rotate` turns the other way.
+        transform: { translate: [cx, cy], rotate: -transform.rotation },
+        children: planSymbolDetails(planSymbol, width, depth, style),
+      },
+    ]
+    if (isSelected) symbol.push({ kind: 'move-handle', point: [cx, cy] })
+    return { kind: 'group', children: symbol }
+  }
   const floorPlanUrl = node.asset.floorPlanUrl
   const children: FloorplanGeometry[] = [
     {

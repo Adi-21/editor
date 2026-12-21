@@ -1,3 +1,10 @@
+## 2026-12-20 · P1-G01 · Vector plan symbols
+
+- **Did:** `asset.planSymbol` + `PLAN_SYMBOLS` (16 kinds) in core; `planSymbolDetails` in `packages/nodes/src/item/plan-symbols.ts`; item floor-plan builder draws them (white fill, slate lines, orange when selected); 24 catalog items tagged. Decision [0018](../../decisions/0018-plan-symbols-drawn-from-size.md).
+- **Result:** 18 symbol tests (every symbol inside its footprint at 3 sizes, pillows, sofa seats) + G10 gap test; unit tests, check-types, editor build, e2e 13/13 green. Browser (GPU): placed all 13 tagged kinds in 2D; back side matches Pascal's top-view PNGs; sofa rotated 90° turns the same way in 2D and 3D.
+- **Got in the way:** the SVG group must rotate by `-rotation`; `rotateVec` (and three.js `rotation.y`) turn the other way to SVG `rotate`. At 0° both look the same, so only a rotated item shows it.
+- **Not done:** the other 86 items (toys, lamps, cars, plants, detectors…); the washing machine wasn't placed in the browser check (catalog search didn't find it by name).
+
 ## 2026-12-20 · F-07 · Asset metadata standard (G10)
 
 - **Did:** `assetSchema` gains optional `regions`, `roomTypes`, `licence` (`{ id: SPDX, author?, source? }`); `assetMetadataGaps`; `RegionIdSchema` shared by site and asset. Decision [0017](../../decisions/0017-asset-metadata-standard.md).

@@ -48,6 +48,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'dining-table-mo9ms5yh',
+    planSymbol: 'table',
     category: 'furniture',
     name: 'Dining table',
     tags: [
@@ -77,6 +78,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'single-bed',
+    planSymbol: 'bed-single',
     category: 'furniture',
     name: 'Single Bed',
     tags: ['floor', 'bedroom'],
@@ -92,6 +94,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'livingroom-chair',
+    planSymbol: 'armchair',
     category: 'furniture',
     name: 'Livingroom Chair',
     tags: [
@@ -272,6 +275,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'stool',
+    planSymbol: 'chair',
     category: 'furniture',
     name: 'Stool',
     tags: ['floor', 'seating'],
@@ -410,6 +414,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'bedside-table',
+    planSymbol: 'cabinet',
     category: 'furniture',
     name: 'Bedside Table',
     tags: [
@@ -439,6 +444,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'sofa',
+    planSymbol: 'sofa',
     category: 'furniture',
     name: 'Sofa',
     tags: ['floor', 'seating'],
@@ -484,6 +490,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'my-leather-couch-modp80ha',
+    planSymbol: 'sofa',
     category: 'furniture',
     name: 'My leather couch',
     thumbnail:
@@ -498,6 +505,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'office-table',
+    planSymbol: 'table',
     category: 'furniture',
     name: 'Office Table',
     tags: [
@@ -528,6 +536,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'dining-table',
+    planSymbol: 'table',
     category: 'furniture',
     name: 'Dining Table',
     tags: [
@@ -738,6 +747,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'closet',
+    planSymbol: 'wardrobe',
     category: 'furniture',
     name: 'Closet',
     tags: [
@@ -768,6 +778,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'coffee-table',
+    planSymbol: 'table',
     category: 'furniture',
     name: 'Coffee Table',
     tags: [
@@ -798,6 +809,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'dining-chair',
+    planSymbol: 'chair',
     category: 'furniture',
     name: 'Dining Chair',
     tags: [
@@ -826,6 +838,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'dresser',
+    planSymbol: 'cabinet',
     category: 'furniture',
     name: 'Dresser',
     tags: [
@@ -943,6 +956,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'double-bed',
+    planSymbol: 'bed-double',
     category: 'furniture',
     name: 'Double Bed',
     tags: [
@@ -1063,6 +1077,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'lounge-chair',
+    planSymbol: 'armchair',
     category: 'furniture',
     name: 'Lounge Chair',
     tags: [
@@ -1850,6 +1865,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'bathroom-sink',
+    planSymbol: 'basin',
     category: 'bathroom',
     name: 'Bathroom Sink',
     tags: [
@@ -1926,6 +1942,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'washing-machine',
+    planSymbol: 'washer',
     category: 'bathroom',
     name: 'Washing Machine',
     tags: ['floor', 'large', 'electronics'],
@@ -1973,6 +1990,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'bathtub',
+    planSymbol: 'bathtub',
     category: 'bathroom',
     name: 'Bathtub',
     tags: [
@@ -2030,6 +2048,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'shower-square',
+    planSymbol: 'shower',
     category: 'bathroom',
     name: 'Squared Shower',
     tags: ['floor', 'large'],
@@ -2073,6 +2092,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'toilet',
+    planSymbol: 'wc',
     category: 'bathroom',
     name: 'Toilet',
     tags: ['floor', 'large'],
@@ -2179,6 +2199,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'kitchen-counter',
+    planSymbol: 'counter',
     category: 'kitchen',
     name: 'Kitchen Counter',
     tags: [
@@ -2271,6 +2292,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'kitchen-cabinet',
+    planSymbol: 'counter',
     category: 'kitchen',
     name: 'Kitchen Cabinet',
     tags: [
@@ -2390,6 +2412,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'fridge',
+    planSymbol: 'fridge',
     category: 'kitchen',
     name: 'Fridge',
     tags: [
@@ -2466,6 +2489,7 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'stove',
+    planSymbol: 'hob',
     category: 'kitchen',
     name: 'Stove',
     tags: ['floor', 'large'],

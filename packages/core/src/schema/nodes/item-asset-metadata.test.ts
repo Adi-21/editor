@@ -20,11 +20,17 @@ const complete: AssetInput = {
 
 describe('asset metadata standard (G10)', () => {
   test('lists every missing field', () => {
-    expect(assetMetadataGaps(base)).toEqual(['floorPlanUrl', 'regions', 'roomTypes', 'licence'])
+    expect(assetMetadataGaps(base)).toEqual(['planSymbol', 'regions', 'roomTypes', 'licence'])
   })
 
   test('a complete asset has no gaps', () => {
     expect(assetMetadataGaps(complete)).toEqual([])
+  })
+
+  test('a vector plan symbol or a plan image both count as the 2D symbol', () => {
+    const { floorPlanUrl: _, ...withoutImage } = complete
+    expect(assetMetadataGaps({ ...withoutImage, planSymbol: 'sofa' })).toEqual([])
+    expect(assetMetadataGaps(withoutImage)).toEqual(['planSymbol'])
   })
 
   test('empty lists count as missing', () => {
