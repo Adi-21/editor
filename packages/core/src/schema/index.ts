@@ -75,6 +75,7 @@ export type {
   Effect,
   Interactive,
   LightEffect,
+  PlanSymbol,
   SliderControl,
   TemperatureControl,
   ToggleControl,
@@ -85,6 +86,7 @@ export {
   ItemNode,
   isLowProfileItemSurface,
   LOW_PROFILE_ITEM_SURFACE_MAX_HEIGHT,
+  PLAN_SYMBOLS,
 } from './nodes/item'
 export { LevelNode } from './nodes/level'
 // Nodes
