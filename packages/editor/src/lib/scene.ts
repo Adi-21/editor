@@ -1,6 +1,11 @@
 'use client'
 
-import { resolveLevelId, sceneRegistry, useScene } from '@pascal-app/core'
+import {
+  type SceneGraph as CoreSceneGraph,
+  resolveLevelId,
+  sceneRegistry,
+  useScene,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import useEditor, {
   hasCustomPersistedEditorUiState,
@@ -11,6 +16,7 @@ import useEditor, {
 export type SceneGraph = {
   nodes: Record<string, unknown>
   rootNodeIds: string[]
+  schemaVersion?: number
 }
 
 type PersistedSelectionPath = {
@@ -367,10 +373,10 @@ function hasUsableSceneGraph(sceneGraph?: SceneGraph | null): sceneGraph is Scen
   )
 }
 
+/** Throws `SceneSchemaVersionError` for a scene saved by a newer app; the scene is left untouched. */
 export function applySceneGraphToEditor(sceneGraph?: SceneGraph | null) {
   if (hasUsableSceneGraph(sceneGraph)) {
-    const { nodes, rootNodeIds } = sceneGraph
-    useScene.getState().setScene(nodes as any, rootNodeIds as any)
+    useScene.getState().loadSceneGraph(sceneGraph as CoreSceneGraph)
   } else {
     useScene.getState().clearScene()
   }

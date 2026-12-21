@@ -1,5 +1,10 @@
 import type { SceneGraph } from '@pascal-app/core/clone-scene-graph'
-import type { AnyNode, AnyNodeId, AnyNodeType } from '@pascal-app/core/schema'
+import {
+  type AnyNode,
+  type AnyNodeId,
+  type AnyNodeType,
+  migrateSceneGraph,
+} from '@pascal-app/core/schema'
 import type { ActiveSceneMeta, Patch, SceneBridge, ValidationResult } from '../bridge/scene-bridge'
 import {
   type ProjectCreateOptions,
@@ -176,6 +181,7 @@ class SceneOperationsFacade implements SceneOperations {
       nodes: exported.nodes,
       rootNodeIds: exported.rootNodeIds,
       collections: exported.collections as SceneGraph['collections'],
+      schemaVersion: exported.schemaVersion,
     }
   }
 
@@ -297,8 +303,9 @@ class SceneOperationsFacade implements SceneOperations {
     }
   }
 
+  /** Everything persisted goes through here, so a graph from any source is stored in the current format. */
   async saveScene(options: SceneSaveOptions): Promise<SceneMeta> {
-    return this.requireStore().save(options)
+    return this.requireStore().save({ ...options, graph: migrateSceneGraph(options.graph).graph })
   }
 
   async loadStoredScene(id: string): Promise<SceneWithGraph | null> {

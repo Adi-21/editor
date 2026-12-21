@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { SCENE_SCHEMA_VERSION } from '@pascal-app/core/schema'
 import { SceneBridge } from '../../bridge/scene-bridge'
 import { registerSaveScene } from './save-scene'
 import {
@@ -86,6 +87,71 @@ describe('save_scene', () => {
     const parsed = parseToolText(result.content as StoredTextContent[])
     expect(parsed.name).toBe('From Graph')
     expect(parsed.nodeCount).toBe(1)
+  })
+
+  test('stores a provided unstamped graph in the current format', async () => {
+    const siteId = 'site_unstamped01'
+    const result = await client.callTool({
+      name: 'save_scene',
+      arguments: {
+        name: 'Old file',
+        includeCurrentScene: false,
+        graph: {
+          nodes: {
+            [siteId]: {
+              object: 'node',
+              id: siteId,
+              type: 'site',
+              parentId: null,
+              visible: true,
+              metadata: {},
+              children: [],
+            },
+          },
+          rootNodeIds: [siteId],
+        },
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const { id } = parseToolText(result.content as StoredTextContent[])
+    const stored = await store.load(id as string)
+    expect(stored?.graph.schemaVersion).toBe(SCENE_SCHEMA_VERSION)
+  })
+
+  test('rejects a provided graph from a newer app', async () => {
+    const siteId = 'site_newer000001'
+    const result = await client.callTool({
+      name: 'save_scene',
+      arguments: {
+        name: 'From the future',
+        includeCurrentScene: false,
+        graph: {
+          nodes: {
+            [siteId]: {
+              object: 'node',
+              id: siteId,
+              type: 'site',
+              parentId: null,
+              visible: true,
+              metadata: {},
+              children: [],
+            },
+          },
+          rootNodeIds: [siteId],
+          schemaVersion: SCENE_SCHEMA_VERSION + 1,
+        },
+      },
+    })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('graph_version_unsupported')
+    expect((await store.list()).length).toBe(0)
+  })
+
+  test('saving the current scene stores it stamped', async () => {
+    const result = await client.callTool({ name: 'save_scene', arguments: { name: 'Current' } })
+    const { id } = parseToolText(result.content as StoredTextContent[])
+    const stored = await store.load(id as string)
+    expect(stored?.graph.schemaVersion).toBe(SCENE_SCHEMA_VERSION)
   })
 
   test('rejects a graph with a malicious URL (P4 security fix)', async () => {

@@ -1,3 +1,92 @@
+## 2026-12-17 — P1-J02, the plan image
+
+**What it is.** Share → Plan image, and `Export Plan as Image` in the
+palette. Five sizes: WhatsApp, Instagram post (4:5), Instagram square,
+Story (9:16) and a 3000px hi-res PNG. The caption under the drawing is
+the project and the level, and it can be turned off.
+
+**It is the PDF's sheet, rasterised.** `sheet-source.ts` already did the
+hard part for J01: it clones the property line and the registry layer out
+of the live 2D panel and hands back an SVG whose user units are metres.
+J02 takes the same sheet and the same `prepareForOutput`, and the only
+new code is the part that turns an SVG into pixels. One source, two
+outputs; nothing had to be rendered twice.
+
+**A raster is kinder than a PDF.** The PDF has to resolve text to one of
+fourteen built-in faces and has no paint-order, so J01 drops label halos
+and falls back to Helvetica. An image is drawn by the browser, so the
+plan keeps the real font stack and the whole colour stack. There is no
+mono mode here either: these go to a phone, not a plotter.
+
+**Two ways to fit, because the destinations differ.** A fixed frame
+(`canvas`) fits the plan inside the exact pixel size a feed wants — 4:5,
+1:1, 9:16 — and accepts whitespace on the short axis. `longest-edge` does
+the opposite: it caps the long side and cuts the frame to the plan, so
+nothing is padded and nothing is cropped. WhatsApp recompresses what it
+is given, so the right thing to send it is a frame with no slack.
+
+**What "Take Screenshot" actually did.** It called `toDataURL` on the
+first `<canvas>` on the page — the 3D view — at whatever size the window
+happened to be. That is a real feature, so it stays, but it is now
+labelled `Screenshot the 3D View`, because the thing people were looking
+for under "screenshot" was the plan.
+
+**Re-inking is inherited and still right.** `print-ink` flips lightness
+and keeps hue when the plan was drawn on a dark surface. Paper is white
+whether it is paper or a JPEG, so the image wants exactly the same
+treatment, and gets it for free.
+
+**Verified in the app** on the Living room template: WhatsApp 1388×1663
+JPG, Instagram square 1080×1080, hi-res 2602×3000 PNG with no caption
+band, walls re-inked to black on white, the area label and the caption
+both rendered. The PDF still writes `%PDF-1.3`, so J01 did not move.
+
+## 2026-12-16 — P1-J01, the floor plan PDF
+
+**What it is.** Share → Floor plan PDF. A4 or A3, portrait or landscape,
+1:50 / 1:100 / fit, colour or black-and-white, title block, and a preview
+of the sheet you are about to get. Measured properly: at 1:50 a metre of
+building is twenty millimetres of paper, so the print can be read with a
+scale rule.
+
+**The prior art was a dead end.** Upstream #636 only exports a function;
+the export behind it is 37 KB plus a PDFKit document and renderer standing
+on modules our fork never took. Porting that is a bigger job than writing
+ours, and it buys a second renderer to keep in step with the first.
+
+**The trick is that the plan is already to scale.** The 2D panel's SVG has
+metres as its user units, so the sheet is a copy of two of its layers and
+one multiplication. Reasoning in
+[0013](../../decisions/0013-the-pdf-is-the-plan-re-inked.md).
+
+**Three bugs the first sheets taught me.**
+1. Two walls were missing. `getBBox` on a group reports its contents
+   *before* that group's own transform, and the plan is drawn `rotate(90)`
+   — so the page was sized for a building lying the other way round and
+   the viewBox cut off what stuck out. Fixed by putting the rotation on an
+   inner group and measuring the outer one. Worth remembering: this will
+   bite anything else that measures the plan.
+2. The area label printed blank-white. It is drawn with a white halo and
+   `paint-order: stroke`, and PDF has no paint-order, so the halo painted
+   over the letters. The sheet drops halos — on white paper they buy
+   nothing.
+3. The label read sideways, because the view rotation carries labels round
+   with it. The sheet un-rotates labels that define no rotation of their
+   own. **The screen still reads sideways** — that is a UX-track item, not
+   mine today.
+
+**Also for the UX track:** the site boundary is drawn with
+`stroke-width="0.08"` under `vector-effect="non-scaling-stroke"`, which
+means 0.08 of a screen pixel — a property line you can barely see. Same
+family as the handle hover rings from P1-E02. The PDF is immune (it
+re-weights every screen-space stroke), but the screen is not.
+
+**What I did not test:** openings and dimensions on a sheet. Dimensions
+(E01/E02) are not in this branch, and my hand-built door graph was
+rejected by the schema. Both are registry geometry like the walls, so they
+should print — but the first sheet with a door and a dimension chain on it
+is worth a look.
+
 ## 2026-12-16 — P1-K01: autosave that leaves a history worth reading
 
 The endpoint F-01 built had no caller, and the editor's autosave was pointed at
@@ -37,6 +126,7 @@ there is a test that opens a database written before the column existed.
 Verified against the running app: deleting a wall hits `/autosave` and leaves the
 scene at v1, restoring from the panel produced v6 "restored from v1", the graph
 came back and nothing bounced back as a save.
+
 
 ## 2026-12-16 — the three blockers, fixed
 

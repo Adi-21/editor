@@ -1,0 +1,61 @@
+## 2026-12-18 · P1-D04 · Area statement per flat
+
+- **Did:** `ZoneNode.zoneKind` ('room' | 'flat'); `markAsFlat`; "Flat (group of rooms)" at the top of the room-type list; `computeAreaStatement` returns `flats` per floor (rooms by centre; walls full, or half when shared with another flat or a common room); flat outlines skipped by room detection and by room areas. Decision 0015 updated.
+- **Result:** tests first: 3 area-statement tests (two flats, a shared wall, a partition, worked by hand), 1 detection test, 1 schema/helper test, 1 e2e (draw a room, outline it, mark it a flat, flat carpet = floor carpet). Unit tests green; e2e 12/12. Browser: two flats split by a party wall → 124 + 124 = 248 sq ft carpet.
+- **Got in the way:** in e2e the Zones tab must be clicked by its button name, and the build toolbar briefly shows two "Zone" buttons while it closes.
+## 2026-12-18 · P1-C01 · Window width per region; bathroom ventilators (IN)
+
+- **Did:** `RegionPack.windows` gains `width` (IN 4 ft, AE 1.2 m) and an optional `ventilator` (IN 2 ft × 1.5 ft, top at the 7 ft head line; AE none). `windowPresetForWall` gives a ventilator where a wet room is on either side at that spot, otherwise a normal window; the window tool follows the pointer like the door tool. Doors and windows share one "rooms beside this spot" helper.
+- **Values:** typical and unconfirmed (packs stay `verified: false`); chosen by Rinky on 2026-12-18 pending designer confirmation.
+- **Result:** tests first: 5 core + 1 tool test. All unit tests green, e2e 11/11. Browser (GPU): toilet wall → 0.61 × 0.46 m, top 2.13 m; bedroom wall → 1.22 × 1.22 m from 3 ft to 7 ft.
+
+## 2026-12-18 · P1-F01 · Units set per project
+
+- **Did:** `ProjectUnits` + `UnitSystem` now also takes a project's units; `lengthFormatFor` carries the inch fraction to every `formatLength` call; `SiteNode.units`; `resolveProjectUnits` (region default) and `toggleUnitSystem`; an editor sync keeps `useViewer.unit` equal to the project's units; Units picker in Site → Property Line; the m / ft toggle writes to the project.
+- **Result:** tests first: 4 core tests + 2 new e2e (½" fractions show a typed 10'6 1/2" exactly; mm labels), and the unit e2e tests now set units through the toggle. All unit tests green; e2e 10/10.
+- **Decided with Rinky:** units live on the site, default from the region. Mixed mode ("details" in another unit) is left until someone decides what a detail is; side-panel fields stay in m or decimal ft.
+- **Heads-up:** a new or old project in India now opens in ft-in (the region default) instead of the per-person metric toggle.
+
+## 2026-12-18 · P1-D01 · Rooms from closed walls are zones
+
+- **Did:** `planAutoZonesForLevel` + sync in space detection; slab matching pulled out into `matchAutoPolygons` and shared; rooms inset to inner wall faces; `ZoneNode.autoFromWalls`; slab label hidden under a room; `Room N` counts as a default name. Decision [0016](../../decisions/0016-rooms-are-zones.md).
+- **Result:** tests first: 8 core tests (slab behaviour pinned, inset, mixed thickness, keep name/type on move, delete, skip under a drawn zone, naming, renaming) + 2 slab-label tests + the e2e for a closed room updated (one label, size line, listed under Zones). All unit tests green; e2e 8/8.
+- **Got in the way:** `space-detection.ts` has its own `pointInPolygon(point, polygon)`, which quietly won over an imported one with a different signature; no type error.
+
+## 2026-12-17 · P1-C01 · Doors and windows sized from the region pack
+
+- **Did:** `doorPresetForWall` and `windowPreset` (core); the door and window tools use them through `nodes/src/shared/region-openings.ts`. The door preset is re-checked as the pointer moves along a wall.
+- **Result:** tests first: 6 core tests (main / bathroom / internal door, position along the wall, UAE sizes, window heights) and 2 tool tests against a real scene store. Browser (GPU): one tap on an outside wall in 3D places a 1.07 m (3'6") India main door.
+- **Got in the way:** the door and window tools live inside the 3D canvas, which doesn't start in headless Playwright (no GPU), so there can't be an e2e test for placement. A tap on a wall in the 2D plan placed nothing in my check; I haven't confirmed whether main does the same.
+- **Not done:** window width (the packs give no width); the bathroom ventilator flag isn't used yet.
+
+## 2026-12-17 · P1-D04 · Area statement (IN and AE), per floor and total
+
+- **Did:**
+  - `computeAreaStatement` (core): each statement line in the region pack lists what it adds up (`adds`, `sumOf`, `loading`); room types say how they count (`area: 'balcony' | 'open'`). Decision [0015](../../decisions/0015-area-statement-rules.md).
+  - `SiteNode.areaLoading` (optional %). Super built-up shows `—` until it's set.
+  - Site panel → Property Line: Area statement in sq ft / sq m / sq yd, per floor and total.
+- **Result:** tests written first: 6 unit tests against a hand-worked flat, plus one Playwright test (draw a room, read carpet area, set loading, switch units). `bun run test` all green; e2e 8/8.
+- **Not done:** per-unit split (no unit grouping in the scene); wall-only rooms count once P1-D01 makes them zones. Rules unconfirmed by designers.
+
+## 2026-12-17 · P1-D02, P1-D03 · Room types with colour fills; L × W and area on room labels, placed without overlap
+
+- **Did:**
+  - `ZoneNode.roomType` (optional, so old scenes load). `applyRoomType` and `ROOM_KIND_COLORS` in `packages/core/src/lib/regions/rooms.ts`.
+  - Zones tab (scene sidebar, `site-panel` `ZoneItem`): a room-type picker listing the region pack's room names; picking one sets name, type and colour.
+  - 2D zone label (`packages/nodes/src/zone/floorplan.ts`): second line with L × W and area in the display unit. `roomSize` finds the smallest rectangle around the room, so rotated rooms read right.
+  - Placement (`packages/nodes/src/zone/label-layout.ts`): centroid if the label fits inside the room, else the nearest point inside that does; drops the size line before giving up. Hand-drawn overlapping zones: the smaller zone's label moves off the bigger one's.
+- **Result:** `bun run test` 713 pass across 6 packages; `check-types` 9/9.
+- **Checked in the browser:** drew rooms in 2D; picked India and UAE room types (names and colours change); the region switch changes the list; small rooms drop the size line; an L-shaped room's label sits inside the L.
+- **Got in the way:** `zone-panel/index.tsx` is not mounted anywhere; the real zone list is `ZoneItem` in `site-panel/index.tsx`.
+- **Not done:** area statement (P1-D04). Text width is estimated (0.58 × font size), not measured.
+
+## 2026-12-17 · F-03 · Region packs (IN and AE) and the project region setting
+
+- **Did:**
+  - Added `packages/core/src/lib/regions/` with the `RegionPack` type, the `IN` and `AE` packs filled from the ROADMAP reference table, and a loader (`getRegionPack`, `resolveRegionPack`, `listRegionPacks`).
+  - Added `SiteNode.region` (`'IN' | 'AE'`, optional, default `'IN'`), so old scenes still load, and a region picker in the site panel (Property Line section).
+  - Decision: [0014](../../decisions/0014-region-pack-shape.md).
+- **Result:** 8 new tests.
+- **Got in the way:** PR #5 (P1-H01) adds its own `packages/core/src/regions/` with starters and wall defaults; the two need folding into one module once either lands.
+- **Next:** P1-D02/P1-D03 on the same branch. Values are still unconfirmed by designers (`verified: false`).

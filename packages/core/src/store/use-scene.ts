@@ -15,7 +15,9 @@ import {
 import { SiteNode } from '../schema/nodes/site'
 import { StairNode as StairNodeSchema } from '../schema/nodes/stair'
 import { StairSegmentNode as StairSegmentNodeSchema } from '../schema/nodes/stair-segment'
+import { migrateSceneGraph } from '../schema/scene-version'
 import type { AnyNode, AnyNodeId } from '../schema/types'
+import type { SceneGraph } from '../utils/clone-scene-graph'
 import * as nodeActions from './actions/node-actions'
 import { resetSceneHistoryPauseDepth } from './history-control'
 
@@ -289,7 +291,10 @@ function migrateRoofSurfaceMaterials(node: Record<string, any>) {
   return next
 }
 
-function migrateNodes(nodes: Record<string, any>): Record<string, AnyNode> {
+// Idempotent repairs for shapes that any producer may still emit (agents, imports, old builders).
+// They run on every load, whatever the scene's version. A format change that would break an
+// older reader belongs in `sceneMigrations` (schema/scene-version.ts) instead.
+export function repairNodes(nodes: Record<string, any>): Record<string, AnyNode> {
   const patchedNodes = { ...nodes }
   for (const [id, node] of Object.entries(patchedNodes)) {
     // 1. Item scale migration
@@ -401,8 +406,9 @@ function migrateNodes(nodes: Record<string, any>): Record<string, AnyNode> {
     // in an orphaned accessory (parented in scene state but never
     // appended to `seg.children`, so the renderer's recursive
     // `<NodeRenderer>` mount never sees it).
+    // Spread the already-patched node: the pitch repair above may have replaced it this pass.
     if (node.type === 'roof-segment' && !Array.isArray((node as { children?: unknown }).children)) {
-      patchedNodes[id] = { ...node, children: [] } as AnyNode
+      patchedNodes[id] = { ...patchedNodes[id], children: [] } as AnyNode
     }
 
     if (node.type === 'roof') {
@@ -518,7 +524,13 @@ export type SceneState = {
   loadScene: () => void
   clearScene: () => void
   unloadScene: () => void
+  /** Replace the scene with nodes already in the current format (built in memory). */
   setScene: (nodes: Record<AnyNodeId, AnyNode>, rootNodeIds: AnyNodeId[]) => void
+  /**
+   * Replace the scene with a saved graph: migrates it to the current format first.
+   * Throws `SceneSchemaVersionError` for a scene saved by a newer app.
+   */
+  loadSceneGraph: (graph: SceneGraph) => void
 
   markDirty: (id: AnyNodeId) => void
   clearDirty: (id: AnyNodeId) => void
@@ -585,8 +597,7 @@ const useScene: UseSceneStore = create<SceneState>()(
       },
 
       setScene: (nodes, rootNodeIds) => {
-        // Apply backward compatibility migrations
-        const patchedNodes = migrateNodes(nodes)
+        const patchedNodes = repairNodes(nodes)
 
         // Remove orphans: nodes whose parentId points to a non-existent node
         const cleanedNodes = { ...patchedNodes }
@@ -630,6 +641,11 @@ const useScene: UseSceneStore = create<SceneState>()(
         Object.values(cleanedNodes).forEach((node) => {
           get().markDirty(node.id)
         })
+      },
+
+      loadSceneGraph: (graph) => {
+        const { graph: current } = migrateSceneGraph(graph)
+        get().setScene(current.nodes, current.rootNodeIds)
       },
 
       loadScene: () => {

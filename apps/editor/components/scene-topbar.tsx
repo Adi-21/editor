@@ -68,7 +68,7 @@ export function SceneTopBar({ sceneId, sceneName, historySlot }: SceneTopBarProp
         <div className="flex items-center rounded-xl border border-border bg-background/60 px-1">
           {historySlot}
           <PresentButton />
-          <ShareMenu />
+          <ShareMenu projectName={sceneName} />
         </div>
       </div>
     </header>

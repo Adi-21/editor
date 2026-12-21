@@ -5,6 +5,7 @@ import {
   type BuildingNode,
   formatLength,
   type LevelNode,
+  lengthFormatFor,
   lengthUnitFor,
   parseLength,
   type SiteNode,
@@ -161,6 +162,7 @@ export function FloorplanPanel() {
     levelNode,
     floorplanSceneRotationDeg,
     draftStart,
+    draftEnd,
     fenceDraftStart,
     roofDraftStart,
     referenceScaleDraft,
@@ -210,6 +212,7 @@ export function FloorplanPanel() {
     siteVertexHandles,
     siteMidpointHandles,
     draftPolygonPoints,
+    wallDraftLabel,
     fenceDraftSegment,
     activePolygonDraftPoints,
     polygonDraftPolylinePoints,
@@ -321,6 +324,8 @@ export function FloorplanPanel() {
     roofDraftStart ??
     activePolygonDraftPoints[0] ??
     null
+  // A typed length or angle puts the corner away from the pointer.
+  const cursorMarkerPoint = draftStart && draftEnd ? draftEnd : cursorPoint
   const floorplanCursorColor =
     mode === 'delete'
       ? palette.deleteStroke
@@ -420,7 +425,11 @@ export function FloorplanPanel() {
                 Drawn line
               </div>
               <div className="mt-1 font-medium text-sm">
-                {formatLength(pendingReferenceScale.measuredLengthUnits, lengthUnitFor(unit))}
+                {formatLength(
+                  pendingReferenceScale.measuredLengthUnits,
+                  lengthUnitFor(unit),
+                  lengthFormatFor(unit),
+                )}
               </div>
             </div>
 
@@ -496,6 +505,8 @@ export function FloorplanPanel() {
         ) : (
           <svg
             className="h-full w-full touch-none"
+            // The handle the PDF export (P1-J01) copies the plan out of.
+            data-floorplan-surface=""
             onClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundClick}
             onContextMenu={(event) => event.preventDefault()}
             onDoubleClick={isMarqueeSelectionToolActive ? undefined : handleBackgroundDoubleClick}
@@ -712,6 +723,8 @@ export function FloorplanPanel() {
                 draftFill={palette.draftFill}
                 draftPolygonPoints={draftPolygonPoints}
                 draftStroke={palette.draftStroke}
+                labelFill={palette.measurementStroke}
+                labelHalo={palette.surface}
                 linearDraftSegment={fenceDraftSegment}
                 polygonDraftClosingSegment={polygonDraftClosingSegment}
                 polygonDraftPolygonPoints={polygonDraftPolygonPoints}
@@ -725,6 +738,7 @@ export function FloorplanPanel() {
                     : undefined
                 }
                 unitsPerPixel={floorplanUnitsPerPixel}
+                wallDraftLabel={wallDraftLabel}
               />
 
               {/* Wall / fence endpoint, wall curve, slab / ceiling /
@@ -745,18 +759,18 @@ export function FloorplanPanel() {
                 />
               )}
 
-              {cursorPoint && (
+              {cursorMarkerPoint && (
                 <g>
                   <circle
-                    cx={toSvgX(cursorPoint[0])}
-                    cy={toSvgY(cursorPoint[1])}
+                    cx={toSvgX(cursorMarkerPoint[0])}
+                    cy={toSvgY(cursorMarkerPoint[1])}
                     fill={floorplanCursorColor}
                     fillOpacity={0.25}
                     r={FLOORPLAN_CURSOR_MARKER_GLOW_RADIUS_PX * floorplanUnitsPerPixel}
                   />
                   <circle
-                    cx={toSvgX(cursorPoint[0])}
-                    cy={toSvgY(cursorPoint[1])}
+                    cx={toSvgX(cursorMarkerPoint[0])}
+                    cy={toSvgY(cursorMarkerPoint[1])}
                     fill={floorplanCursorColor}
                     fillOpacity={0.9}
                     r={FLOORPLAN_CURSOR_MARKER_CORE_RADIUS_PX * floorplanUnitsPerPixel}

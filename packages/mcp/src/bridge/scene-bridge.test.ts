@@ -4,6 +4,8 @@ import {
   DoorNode,
   ItemNode,
   LevelNode,
+  SCENE_SCHEMA_VERSION,
+  SceneSchemaVersionError,
   SiteNode,
   WallNode,
   ZoneNode,
@@ -430,6 +432,26 @@ describe('SceneBridge', () => {
       bridge.setScene({}, [])
       bridge.loadJSON(str)
       expect(Object.keys(bridge.getNodes()).length).toBe(Object.keys(snap.nodes).length)
+    })
+
+    test('exportJSON stamps the current format version', () => {
+      expect(bridge.exportJSON().schemaVersion).toBe(SCENE_SCHEMA_VERSION)
+    })
+
+    test('loadJSON loads an unstamped (pre-F-04) scene', () => {
+      const { schemaVersion: _drop, ...unstamped } = bridge.exportJSON()
+      bridge.setScene({}, [])
+      bridge.loadJSON(unstamped)
+      expect(Object.keys(bridge.getNodes()).length).toBe(Object.keys(unstamped.nodes).length)
+    })
+
+    test('loadJSON refuses a scene from a newer app and leaves the scene untouched', () => {
+      const snap = bridge.exportJSON()
+      const before = JSON.stringify(bridge.getNodes())
+      expect(() => bridge.loadJSON({ ...snap, schemaVersion: SCENE_SCHEMA_VERSION + 1 })).toThrow(
+        SceneSchemaVersionError,
+      )
+      expect(JSON.stringify(bridge.getNodes())).toBe(before)
     })
 
     test('loadJSON throws on malformed JSON string', () => {

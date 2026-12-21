@@ -5,6 +5,7 @@ import {
   formatLength,
   lengthToUnit,
   lengthUnitFor,
+  parseAngle,
   parseLength,
 } from './units'
 
@@ -154,4 +155,19 @@ describe('parseLength', () => {
       expect(parseLength(formatLength(metres, 'm', { decimals: 4 }), 'ft')).toBeCloseTo(metres, 4)
     }
   })
+})
+
+describe('parseAngle', () => {
+  test('reads degrees, with or without a sign', () => {
+    expect(parseAngle('90')).toBeCloseTo(Math.PI / 2, 12)
+    expect(parseAngle('22.5°')).toBeCloseTo(Math.PI / 8, 12)
+    expect(parseAngle(' 45 deg ')).toBeCloseTo(Math.PI / 4, 12)
+    expect(parseAngle('0')).toBe(0)
+  })
+
+  for (const text of ['', '-90', '90m', '1.2.3', '°', 'ninety']) {
+    test(`rejects ${JSON.stringify(text)}`, () => {
+      expect(parseAngle(text)).toBeNull()
+    })
+  }
 })
