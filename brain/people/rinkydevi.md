@@ -9,12 +9,11 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 ## Now
 - `P1-G01`: vector plan symbols for 24 items (0019, this PR); 86 items still on PNGs.
 - `F-07`: metadata standard done (0017, this PR). Storage/CDN half waits on the storage choice.
-- `P1-F01` mixed mode (plan in ft-in, details in mm): waits on what counts as a "detail".
+- `P1-F01`: side-panel lengths in project units (this PR). Mixed mode (plan in ft-in, details in mm) still waits on what counts as a "detail".
 - Fortune7: `DOT-29` supervisor board and `DOT-39` back-office panel, paired with Yash (due 2026-12-18).
 
 ## Next
 - `F-07`: storage/CDN, ~20 curated CC0 assets, stop the hot-link to Pascal's catalog bucket. Needs the storage decision first.
-- `P1-F01`: side-panel fields still show m or decimal ft, not the project's units.
 - `P1-G02`–`P1-G03`: the India and UAE packs (need F-07 storage).
 
 ## Blocked / need help
@@ -26,6 +25,7 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 ## Recently done (last 5)
 - 2026-12-20: `P1-G01` first 24 vector plan symbols
 - 2026-12-20: `F-07` asset metadata standard (G10), decision 0017
+- 2026-12-20: `P1-F01` side-panel length fields in the project's units (also closes P1-A08's slider gap)
 - 2026-12-18: merged #14 (window width, ventilators) and #15 (area statement per flat, duplex flats)
 - 2026-12-18: merged #7–#12 to `main` (F-03, P1-D01–D04, P1-C01, P1-F01, and the 2D build-click fix #12)
 - 2026-12-18: `#12` fix: 2D build tools ignored clicks inside rooms; doors and windows couldn't be placed in 2D (upstream bug)
