@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import type { SceneGraph } from '@pascal-app/core/clone-scene-graph'
+import { SCENE_SCHEMA_VERSION } from '@pascal-app/core/schema'
 import { SqliteSceneStore } from '../storage/sqlite-scene-store'
 import { SceneNotFoundError } from '../storage/types'
 import { createSceneOperations, type SceneOperations } from './index'
@@ -46,6 +47,25 @@ describe('restoreSceneRevision', () => {
 
   test('is reported as available when the store keeps history', () => {
     expect(operations.canReadSceneRevisions).toBe(true)
+  })
+
+  test('upgrades a version saved before the current scene format', async () => {
+    // Written straight to the store, the way a pre-F-04 build left it: no stamp.
+    await store.save({ id: 'flat', name: 'Flat', graph: graphWith(['site_a']) })
+    await operations.saveScene({
+      id: 'flat',
+      name: 'Flat',
+      graph: graphWith(['site_b']),
+      expectedVersion: 1,
+    })
+    const old = await store.getRevision('flat', 1)
+    expect((old?.graph as { schemaVersion?: number }).schemaVersion).toBeUndefined()
+
+    await operations.restoreSceneRevision('flat', 1, { authorKind: 'user' })
+
+    const loaded = await operations.loadStoredScene('flat')
+    expect(Object.keys(loaded?.graph.nodes ?? {})).toEqual(['site_a'])
+    expect((loaded?.graph as { schemaVersion?: number }).schemaVersion).toBe(SCENE_SCHEMA_VERSION)
   })
 
   test('brings back an old graph as a new version without losing the newer one', async () => {

@@ -127,6 +127,13 @@ Verified against the running app: deleting a wall hits `/autosave` and leaves th
 scene at v1, restoring from the panel produced v6 "restored from v1", the graph
 came back and nothing bounced back as a save.
 
+**2026-12-21, on meeting F-04.** `main` now stamps and upgrades every scene
+that goes through `SceneOperations.saveScene`. Restore called the store
+directly, so a version written before a format change would have come back
+in its old shape, unstamped. It goes through `saveScene` now; the test saves
+an unstamped v1 straight to the store, restores it and reads back
+`schemaVersion: 1`. Without the fix that test reads `undefined`.
+
 
 ## 2026-12-16 — the three blockers, fixed
 

@@ -372,7 +372,9 @@ class SceneOperationsFacade implements SceneOperations {
       throw new SceneNotFoundError(`Scene "${id}" not found`)
     }
 
-    return store.save({
+    // Through `saveScene`, not the store: a version written before a format
+    // change is upgraded on the way back in, like every other save (F-04).
+    return this.saveScene({
       id,
       name: current.name,
       graph: revision.graph,
