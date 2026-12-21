@@ -8,13 +8,22 @@ describe('catalog items tagged for a region', () => {
   const curated = CATALOG_ITEMS.filter((item) => item.regions?.length)
 
   test('meet the asset metadata standard', () => {
-    for (const item of curated) expect({ id: item.id, gaps: assetMetadataGaps(item) }).toEqual({ id: item.id, gaps: [] })
+    for (const item of curated) {
+      expect({ id: item.id, gaps: assetMetadataGaps(item) }).toEqual({ id: item.id, gaps: [] })
+    }
   })
 
   test("use room types from their regions' packs", () => {
     for (const item of curated) {
-      const known = new Set(item.regions!.flatMap((r) => getRegionPack(r).roomTypes.map((t) => t.id)))
-      for (const roomType of item.roomTypes ?? []) expect({ id: item.id, roomType, known: known.has(roomType) }).toEqual({ id: item.id, roomType, known: true })
+      const packs = (item.regions ?? []).map(getRegionPack)
+      const known = new Set(packs.flatMap((pack) => pack.roomTypes.map((type) => type.id)))
+      for (const roomType of item.roomTypes ?? []) {
+        expect({ id: item.id, roomType, known: known.has(roomType) }).toEqual({
+          id: item.id,
+          roomType,
+          known: true,
+        })
+      }
     }
   })
 })

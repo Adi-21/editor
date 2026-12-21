@@ -119,10 +119,11 @@ const assetSchema = z.object({
     .optional(), // undefined = can't place things on it
   interactive: interactiveSchema.optional(),
   // --- Asset metadata standard (G10, F-07) ---
-  // All optional so saved scenes and the inherited catalog keep loading (G3).
-  // `dimensions` (true size), `category`, `floorPlanUrl` (2D symbol) and `src` (3D model) above
-  // complete it. `assetMetadataGaps` lists what an asset is still missing.
-  // Region packs the asset belongs to. Unset = not curated for any region yet.
+  // With `dimensions`, `category`, `floorPlanUrl` (2D) and `src` (3D) above, these complete it.
+  // Optional so saved scenes and the inherited catalog keep loading (G3);
+  // `assetMetadataGaps` lists what an asset still lacks.
+
+  // Region packs the asset is curated for. Unset = none yet.
   regions: z.array(RegionIdSchema).optional(),
   // Room type ids from those regions' packs (e.g. 'pooja', 'majlis').
   roomTypes: z.array(z.string()).optional(),
