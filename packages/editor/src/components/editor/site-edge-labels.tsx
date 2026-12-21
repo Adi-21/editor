@@ -1,7 +1,13 @@
 'use client'
 
 import type { SiteNode } from '@pascal-app/core'
-import { formatLength, lengthUnitFor, sceneRegistry, useScene } from '@pascal-app/core'
+import {
+  formatLength,
+  lengthFormatFor,
+  lengthUnitFor,
+  sceneRegistry,
+  useScene,
+} from '@pascal-app/core'
 import { getSceneTheme, useViewer } from '@pascal-app/viewer'
 import { Html } from '@react-three/drei'
 import { createPortal, useFrame } from '@react-three/fiber'
@@ -74,7 +80,7 @@ export function SiteEdgeLabels() {
               textShadow: `-1.5px -1.5px 0 ${shadowColor}, 1.5px -1.5px 0 ${shadowColor}, -1.5px 1.5px 0 ${shadowColor}, 1.5px 1.5px 0 ${shadowColor}, 0 0 4px ${shadowColor}, 0 0 4px ${shadowColor}`,
             }}
           >
-            {formatLength(edge.dist, lengthUnitFor(unit))}
+            {formatLength(edge.dist, lengthUnitFor(unit), lengthFormatFor(unit))}
           </div>
         </Html>
       ))}

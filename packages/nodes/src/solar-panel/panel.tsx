@@ -4,6 +4,7 @@ import {
   type AnyNode,
   type AnyNodeId,
   formatLength,
+  lengthFormatFor,
   lengthUnitFor,
   type RoofSegmentNode,
   SOLAR_PANEL_PRESET_LABELS,
@@ -181,7 +182,7 @@ export default function SolarPanelPanel() {
 
   const activePreset = node.panelTypePreset
   const formatDims = (w: number, h: number) =>
-    `${formatLength(w, lengthUnitFor(unit))} × ${formatLength(h, lengthUnitFor(unit))}`
+    `${formatLength(w, lengthUnitFor(unit), lengthFormatFor(unit))} × ${formatLength(h, lengthUnitFor(unit), lengthFormatFor(unit))}`
 
   return (
     <PanelWrapper

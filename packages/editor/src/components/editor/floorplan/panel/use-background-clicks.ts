@@ -1,10 +1,16 @@
 'use client'
 
-import { type AnyNodeId, formatLength, lengthUnitFor, useScene } from '@pascal-app/core'
+import {
+  type AnyNodeId,
+  formatLength,
+  isImperialSystem,
+  lengthFormatFor,
+  lengthUnitFor,
+  useScene,
+} from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { type MouseEvent as ReactMouseEvent, useCallback } from 'react'
 import useEditor from '../../../../store/use-editor'
-import { snapWallDraftPoint } from '../../../tools/wall/wall-drafting'
 import { resolveFloorplanBackgroundSelection } from '../../floorplan-background-selection'
 import { useFloorplanBackgroundPlacement } from '../../use-floorplan-background-placement'
 import { useFloorplanHitTesting } from '../../use-floorplan-hit-testing'
@@ -33,7 +39,6 @@ type UseFloorplanBackgroundClicksInput = Pick<
   | 'fences'
   | 'walls'
   | 'levelNode'
-  | 'draftStart'
   | 'fenceDraftStart'
   | 'setFenceDraftStart'
   | 'setFenceDraftEnd'
@@ -91,7 +96,6 @@ type UseFloorplanBackgroundClicksInput = Pick<
     | 'handleCeilingPlacementConfirm'
     | 'handleZonePlacementPoint'
     | 'handleZonePlacementConfirm'
-    | 'handleWallPlacementPoint'
   >
 
 export function useFloorplanBackgroundClicks({
@@ -104,7 +108,6 @@ export function useFloorplanBackgroundClicks({
   fences,
   walls,
   levelNode,
-  draftStart,
   fenceDraftStart,
   setFenceDraftStart,
   setFenceDraftEnd,
@@ -155,7 +158,6 @@ export function useFloorplanBackgroundClicks({
   handleCeilingPlacementConfirm,
   handleZonePlacementPoint,
   handleZonePlacementConfirm,
-  handleWallPlacementPoint,
 }: UseFloorplanBackgroundClicksInput) {
   const { getFloorplanHitIdAtPoint, getFloorplanSelectionIdsInBounds } = useFloorplanHitTesting({
     ceilingPolygons: displayCeilingPolygons,
@@ -187,7 +189,6 @@ export function useFloorplanBackgroundClicks({
     getSnappedFloorplanPoint,
     handleCeilingPlacementPoint,
     handleSlabPlacementPoint,
-    handleWallPlacementPoint,
     handleZonePlacementPoint,
     isCeilingBuildActive,
     isFenceBuildActive,
@@ -205,7 +206,6 @@ export function useFloorplanBackgroundClicks({
     setRoofDraftStart,
     shiftPressed,
     snapPolygonDraftPoint,
-    snapWallDraftPoint,
     toPoint2D,
     walls,
   })
@@ -252,14 +252,16 @@ export function useFloorplanBackgroundClicks({
           end: planPoint,
           measuredLengthUnits,
         })
-        setReferenceScaleValue(formatLength(measuredLengthUnits, lengthUnitFor(unit)))
-        setReferenceScaleUnit(unit === 'imperial' ? 'ft' : 'm')
+        setReferenceScaleValue(
+          formatLength(measuredLengthUnits, lengthUnitFor(unit), lengthFormatFor(unit)),
+        )
+        setReferenceScaleUnit(isImperialSystem(unit) ? 'ft' : 'm')
         setReferenceScaleDraft(null)
         setCursorPoint(null)
         return
       }
 
-      if (handleBackgroundPlacementClick(planPoint, event, draftStart)) {
+      if (handleBackgroundPlacementClick(planPoint, event)) {
         return
       }
 
@@ -325,7 +327,6 @@ export function useFloorplanBackgroundClicks({
       }
     },
     [
-      draftStart,
       getPlanPointFromClientPoint,
       handleBackgroundPlacementClick,
       canSelectElementFloorplanGeometry,

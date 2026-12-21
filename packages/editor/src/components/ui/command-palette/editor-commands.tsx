@@ -1,7 +1,7 @@
 'use client'
 
 import type { AnyNodeId } from '@pascal-app/core'
-import { LevelNode, useScene } from '@pascal-app/core'
+import { LevelNode, stampSceneGraph, useScene } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import {
   AppWindow,
@@ -360,7 +360,8 @@ export function EditorCommands() {
         execute: () =>
           run(() => {
             const { nodes, rootNodeIds } = useScene.getState()
-            const blob = new Blob([JSON.stringify({ nodes, rootNodeIds }, null, 2)], {
+            const graph = stampSceneGraph({ nodes, rootNodeIds })
+            const blob = new Blob([JSON.stringify(graph, null, 2)], {
               type: 'application/json',
             })
             const url = URL.createObjectURL(blob)
@@ -401,10 +402,10 @@ export function EditorCommands() {
       },
       {
         id: 'editor.export.screenshot',
-        label: 'Take Screenshot',
+        label: 'Screenshot the 3D View',
         group: 'Export & Share',
         icon: <Camera className="h-4 w-4" />,
-        keywords: ['screenshot', 'capture', 'image', 'photo', 'png'],
+        keywords: ['screenshot', 'capture', '3d', 'photo', 'png', 'view'],
         execute: () =>
           run(() => {
             const canvas = document.querySelector('canvas')

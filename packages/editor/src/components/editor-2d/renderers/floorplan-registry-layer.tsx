@@ -137,9 +137,13 @@ export const FloorplanRegistryLayer = memo(function FloorplanRegistryLayer() {
   const [hoveredHandleId, setHoveredHandleId] = useState<string | null>(null)
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
 
+  // While a build tool is active, a click on something already drawn (a room's floor, a wall)
+  // belongs to the tool, not to selection: otherwise you can't start a wall inside a room or
+  // put a door on a wall. Let the event reach the plan's placement handlers.
   const handleSelect = useCallback(
     (id: AnyNodeId, event: React.PointerEvent<SVGGElement>) => {
       if (event.button !== 0) return
+      if (useEditor.getState().mode === 'build') return
       event.stopPropagation()
       setSelection({ selectedIds: [id] })
     },
@@ -147,6 +151,7 @@ export const FloorplanRegistryLayer = memo(function FloorplanRegistryLayer() {
   )
 
   const handleClickStop = useCallback((event: React.MouseEvent<SVGGElement>) => {
+    if (useEditor.getState().mode === 'build') return
     event.stopPropagation()
   }, [])
 

@@ -112,7 +112,7 @@ setPluginDiscovery(async () => {
 
 `apiVersion: 1` covers the surface above. The host bumps the major when it removes or changes the shape of an existing field. New optional fields don't bump. The plan is to keep additions backwards-compatible as long as possible — the bump is the escape hatch, not the default.
 
-A plugin's own data versioning is `schemaVersion` on each `NodeDefinition`. The host doesn't migrate; the plugin's `migrate(node, fromVersion)` (future) handles its own legacy persisted nodes.
+A plugin's own data versioning is `schemaVersion` on each `NodeDefinition`. The host doesn't migrate plugin nodes; the plugin's `migrate(node, fromVersion)` (future) handles its own legacy persisted nodes. Built-in kinds are versioned per scene instead ([scene-versioning](scene-versioning.md)).
 
 ## What's *not* a plugin contribution (yet)
 

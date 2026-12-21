@@ -2,6 +2,7 @@ import {
   type AnyNode,
   type AnyNodeId,
   type DoorNode,
+  deferSpaceDetection,
   getScaledDimensions,
   getWallCurveFrameAt,
   getWallCurveLength,
@@ -21,6 +22,7 @@ export type WallPlanPoint = [number, number]
 export const WALL_GRID_STEP = 0.5
 export const WALL_JOIN_SNAP_RADIUS = 0.35
 export const WALL_MIN_LENGTH = 0.01
+export const WALL_JOIN_TOLERANCE = 0.001
 const DEFAULT_WALL_ANGLE_SNAP_STEP = Math.PI / 4
 
 const WALL_ANGLE_SNAP_BY_GRID_STEP: Record<number, number> = {
@@ -65,10 +67,13 @@ export function snapPointTo45Degrees(
   const snappedAngle = Math.round(angle / angleStep) * angleStep
   const distance = Math.sqrt(dx * dx + dz * dz)
 
-  return snapPointToGrid(
-    [start[0] + Math.cos(snappedAngle) * distance, start[1] + Math.sin(snappedAngle) * distance],
+  // Step from the start, not to the grid: a start that is off the grid (after a typed length)
+  // would otherwise bend a square wall.
+  const [stepX, stepZ] = snapPointToGrid(
+    [Math.cos(snappedAngle) * distance, Math.sin(snappedAngle) * distance],
     step,
   )
+  return [start[0] + stepX, start[1] + stepZ]
 }
 
 export function getWallAngleSnapStep(step = getWallGridStep()): number {
@@ -86,7 +91,9 @@ function projectPointOntoWall(point: WallPlanPoint, wall: WallNode): WallPlanPoi
   }
 
   const t = ((point[0] - x1) * dx + (point[1] - z1) * dz) / lengthSquared
-  if (t <= 0 || t >= 1) {
+  // At a corner the corner itself is the match; splitting there would leave a zero-length wall.
+  const margin = WALL_JOIN_TOLERANCE / Math.sqrt(lengthSquared)
+  if (t <= margin || t >= 1 - margin) {
     return null
   }
 
@@ -131,9 +138,12 @@ function findWallIntersection(
     const projected = projectPointOntoWall(point, wall)
     if (!projected) continue
 
+    // Points arrive already snapped, so a join further away would only move a typed length.
+    // Curved walls are the exception: points snap to the curve, but the split is on its chord.
+    const joinRadius = isCurvedWall(wall) ? WALL_JOIN_SNAP_RADIUS : WALL_JOIN_TOLERANCE
     const candidateDistanceSquared = distanceSquared(point, projected)
     if (
-      candidateDistanceSquared > WALL_JOIN_SNAP_RADIUS * WALL_JOIN_SNAP_RADIUS ||
+      candidateDistanceSquared > joinRadius * joinRadius ||
       candidateDistanceSquared >= bestDistanceSquared
     ) {
       continue
@@ -397,10 +407,16 @@ export function isWallLongEnough(start: WallPlanPoint, end: WallPlanPoint): bool
   return distanceSquared(start, end) >= WALL_MIN_LENGTH * WALL_MIN_LENGTH
 }
 
+// Splitting existing walls and adding the new one are separate store writes; detect rooms once,
+// after all of them (otherwise a room vanishes mid-edit and loses its name and type).
 export function createWallOnCurrentLevel(
   start: WallPlanPoint,
   end: WallPlanPoint,
 ): WallNode | null {
+  return deferSpaceDetection(() => createWall(start, end))
+}
+
+function createWall(start: WallPlanPoint, end: WallPlanPoint): WallNode | null {
   const currentLevelId = useViewer.getState().selection.levelId
   const { createNode, createNodes, deleteNode, nodes } = useScene.getState()
   const { updateNodes } = useScene.getState()

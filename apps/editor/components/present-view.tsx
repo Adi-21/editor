@@ -1,6 +1,10 @@
 'use client'
 
-import { useScene } from '@pascal-app/core'
+import {
+  type SceneGraph as CoreSceneGraph,
+  isSceneSchemaVersionError,
+  useScene,
+} from '@pascal-app/core'
 import { ExportManager, PaletteStrip, type SceneGraph, useScenePalette } from '@pascal-app/editor'
 import { useViewer, Viewer } from '@pascal-app/viewer'
 import { OrbitControls } from '@react-three/drei'
@@ -52,6 +56,7 @@ export function PresentView({ graph, meta }: PresentViewProps) {
   const [busy, setBusy] = useState<'glb' | 'usdz' | 'ar' | null>(null)
   const [copied, setCopied] = useState(false)
   const [revealed, setRevealed] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const arUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -64,7 +69,16 @@ export function PresentView({ graph, meta }: PresentViewProps) {
   useEffect(() => {
     // Drive the standalone viewer directly off the core scene store — no editor
     // selection/tool state on a read-only present surface.
-    useScene.getState().setScene(graph.nodes as never, graph.rootNodeIds as never)
+    try {
+      useScene.getState().loadSceneGraph(graph as CoreSceneGraph)
+    } catch (error) {
+      console.error('[present] scene could not be loaded', error)
+      setLoadError(
+        isSceneSchemaVersionError(error) && error.isNewer
+          ? 'This home was saved by a newer version of the app. Reload the page to see it.'
+          : 'This home couldn’t be opened. Reload the page to try again.',
+      )
+    }
     return () => {
       useScene.getState().clearScene()
       if (arUrlRef.current) {
@@ -153,9 +167,9 @@ export function PresentView({ graph, meta }: PresentViewProps) {
         to stare at while the viewer bundle and the WebGL pipeline came up.
       */}
       <div
-        aria-hidden={revealed}
+        aria-hidden={revealed && !loadError}
         className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-background transition-opacity duration-700 ${
-          revealed ? 'opacity-0' : 'opacity-100'
+          revealed && !loadError ? 'opacity-0' : 'opacity-100'
         }`}
       >
         <div className="flex flex-col items-center gap-2 text-center">
@@ -163,15 +177,19 @@ export function PresentView({ graph, meta }: PresentViewProps) {
             Beeaver
           </p>
           <h2 className="font-semibold text-lg">{meta.name}</h2>
-          <p className="text-muted-foreground text-sm">Preparing your walkthrough…</p>
+          <p className="text-muted-foreground text-sm" role={loadError ? 'alert' : undefined}>
+            {loadError ?? 'Preparing your walkthrough…'}
+          </p>
         </div>
-        <div
-          className="h-0.5 w-40 overflow-hidden rounded-full bg-border"
-          role="progressbar"
-          aria-label="Loading the scene"
-        >
-          <div className="h-full w-1/3 animate-[present-sweep_1.4s_ease-in-out_infinite] rounded-full bg-brand" />
-        </div>
+        {!loadError && (
+          <div
+            className="h-0.5 w-40 overflow-hidden rounded-full bg-border"
+            role="progressbar"
+            aria-label="Loading the scene"
+          >
+            <div className="h-full w-1/3 animate-[present-sweep_1.4s_ease-in-out_infinite] rounded-full bg-brand" />
+          </div>
+        )}
       </div>
 
       {/* Top-left: identity + back to editor */}

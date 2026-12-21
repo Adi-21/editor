@@ -3,12 +3,7 @@
 import { ShareMenu, ThemeSwitcher } from '@pascal-app/editor'
 import Link from 'next/link'
 import { DayNightArc } from './day-night-arc'
-import {
-  PresentButton,
-  PreviewButton,
-  ViewModeControl,
-  WalkthroughButton,
-} from './viewer-toolbar'
+import { PresentButton, PreviewButton, ViewModeControl, WalkthroughButton } from './viewer-toolbar'
 
 interface SceneTopBarProps {
   /** Omitted on the local `/` editor (unsaved). */
@@ -70,7 +65,7 @@ export function SceneTopBar({ sceneId, sceneName }: SceneTopBarProps) {
         </div>
         <div className="flex items-center rounded-xl border border-border bg-background/60 px-1">
           <PresentButton />
-          <ShareMenu />
+          <ShareMenu projectName={sceneName} />
         </div>
       </div>
     </header>

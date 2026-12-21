@@ -1,3 +1,34 @@
+## 2026-12-21 · P1-B01 · Wall chaining, typed length and angle, room auto-close
+
+- **Did:** F-04 merged (PR #20) → `done`. Swapped the order of P1-B01 and P1-B02: alignment needs to know the run's direction.
+  - `packages/editor/src/store/use-wall-draft.ts`: one draft for 2D and 3D ([0019](../../decisions/0019-one-wall-draft-typed-angles.md)). `tools/wall/wall-draft-geometry.ts`: the pure part.
+  - Bar in the bottom menu (`action-menu/wall-draft-tray.tsx`): live length and angle, typed to set them, and Finish. Any digit goes to Length, Tab to Angle, Enter places. With no pointer movement a typed length turns a right angle, so four lengths make a room. On phones the bar shows only while drawing.
+  - The 2D plan shows the length on the wall being drawn. `parseAngle` added to the units module.
+- **Result:** ready for review. Unit tests 899 pass (32 new), check-types 9/9, build passes, e2e 16/16 (3 new). Checked with a GPU in 2D, 3D, split and a 390 px touch screen: 3 walls drawn in split give 3; a room typed in 3D at 30° closes; undo mid-run steps back one corner.
+- **Fixed on the way:**
+  - Split view created every 2D-drawn wall twice. Slab and fence still do: [issue](../../issues/split-view-draws-slabs-and-fences-twice.md).
+  - Walls from an off-grid corner came out crooked, because the angle snap rounded to the grid afterwards. Fences share the fix.
+  - A corner within rounding error of a wall's end split that wall and left a zero-length one.
+- **Learned:** Playwright can run 3D on a Mac (flags in the issue above), so 3D tools can be checked without Chrome by hand.
+- **Next:** P1-B02 on top of this draft.
+
+## 2026-12-21 · F-04 · Saved scenes carry a format version; migrations and fixtures in CI
+
+- **Did:** development now happens in Dotslashlab/metasiti. Local `main` fast-forwarded to its `dc6b0564a`, no conflicts.
+  - Core: `packages/core/src/schema/scene-version.ts` (`SCENE_SCHEMA_VERSION = 1`, `sceneMigrations`, `migrateSceneGraph`, `stampSceneGraph`, `SceneSchemaVersionError`) and `useScene.loadSceneGraph`. `migrateNodes` is now `repairNodes`: idempotent, runs on every load.
+  - Every writer stamps and every reader migrates: autosave, both JSON exports, templates, the share page, live updates, `/api/scenes`, and the MCP save/load/variant/photo tools. The table is in the [wiki page](../../../wiki/architecture/scene-versioning.md).
+  - Fixtures: 3 pre-F-04 scenes (a real May-2026 scene with neutral names, a walls-only plan with nested site children, generated legacy shapes) and 1 in today's format. Each must migrate, load with every node valid, lose nothing, and reload unchanged.
+- **Result:** ready for review. Unit tests 867 pass, check-types 9/9, build passes, e2e 13/13, Biome clean on changed files. Checked in headless Chromium: template and drawn room stored with the stamp, export stamped, old file imports, a version-99 scene shows a message with no write and unchanged data.
+- **Fixed on the way:**
+  - A scene that failed to load was replaced by an empty one, which autosave then wrote over the real scene. A failed load now shows an error and keeps autosave off.
+  - Settings → Load Build refused old exports the editor itself can open, because it validated nodes before the load-time repairs.
+  - A roof segment saved with `roofHeight` and no `children` lost its pitch repair (`use-scene.ts`, `repairNodes`).
+  - A live update that failed to apply still advanced the editor's save version, so the next save could overwrite it.
+- **Learned:**
+  - zod strips unknown keys, so every schema a graph passes through has to list `schemaVersion`.
+  - The MCP server never registers node kinds, so per-kind `NodeDefinition.migrate` can't cover it ([0018](../../decisions/0018-scene-format-versioning.md)).
+- **Next:** PR for F-04. P1-K01 (version history, unmerged) should stamp its checkpoints and load them with `loadSceneGraph`. Then P1-B02.
+
 ## 2026-12-10 · F-02 · Units module; lengths and areas follow the unit toggle everywhere
 
 - **Did:** F-06 merged (PR #4) → `done`.

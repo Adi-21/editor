@@ -11,6 +11,7 @@ import {
   getWallSurfacePolygon,
   type ItemNode,
   isCurvedWall,
+  lengthFormatFor,
   lengthUnitFor,
   type Point2D,
   pointToKey,
@@ -532,8 +533,8 @@ function WallMeasurementAnnotation({ wall }: { wall: WallNode }) {
     }
     return total
   }, [guide, wall])
-  const label = formatLength(length, lengthUnitFor(unit))
-  const heightLabel = `H ${formatLength(wall.height ?? DEFAULT_WALL_HEIGHT, lengthUnitFor(unit))}`
+  const label = formatLength(length, lengthUnitFor(unit), lengthFormatFor(unit))
+  const heightLabel = `H ${formatLength(wall.height ?? DEFAULT_WALL_HEIGHT, lengthUnitFor(unit), lengthFormatFor(unit))}`
 
   if (!(guide && Number.isFinite(length) && length >= 0.01)) return null
 

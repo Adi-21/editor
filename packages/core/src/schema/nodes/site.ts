@@ -30,12 +30,33 @@ export const SiteNode = BaseNode.extend({
       [-15, 15],
     ],
   }),
+  // Project-level region (F-03). Optional with a default, so old scenes keep loading (G3).
+  region: z.enum(['IN', 'AE']).optional().default('IN'),
+  // Display units for this project (P1-F01). Unset = the region pack's plan units.
+  units: z
+    .object({
+      length: z.enum(['ft-in', 'ft', 'in', 'm', 'cm', 'mm']),
+      area: z.enum(['sqm', 'sqft', 'sqyd']),
+      inchFraction: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(4),
+        z.literal(8),
+        z.literal(16),
+      ]),
+    })
+    .optional(),
+  // Common-area loading in % for super built-up area (P1-D04). Unset until someone enters it.
+  areaLoading: z.number().min(0).optional(),
   // terrain: TerrainData,
   children: z.array(z.string()).default([]),
 }).describe(
   dedent`
   Site node - used to represent a site
   - polygon: polygon data
+  - region: region pack id ('IN' or 'AE') that sets units, openings and room names
+  - areaLoading: common-area loading in % for super built-up area (optional)
+  - units: display units for the project (optional; defaults from the region)
   - children: array of child node ids (buildings, items)
   `,
 )

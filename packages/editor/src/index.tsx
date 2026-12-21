@@ -81,7 +81,6 @@ export {
   DEFAULT_STAIR_WIDTH,
 } from './components/tools/stair/stair-defaults'
 export {
-  createWallOnCurrentLevel,
   getWallGridStep,
   isWallLongEnough,
   snapPointToGrid,
@@ -107,12 +106,13 @@ export { SegmentedControl } from './components/ui/controls/segmented-control'
 export { SliderControl } from './components/ui/controls/slider-control'
 export { ToggleControl } from './components/ui/controls/toggle-control'
 export { FloatingLevelSelector } from './components/ui/floating-level-selector'
+export {
+  FloorplanExportDialog,
+  type FloorplanExportDialogProps,
+} from './components/ui/floorplan-export-dialog'
 export { CATALOG_ITEMS } from './components/ui/item-catalog/catalog-items'
 // Item collections UI — used by the kind-owned ItemPanel in nodes/.
 export { CollectionsPopover } from './components/ui/panels/collections/collections-popover'
-// Phase 5 Stage E — kinds with bespoke editors (slab holes list,
-// ceiling height presets, etc.) use `parametrics.customPanel` to mount
-// a kind-owned panel and need PanelWrapper for the chrome.
 export { PanelWrapper } from './components/ui/panels/panel-wrapper'
 // Presets popover — used by kind-owned door / window panels for their
 // hardware / type / opening presets.
@@ -185,6 +185,26 @@ export {
   type FloorplanStairEntry,
   type FloorplanStairSegmentEntry,
 } from './lib/floorplan'
+// Phase 5 Stage E — kinds with bespoke editors (slab holes list,
+// ceiling height presets, etc.) use `parametrics.customPanel` to mount
+// a kind-owned panel and need PanelWrapper for the chrome.
+export {
+  exportFloorplanPdf,
+  FloorplanExportError,
+  type FloorplanPdfRequest,
+  type FloorplanPdfResult,
+  type FloorplanSheetFields,
+  measureFloorplanContent,
+} from './lib/floorplan/floorplan-export'
+export {
+  formatSheetScale,
+  type PaperSize,
+  resolveSheetLayout,
+  type SheetColourMode,
+  type SheetLayout,
+  type SheetOrientation,
+  type SheetScale,
+} from './lib/floorplan/sheet-layout'
 export {
   buildRoofSurfaceMaterialPatch,
   buildSingleSurfaceMaterialPatch,
@@ -224,3 +244,9 @@ export {
   usePaletteViewRegistry,
 } from './store/use-palette-view-registry'
 export { useUploadStore } from './store/use-upload'
+export {
+  cancelWallDraft,
+  clickWallDraft,
+  moveWallDraft,
+  useWallDraft,
+} from './store/use-wall-draft'

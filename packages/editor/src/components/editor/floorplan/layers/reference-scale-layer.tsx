@@ -1,7 +1,7 @@
 'use client'
 
-import type { GuideNode } from '@pascal-app/core'
-import { formatLength, lengthUnitFor } from '@pascal-app/core'
+import type { GuideNode, UnitSystem } from '@pascal-app/core'
+import { formatLength, lengthFormatFor, lengthUnitFor } from '@pascal-app/core'
 import type { GuideUiState } from '../../../../store/use-editor'
 import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { toSvgX, toSvgY } from '../geometry'
@@ -108,7 +108,7 @@ export function FloorplanReferenceScaleLayer({
   guideUi: Record<string, GuideUiState>
   guides: GuideNode[]
   palette: FloorplanPalette
-  unit: 'metric' | 'imperial'
+  unit: UnitSystem
   unitsPerPixel: number
 }) {
   const visibleReferences = guides
@@ -134,7 +134,7 @@ export function FloorplanReferenceScaleLayer({
         <FloorplanReferenceScaleLine
           end={draft.cursor}
           isDraft
-          label={`Ref ${formatLength(Math.hypot(draft.cursor[0] - draft.start[0], draft.cursor[1] - draft.start[1]), lengthUnitFor(unit))}`}
+          label={`Ref ${formatLength(Math.hypot(draft.cursor[0] - draft.start[0], draft.cursor[1] - draft.start[1]), lengthUnitFor(unit), lengthFormatFor(unit))}`}
           palette={palette}
           start={draft.start}
           unitsPerPixel={unitsPerPixel}
