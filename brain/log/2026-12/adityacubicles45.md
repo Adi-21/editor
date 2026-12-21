@@ -1,3 +1,33 @@
+## 2026-12-22 — F-07, a missing step in the asset storage deploy notes
+
+**What was wrong.** DEPLOY.md (from #23) said to point
+`NEXT_PUBLIC_ASSETS_CDN_URL` at the new `assets` bucket and redeploy. That
+variable is the prefix for every relative asset path, not only catalog items
+(`resolveCdnUrl` in `packages/viewer/src/lib/asset-url.ts`). The material
+library has 209 texture paths under `/material/` and the MCP server's
+built-in catalog has 23 items under `/items/`. Followed as written, the
+steps would have pointed all of them at an empty bucket.
+
+**What changed.** Docs only. DEPLOY.md gains a step to copy
+`apps/editor/public/material` and `apps/editor/public/items` into the bucket
+before the variable is set, and a line on content types. `.env.example` says
+the same in short.
+
+**Checked.** Every one of the 209 texture paths and 46 MCP item paths exists
+under `apps/editor/public/`. All of those files are under the bucket's 50 MB
+limit (largest 10.7 MB) and of a type it allows. The 110 catalog items all
+use absolute URLs, so they are not affected.
+
+**Found on the way.** With the variable empty, relative paths fall back to
+`https://editor.pascal.app`, which serves both a texture and an MCP item
+today (HTTP 200, checked 2026-12-22). So a deploy with the variable empty
+already depends on Pascal's site for textures, the same risk F-07 is about.
+
+**Not done / not verified.** Nothing was uploaded; there is no bucket yet.
+Whether the files in `public/items` are covered by G10's licence question is
+open and is @rinkydevi's call. An upload tool's default content type for
+`.glb` was not tested against the bucket.
+
 ## 2026-12-17 — P1-J02, the plan image
 
 **What it is.** Share → Plan image, and `Export Plan as Image` in the

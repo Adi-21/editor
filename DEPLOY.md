@@ -107,8 +107,22 @@ Our own assets go in Supabase Storage, in the same project as the scenes
 2. Upload files to `items/<asset-id>/model.glb`, `thumbnail.webp`,
    `floor-plan.png`, and give the catalog entry relative paths
    (`src: '/items/<asset-id>/model.glb'`).
-3. Set `NEXT_PUBLIC_ASSETS_CDN_URL` to
+3. Copy `apps/editor/public/material` and `apps/editor/public/items` into the
+   bucket at the same paths (`material/...`, `items/...`). Do this before
+   step 4: that variable goes in front of **every** relative asset path, not
+   only the catalog's. The material library's textures (`/material/...`, 209
+   files) and the MCP server's built-in items (`/items/<id>/...`, 23 items)
+   use it too, and would point at files the bucket does not have.
+4. Set `NEXT_PUBLIC_ASSETS_CDN_URL` to
    `https://<project>.supabase.co/storage/v1/object/public/assets` and redeploy.
+
+Send each file with its real content type (`model/gltf-binary` for `.glb`).
+The bucket refuses any type outside its list.
+
+While the variable is empty, relative paths load from
+`https://editor.pascal.app` (the fallback in
+`packages/viewer/src/lib/asset-url.ts`), so textures and the MCP items depend
+on Pascal's site until step 4.
 
 Items keep their Pascal URLs until they move (F-07); move only items whose
 licence is known (G10).
