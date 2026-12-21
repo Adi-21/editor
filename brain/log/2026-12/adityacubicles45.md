@@ -87,6 +87,53 @@ rejected by the schema. Both are registry geometry like the walls, so they
 should print — but the first sheet with a door and a dimension chain on it
 is worth a look.
 
+## 2026-12-16 — P1-K01: autosave that leaves a history worth reading
+
+The endpoint F-01 built had no caller, and the editor's autosave was pointed at
+`PUT /api/scenes/[id]` — the checkpoint path. So every one-second debounce bumped
+the version and wrote a `scene_revisions` row. Storage was never the problem;
+history was. A thousand near-identical entries is the same as no history, because
+the one version you want is buried in them.
+
+Split it the way the store already allowed: routine saves go to `/autosave` as
+drafts (same version, no history row, graph still safe within a second), and a
+checkpoint is cut every five minutes of editing. One version per five minutes is
+a list a person can actually scan.
+
+**Restore is additive.** `POST .../revisions/[version]/restore` reads the old
+graph and saves it as a *new* checkpoint, so the version you restored over stays
+in the list and the restore itself can be undone by restoring the one before it.
+There is no path in this feature that destroys a version — which is the point,
+given the Phase 1 exit criterion is "no lost work".
+
+Two things that needed care:
+
+- `save()` refuses to overwrite an existing scene when given an explicit id and
+  no `expectedVersion`. A restore has an id by definition, so it has to pass one:
+  the caller's `If-Match` if there is one, otherwise the version just read. Found
+  by a test, not by reasoning.
+- Applying the restored graph makes the editor store change, which the autosave
+  hook would have sent straight back as a save of what we just fetched. Reused
+  the SSE echo suppression (`lastRemoteGraphJsonRef` + `suppressRemoteSaveUntilRef`)
+  rather than inventing a second mechanism.
+
+Revisions now record `author_kind` and `restored_from_version`. `author_kind` was
+hardcoded `'mcp'`, so the app's own saves would have been labelled as the agent's
+in the history panel — the app routes pass `'user'` now. The sqlite schema had no
+column-migration path, so `addColumnIfMissing` reads `PRAGMA table_info` first;
+there is a test that opens a database written before the column existed.
+
+Verified against the running app: deleting a wall hits `/autosave` and leaves the
+scene at v1, restoring from the panel produced v6 "restored from v1", the graph
+came back and nothing bounced back as a save.
+
+**2026-12-21, on meeting F-04.** `main` now stamps and upgrades every scene
+that goes through `SceneOperations.saveScene`. Restore called the store
+directly, so a version written before a format change would have come back
+in its old shape, unstamped. It goes through `saveScene` now; the test saves
+an unstamped v1 straight to the store, restores it and reads back
+`schemaVersion: 1`. Without the fix that test reads `undefined`.
+
 
 ## 2026-12-16 — the three blockers, fixed
 

@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
       projectId: parsed.data.projectId ?? null,
       graph: parsed.data.graph as never,
       thumbnailUrl: parsed.data.thumbnailUrl ?? null,
+      authorKind: 'user',
     })
     return sceneApiJson(request, meta, {
       status: 201,
