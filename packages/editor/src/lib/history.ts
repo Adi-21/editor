@@ -1,4 +1,5 @@
 import { useLiveNodeOverrides, useLiveTransforms, useScene } from '@pascal-app/core'
+import { refreshWallDraft } from '../store/use-wall-draft'
 
 function refreshSceneAfterHistoryJump() {
   useLiveNodeOverrides.getState().clearAll()
@@ -8,6 +9,7 @@ function refreshSceneAfterHistoryJump() {
   for (const node of Object.values(state.nodes)) {
     state.markDirty(node.id)
   }
+  refreshWallDraft()
 }
 
 export function runUndo() {

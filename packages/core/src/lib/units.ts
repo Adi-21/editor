@@ -358,3 +358,9 @@ export function parseLength(text: string, defaultUnit: LengthUnit): number | nul
     throw error
   }
 }
+
+/** Parses a typed angle in degrees (`90`, `22.5°`, `45 deg`) into radians; `null` if it isn't one. */
+export function parseAngle(text: string): number | null {
+  const match = /^\s*(\d+(?:\.\d*)?|\.\d+)\s*(?:°|deg)?\s*$/i.exec(text)
+  return match ? (Number(match[1]) * Math.PI) / 180 : null
+}

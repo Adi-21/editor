@@ -1,20 +1,13 @@
 'use client'
 
 import { useCallback } from 'react'
-import {
-  createWallOnCurrentLevel,
-  isWallLongEnough,
-  type WallPlanPoint,
-} from '../../../tools/wall/wall-drafting'
+import type { WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { isPointNearPlanPoint, pointsEqual } from '../geometry'
 import type { UseFloorplanDraftsResult } from './use-drafts'
 import type { UseFloorplanPanelStateResult } from './use-panel-state'
 
 type UseFloorplanPlacementHandlersInput = Pick<
   UseFloorplanPanelStateResult,
-  | 'draftStart'
-  | 'setDraftStart'
-  | 'setDraftEnd'
   | 'ceilingDraftPoints'
   | 'setCeilingDraftPoints'
   | 'slabDraftPoints'
@@ -32,9 +25,6 @@ type UseFloorplanPlacementHandlersInput = Pick<
   >
 
 export function useFloorplanPlacementHandlers({
-  draftStart,
-  setDraftStart,
-  setDraftEnd,
   ceilingDraftPoints,
   setCeilingDraftPoints,
   slabDraftPoints,
@@ -181,25 +171,6 @@ export function useFloorplanPlacementHandlers({
     [clearDraft, createZoneOnCurrentLevel, zoneDraftPoints],
   )
 
-  const handleWallPlacementPoint = useCallback(
-    (point: WallPlanPoint) => {
-      if (!draftStart) {
-        setDraftStart(point)
-        setDraftEnd(point)
-        setCursorPoint(point)
-        return
-      }
-
-      if (!isWallLongEnough(draftStart, point)) {
-        return
-      }
-
-      createWallOnCurrentLevel(draftStart, point)
-      clearDraft()
-    },
-    [clearDraft, draftStart, setCursorPoint, setDraftEnd, setDraftStart],
-  )
-
   return {
     handleSlabPlacementPoint,
     handleSlabPlacementConfirm,
@@ -207,7 +178,6 @@ export function useFloorplanPlacementHandlers({
     handleCeilingPlacementConfirm,
     handleZonePlacementPoint,
     handleZonePlacementConfirm,
-    handleWallPlacementPoint,
   }
 }
 

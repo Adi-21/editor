@@ -1,8 +1,14 @@
 'use client'
 
-import { getWallPlanFootprint } from '@pascal-app/core'
+import {
+  formatLength,
+  getWallPlanFootprint,
+  lengthFormatFor,
+  lengthUnitFor,
+} from '@pascal-app/core'
 import { useMemo } from 'react'
 import { getFloorplanWall as getSharedFloorplanWall } from '../../../../lib/floorplan'
+import { normalizeReadableScreenAngle } from '../../../editor-2d/renderers/floorplan-measurements-layer'
 import { isWallLongEnough, type WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { EMPTY_WALL_MITER_DATA } from '../constants'
 import {
@@ -35,6 +41,8 @@ type UseFloorplanSelectionAndDraftsInput = Pick<
   | 'siteVertexDragState'
   | 'cursorPoint'
   | 'floorplanMarqueeState'
+  | 'unit'
+  | 'floorplanSceneRotationDeg'
 > &
   Pick<
     UseFloorplanToolStateResult,
@@ -64,6 +72,8 @@ export function useFloorplanSelectionAndDrafts({
   siteVertexDragState,
   cursorPoint,
   floorplanMarqueeState,
+  unit,
+  floorplanSceneRotationDeg,
   isSlabBuildActive,
   isCeilingBuildActive,
   isZoneBuildActive,
@@ -148,6 +158,18 @@ export function useFloorplanSelectionAndDrafts({
     // Keep the live draft preview cheap; full level-wide mitering here runs on every mouse move.
     return getWallPlanFootprint(draftWall, EMPTY_WALL_MITER_DATA)
   }, [draftEnd, draftStart, levelId])
+  const wallDraftLabel = useMemo(() => {
+    if (!(draftStart && draftEnd && isWallLongEnough(draftStart, draftEnd))) return null
+    const dx = draftEnd[0] - draftStart[0]
+    const dy = draftEnd[1] - draftStart[1]
+    const screenAngleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + floorplanSceneRotationDeg
+    return {
+      x: toSvgX((draftStart[0] + draftEnd[0]) / 2),
+      y: toSvgY((draftStart[1] + draftEnd[1]) / 2),
+      angleDeg: normalizeReadableScreenAngle(screenAngleDeg) - floorplanSceneRotationDeg,
+      text: formatLength(Math.hypot(dx, dy), lengthUnitFor(unit), lengthFormatFor(unit)),
+    }
+  }, [draftEnd, draftStart, floorplanSceneRotationDeg, unit])
   const draftPolygonPoints = useMemo(() => {
     if (isRoofBuildActive && roofDraftStart && roofDraftEnd) {
       const minX = Math.min(roofDraftStart[0], roofDraftEnd[0])
@@ -244,6 +266,7 @@ export function useFloorplanSelectionAndDrafts({
     siteVertexHandles,
     siteMidpointHandles,
     draftPolygonPoints,
+    wallDraftLabel,
     fenceDraftSegment,
     activePolygonDraftPoints,
     polygonDraftPolylinePoints,

@@ -1,3 +1,17 @@
+## 2026-12-21 · P1-B01 · Wall chaining, typed length and angle, room auto-close
+
+- **Did:** F-04 merged (PR #20) → `done`. Swapped the order of P1-B01 and P1-B02: alignment needs to know the run's direction.
+  - `packages/editor/src/store/use-wall-draft.ts`: one draft for 2D and 3D ([0019](../../decisions/0019-one-wall-draft-typed-angles.md)). `tools/wall/wall-draft-geometry.ts`: the pure part.
+  - Bar in the bottom menu (`action-menu/wall-draft-tray.tsx`): live length and angle, typed to set them, and Finish. Any digit goes to Length, Tab to Angle, Enter places. With no pointer movement a typed length turns a right angle, so four lengths make a room. On phones the bar shows only while drawing.
+  - The 2D plan shows the length on the wall being drawn. `parseAngle` added to the units module.
+- **Result:** ready for review. Unit tests 899 pass (32 new), check-types 9/9, build passes, e2e 16/16 (3 new). Checked with a GPU in 2D, 3D, split and a 390 px touch screen: 3 walls drawn in split give 3; a room typed in 3D at 30° closes; undo mid-run steps back one corner.
+- **Fixed on the way:**
+  - Split view created every 2D-drawn wall twice. Slab and fence still do: [issue](../../issues/split-view-draws-slabs-and-fences-twice.md).
+  - Walls from an off-grid corner came out crooked, because the angle snap rounded to the grid afterwards. Fences share the fix.
+  - A corner within rounding error of a wall's end split that wall and left a zero-length one.
+- **Learned:** Playwright can run 3D on a Mac (flags in the issue above), so 3D tools can be checked without Chrome by hand.
+- **Next:** P1-B02 on top of this draft.
+
 ## 2026-12-21 · F-04 · Saved scenes carry a format version; migrations and fixtures in CI
 
 - **Did:** development now happens in Dotslashlab/metasiti. Local `main` fast-forwarded to its `dc6b0564a`, no conflicts.

@@ -3,6 +3,7 @@
 import { emitter, type FenceNode, isCurvedWall, type WallNode } from '@pascal-app/core'
 import { type MouseEvent as ReactMouseEvent, useCallback } from 'react'
 import { getPlanPointDistance } from '../../lib/floorplan'
+import { clickWallDraft } from '../../store/use-wall-draft'
 import { snapFenceDraftPoint } from '../tools/fence/fence-drafting'
 import type { WallPlanPoint } from '../tools/wall/wall-drafting'
 
@@ -32,7 +33,6 @@ type UseFloorplanBackgroundPlacementArgs = {
   getSnappedFloorplanPoint: (point: WallPlanPoint) => WallPlanPoint
   handleCeilingPlacementPoint: (point: WallPlanPoint) => void
   handleSlabPlacementPoint: (point: WallPlanPoint) => void
-  handleWallPlacementPoint: (point: WallPlanPoint) => void
   handleZonePlacementPoint: (point: WallPlanPoint) => void
   isCeilingBuildActive: boolean
   isFenceBuildActive: boolean
@@ -49,12 +49,6 @@ type UseFloorplanBackgroundPlacementArgs = {
   setRoofDraftEnd: React.Dispatch<React.SetStateAction<WallPlanPoint | null>>
   setRoofDraftStart: React.Dispatch<React.SetStateAction<WallPlanPoint | null>>
   shiftPressed: boolean
-  snapWallDraftPoint: (args: {
-    point: WallPlanPoint
-    walls: WallNode[]
-    start?: WallPlanPoint
-    angleSnap: boolean
-  }) => WallPlanPoint
   snapPolygonDraftPoint: (args: {
     point: WallPlanPoint
     start?: WallPlanPoint
@@ -77,7 +71,6 @@ export function useFloorplanBackgroundPlacement({
   getSnappedFloorplanPoint,
   handleCeilingPlacementPoint,
   handleSlabPlacementPoint,
-  handleWallPlacementPoint,
   handleZonePlacementPoint,
   isCeilingBuildActive,
   isFenceBuildActive,
@@ -94,17 +87,12 @@ export function useFloorplanBackgroundPlacement({
   setRoofDraftEnd,
   setRoofDraftStart,
   shiftPressed,
-  snapWallDraftPoint,
   snapPolygonDraftPoint,
   toPoint2D,
   walls,
 }: UseFloorplanBackgroundPlacementArgs) {
   const handleBackgroundPlacementClick = useCallback(
-    (
-      planPoint: WallPlanPoint,
-      event: ReactMouseEvent<SVGSVGElement>,
-      draftStart: WallPlanPoint | null,
-    ) => {
+    (planPoint: WallPlanPoint, event: ReactMouseEvent<SVGSVGElement>) => {
       if (isOpeningPlacementActive) {
         const closest = findClosestWallPoint(planPoint, walls, {
           canUseWall: (wall) => !isCurvedWall(wall),
@@ -206,21 +194,9 @@ export function useFloorplanBackgroundPlacement({
         return true
       }
 
-      // Wall placement — local draft state + grid emit. Same reasoning
-      // as slab above: wall is registry-driven, so without this branch
-      // the catch-all would swallow the click and the local draftStart
-      // / draftEnd state in the floor plan would never update, leaving
-      // the dashed-line draft preview invisible.
+      // No grid event for walls: the 3D wall tool shares this draft, and would place the corner again.
       if (isWallBuildActive) {
-        const snappedPoint = snapWallDraftPoint({
-          point: planPoint,
-          walls,
-          start: draftStart ?? undefined,
-          angleSnap: Boolean(draftStart) && !shiftPressed,
-        })
-
-        emitFloorplanGridEvent('click', snappedPoint, event)
-        handleWallPlacementPoint(snappedPoint)
+        clickWallDraft(planPoint, event)
         return true
       }
 
@@ -264,11 +240,9 @@ export function useFloorplanBackgroundPlacement({
       setRoofDraftEnd,
       setRoofDraftStart,
       shiftPressed,
-      snapWallDraftPoint,
       snapPolygonDraftPoint,
       toPoint2D,
       walls,
-      handleWallPlacementPoint,
     ],
   )
 
