@@ -66,6 +66,7 @@ This is the future-proofing contract. **Every PR in every phase** follows it, so
 | G11 | **Experiments behind flags.** Risky features ship behind a feature flag (F-08). An experiment never changes the saved data shape without a migration. | Stability while we explore |
 | G12 | **Layer boundaries.** `core` has no Three.js or UI, `viewer` knows nothing about the editor, and editor features are injected (see `AGENTS.md` and `wiki/architecture/`). | Embeds, agents, a headless engine |
 | G13 | **Performance budget.** Pan and zoom stay at 60 fps on the budget scene (a 3BHK with 300 items) on a mid-range laptop. Check this before merging any canvas change (P1-K02). | The "Figma-smooth" promise |
+| G14 | **One design system, no local styling.** Colour, type, spacing, radius, elevation and motion come from the tokens in `packages/ui` (F-14); shared UI comes from its primitives. A surface never defines its own palette, type scale or easing. | A product whose headline is the experience; one visual language across the content shell and the tool; per-brand theming later |
 
 ---
 
@@ -98,19 +99,23 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
 | F-00 | ★ Audit the 2D editor and fill in every `?` in the *Today* column of Phase 1 (30–60 min of clicking through `/scene` in 2D). Done 2026-12-10 from a code audit; see `brain/log/2026-12/adi-21.md` | — | done | adi-21 |
-| F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | review | adityacubicles45 |
+| F-01 | ★ Persistent scene storage for the hosted app: Postgres/Supabase (or similar) behind `SceneStore`, plus an autosave endpoint. Today scenes go to a local SQLite file, which doesn't persist on Vercel; see [issue](brain/issues/scenes-not-persisted-on-vercel.md) | partial | done | adityacubicles45 |
 | F-02 | ★ Units module: one length/area formatter and parser (ft-in with fractions, mm/cm/m, sq ft/sq m/sq yd, expressions like `12' + 6"`) shared by 2D, 3D, panels and exports. It replaces `formatLength`/`formatArea` inside `floorplan-panel.tsx`. **Done (PR #5):** `packages/core/src/lib/units.ts` ([wiki](wiki/architecture/units.md), [0004](brain/decisions/0004-units-module.md)) replaced 7 copies of the ft-in formatter and every hard-coded `m`/`m²` label. Lengths and areas now follow the unit toggle in 2D, 3D, panels and the scene tree; length fields accept typed `10'6"`, `3.2m`, `12' + 6"` | exists | done | adi-21 |
 | F-03 | ★ Region packs: the data shape, a loader, a project-level `region` setting, and `IN` and `AE` packs filled from the reference table. **Done (#7):** `packages/core/src/lib/regions/` ([0014](brain/decisions/0014-region-pack-shape.md)); `SiteNode.region` defaults to `IN`, picked in the site panel's Property Line section; packs are `verified: false` until designers confirm | new | done | rinkysiwach |
 | F-04 | ★ Schema versioning: a version stamp on saved scenes, a migration runner, and fixture scenes in today's format that must keep loading in CI. **Done (branch `f-04-schema-versioning`):** `schemaVersion` on every saved scene, `sceneMigrations`, and fixtures for versions 0 and 1 in CI; a scene from a newer app is refused, not overwritten ([wiki](wiki/architecture/scene-versioning.md), [0018](brain/decisions/0018-scene-format-versioning.md)) (#20) | new | done | adi-21 |
 | F-05 | Tenancy fields: `workspaceId`, `createdBy` and `updatedBy` on persisted scenes and assets, with one default workspace for now | new | todo | — |
 | F-06 | ★ Tests and CI: a root `bun test`, Playwright for the 2D flows, and CI on every PR running `check-types`, `bun run build` and the tests. Today there are 79 unit test files, and CI covers only MCP and releases. **Done (PR #4):** `bun run test` runs 595 unit tests across 6 packages; `bun run test:e2e` runs Playwright 2D tests (render and zoom, draw a wall, select and delete). All green. CI (`.github/workflows/ci.yml`) runs Biome on changed files, then build, typecheck, unit tests and e2e, on every PR. Follow-ups: more 2D flows as Phase 1 lands; clean the ~19 older Biome errors so CI can lint the whole repo | exists | done | adi-21 |
-| F-07 | ★ Our own asset pipeline: the asset metadata standard (G10), our own storage/CDN, licence fields. Stop hot-linking Pascal's catalog bucket. Start with about 20 curated CC0 assets, then the region packs | partial | todo | rinkysiwach |
+| F-07 | ★ Our own asset pipeline: the asset metadata standard (G10), our own storage/CDN, licence fields. Stop hot-linking Pascal's catalog bucket. Start with about 20 curated CC0 assets, then the region packs **In progress:** metadata standard done: `regions`, `roomTypes`, `licence` on the asset schema and `assetMetadataGaps` ([0017](brain/decisions/0017-asset-metadata-standard.md)). Storage/CDN still undecided | partial | in-progress | rinkysiwach |
 | F-08 | Feature flags (environment and per-user) for experiments | new | todo | — |
 | F-09 | ★ Split `packages/editor/src/components/editor/floorplan-panel.tsx` (8.6k lines) into per-feature modules, so several people can work on 2D without constant merge conflicts. Do this **before** heavy Phase 1 work. **Done on branch `f-09-split-floorplan`:** 1,028 dead lines removed, helpers moved to `components/editor/floorplan/`, and `FloorplanPanel` split into 22 feature hooks in `floorplan/panel/`. `floorplan-panel.tsx` went from 8,643 to 785 lines; the largest new file is 584. Layout and conventions: [0003](brain/decisions/0003-floorplan-panel-feature-hooks.md). PR #3 | exists | done | adi-21 |
 | F-10 | Edit log: every scene edit becomes a typed, serializable record. Today there's undo history only (zundo in `use-scene.ts`); this is the base for collaboration, agents and audit | partial | todo | — |
 | F-11 | Error and usage telemetry (crash reporting plus product analytics events) | new | todo | — |
 | F-12 | i18n scaffold: a string catalog, `t()`, and RTL-safe CSS conventions for new UI | new | todo | — |
 | F-13 | Dependency and security updates. We no longer get them from upstream, so run them on a monthly cadence | new | todo | — |
+| F-14 | ★ Design system in `packages/ui`: tokens (colour, type scale, spacing, radius, elevation, motion), the light content shell and the dark tool surface as two themes of one system, and the shared primitives. `packages/ui/src` is still the Turborepo starter (`button`, `card`, `code`) — see [audit §4](docs/ux-audit-2026-12.md) | new | todo | — |
+| F-15 | ★ Apply the system to what exists: one accent, one typeface pair (four families are loaded today), consistent radii and elevation across `/start`, `/scenes`, `/templates` and the editor chrome. Retire ad-hoc styling as each surface is converted | partial | todo | — |
+| F-16 | Motion and feedback system: standard durations and easings, and the shared patterns for enter, exit, loading, success and conflict; honours `prefers-reduced-motion` | new | todo | — |
+| F-17 | UI copy and failure standard: every user-facing error is a human sentence plus a next step, never raw validator output. Pairs with the string catalog (F-12) | partial | todo | — |
 
 ---
 
@@ -136,7 +141,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | P1-A05 | Copy, paste and duplicate with offset; mirror; rotate (90° and free) | partial | todo | — |
 | P1-A06 | Arrow-key nudge: 1" or 10 mm; with Shift, 1' or 100 mm. Today arrow keys only step values inside number inputs | new | todo | — |
 | P1-A07 | Layers panel: tree, lock, hide, rename, reorder | partial | todo | — |
-| P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02. Today every length field parses typed lengths and expressions (F-02), but `SliderControl` fields still show metres in imperial mode | partial | todo | adi-21 |
+| P1-A08 | ★ Properties panel with unit-aware numeric input and expressions (`10'6"`, `3.2m`, `12' + 6"`); needs F-02. Today every length field parses typed lengths and expressions (F-02), and since #19 (P1-F01, @rinkysiwach) `SliderControl` and `MetricControl` length fields show the project's units too | partial | todo | adi-21 |
 | P1-A09 | Undo/redo that never loses work, including multi-step drags | exists | todo | — |
 | P1-A10 | Keyboard shortcuts familiar to Figma and AutoCAD users, plus a cheat sheet | partial | todo | — |
 | P1-A11 | Context menu (right-click or long-press) with common actions. Today a floating action menu appears on selection, but the context-menu UI primitive (`ui/primitives/context-menu.tsx`) is unused and right-click is suppressed in the plan (`floorplan-panel.tsx:8360`) | partial | todo | — |
@@ -188,7 +193,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02). **Done (#11):** `SiteNode.units` (length ft-in/ft/mm/cm/m, inch fraction 1"–⅛", area), defaulting to the region's plan units (India ft-in + sq ft, UAE mm + m²); picked in Site → Property Line; the m / ft toggle switches the project; every length label passes the fraction. **Still open:** mixed mode — what counts as a "detail" isn't decided; side-panel fields stay in m or decimal ft | partial | in-progress | rinkysiwach |
+| P1-F01 | ★ ft-in with fractional inches (1/2", 1/4"), plus mm, cm and m; set per project; mixed mode (ft-in plan, mm details). Today there's only a metric/imperial toggle; the formatter already does fractional inches and mm/cm (F-02). **Done (#11):** `SiteNode.units` (length ft-in/ft/mm/cm/m, inch fraction 1"–⅛", area), defaulting to the region's plan units (India ft-in + sq ft, UAE mm + m²); picked in Site → Property Line; the m / ft toggle switches the project; every length label passes the fraction. Side-panel length fields (sliders and number fields) now show and take the project's units, e.g. `10'6 1/2"`, `3200mm` (#19). **Still open:** mixed mode — what counts as a "detail" isn't decided | partial | in-progress | rinkysiwach |
 | P1-F02 | Precision and rounding settings for dimensions and areas | new | todo | — |
 | P1-F03 | Land units: sq yd (gaj), cents, guntha, acre for IN | new | todo | — |
 
@@ -196,7 +201,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-G01 | ★ True-size furniture symbols in a clean line style. All 110 catalog items have top-view PNGs today; upgrade them to crisp vector symbols | exists | todo | rinkysiwach |
+| P1-G01 | ★ True-size furniture symbols in a clean line style. All 110 catalog items have top-view PNGs today; upgrade them to crisp vector symbols **In progress (#22):** 24 common items (beds, sofas, chairs, tables, storage, bathroom, kitchen) now draw vector line symbols from their true size via `asset.planSymbol` ([0019](brain/decisions/0019-plan-symbols-drawn-from-size.md)); the rest still use PNGs | exists | in-progress | rinkysiwach |
 | P1-G02 | ★ India pack (see the region table), including a modular kitchen kit (L, U, parallel and island, with sink, hob and chimney) | new | todo | rinkysiwach |
 | P1-G03 | ★ UAE pack (see the region table) | new | todo | rinkysiwach |
 | P1-G04 | Sanitary and electrical symbols (switchboards, lights, fans, AC, sockets) for an electrical layout sheet (stretch) | new | todo | — |
@@ -207,7 +212,7 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-H01 | ★ Plot starters: IN (20×30, 30×40, 30×50, 40×60 ft) and AE (studio–3BR, townhouse, villa) | new | todo | adityacubicles45 |
+| P1-H01 | ★ Plot starters: IN (20×30, 30×40, 30×50, 40×60 ft) and AE (studio–3BR, townhouse, villa) | exists | review | adityacubicles45 |
 | P1-H02 | BHK templates (1–4 BHK) as editable starting plans | new | todo | — |
 | P1-H03 | Save a selection as a reusable block (a "component"), such as a kitchen or bathroom layout | new | todo | — |
 
@@ -232,10 +237,40 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-K01 | ★ Autosave and version history (restore any version); needs F-01 | new | todo | adityacubicles45 |
+| P1-K01 | ★ Autosave and version history (restore any version); needs F-01 | partial | review | adityacubicles45 |
 | P1-K02 | Performance test: the budget scene (3BHK + 300 items) at 60 fps, plus a 500-wall stress plan | new | todo | — |
 | P1-K03 | End-to-end tests for the core 2D flows (draw a room, add a door, dimension, export); needs F-06 | new | todo | — |
 | P1-K04 | Onboarding: a first-plan tutorial that takes under 3 minutes | new | todo | — |
+
+### 1.L The buyer's experience (`/present`)
+
+The share link is the product for everyone who never opens the editor: the buyer, the spouse, the family on WhatsApp. Today it opens on a blank page for 13–20 seconds and then offers them `GLB`, `USDZ` and a palette strip ([audit §2](docs/ux-audit-2026-12.md)). This section is what they should get instead. The camera work is shared with P2-F02 and P2-G01 — build it here for 2D/3D-lite, deepen it in Phase 2.
+
+| ID | Item | Today | Status | Owner |
+|---|---|---|---|---|
+| P1-L01 | ★ Arrival: a branded frame and progressive load, never a blank page. First meaningful paint under 2s on a mid-range phone, with the scene revealed as it resolves (the frame landed 2026-12-16; the load time has not) | partial | todo | — |
+| P1-L02 | ★ Property header in the viewer's own words: name, rooms, carpet / built-up area in the region's terms (needs P1-D04), floor, facing | new | todo | — |
+| P1-L03 | ★ Room by room: tap a room for its name and size, and a guided path through the home that someone can follow without touching a 3D control | new | todo | — |
+| P1-L04 | ★ Ask the builder: a contact action on the share page (call, WhatsApp, enquiry) carrying the sender's details | new | todo | — |
+| P1-L05 | Mobile-first share layout: one-thumb reach, 44px targets (G8), safe-area aware, usable on patchy 4G | partial | todo | — |
+| P1-L06 | Demote the file exports: GLB and USDZ move to a secondary menu; AR stays the hero action where the device supports it | exists | todo | — |
+| P1-L07 | Link preview: an OG image rendered from the scene, so a forwarded link shows the home | new | todo | — |
+
+### 1.M Craft and polish
+
+The hundred small things that decide whether the tool feels made or assembled ([audit §3](docs/ux-audit-2026-12.md)).
+
+| ID | Item | Today | Status | Owner |
+|---|---|---|---|---|
+| P1-M01 | ★ One hint at a time: a hint system that shows a single contextual hint, in order, and remembers dismissal. Today three cards greet a cold start and the wall-tool card never leaves | partial | todo | — |
+| P1-M02 | ★ Every control named: accessible names on icon-only buttons, visible labels or tooltips, and shortcut hints at a readable size. Several toolbar buttons return no name to the accessibility tree today | partial | todo | — |
+| P1-M03 | ★ A first move on an empty canvas: suggest the next action instead of an empty grid and "No elements on this level" | new | todo | — |
+| P1-M04 | Save state you cannot miss: saved / saving / unsaved, and an invitation to name the scene (needs F-01) | partial | todo | — |
+| P1-M05 | Chrome hierarchy: five competing regions (top bar, sidebar, floating toolbar, shape rail, tool rail) become a clear primary and secondary | partial | todo | — |
+| P1-M06 | Template previews rendered from the scene instead of CSS gradients | partial | todo | — |
+| P1-M07 | Beeaver's own mark in the editor identity chip; `scene-topbar.tsx` still shows Pascal's `P` | partial | todo | — |
+
+**Cleared first:** three defects blocked the experience outright and were fixed on 2026-12-16, as issues rather than roadmap items — [templates crash on use](brain/issues/templates-crash-on-use.md), [walls missing in 3D](brain/issues/walls-missing-in-3d.md), [the blank present view](brain/issues/present-view-blank-while-loading.md). The last is half done: the blank page is gone, the load time is P1-L01.
 
 ---
 
@@ -411,9 +446,12 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 ## Roadmap changelog
 
+- **2026-12-16**: `P1-K01` — the editor's autosave now writes drafts (`POST /api/scenes/[id]/autosave`) and cuts a restorable checkpoint every five minutes, so history is a short list of real points instead of one entry per keystroke. `SceneStore` gained `listRevisions` / `getRevision`, revisions record who wrote them and what a restore came from, and restoring writes the old graph as a **new** version, so nothing in the list can be lost by using it. `F-01` closed with it.
+- **2026-12-16**: P1-H01 done — plot starters at `/starters`, with a region tab each for India and the UAE. India starts with the land: the four plot sizes, their setbacks and a shell on the buildable area. The UAE starts with the unit: studio to 3BR, plus a townhouse and a G+1 villa on their plots. The catalogue is region data in `packages/core/src/regions/`, keyed by `RegionId` (G5), which F-03 absorbs rather than duplicates — it is the slice the starters need and nothing more, written while F-03 itself is still todo, so @rinkysiwach inherits a module instead of starters tangled into the picker. The 2D plan now draws the property line in every phase, not only while the site is being edited, because a plot starter that hides the plot is pointless. Decision in [0012-starters-are-region-data](brain/decisions/0012-starters-are-region-data.md).
 - **2026-12-16**: P1-E02 done — a `dimension-chain` annotation that measures one side of the plan in three stacked bands: openings (wall end to jamb to jamb), room to room, and the overall span. The node stores only which side, which bands and how far out; every segment is recomputed from the live walls and openings, so widening a door re-reads its band and no number can go stale. Two fixes came out of building it: the 2D-only view mounted no registry tool at all (the 3D canvas was `display: none`, so R3F never measured it and never built the tool tree), and every `hit-line` in the plan was a third of a pixel wide (`strokeWidthPx` was scaled by `unitsPerPixel` on top of `non-scaling-stroke`). Decision in [0011-dimension-chains-are-derived](brain/decisions/0011-dimension-chains-are-derived.md).
 - **2026-12-16**: P1-E01 done — a `dimension` annotation kind (2D only, no 3D mesh) with aligned, axis-projected and angular variants. Endpoints anchor to wall ends and midpoints and to an opening's jambs and centre, so a measurement follows the model instead of freezing a number; the plan now routes clicks to whichever registry tool is active, which is what let the tool work in the 2D view at all. Decisions in [0010-dimensions-anchor-to-features](brain/decisions/0010-dimensions-anchor-to-features.md).
 - **2026-12-16**: P1-J01 done — floor plan PDF from the Share menu: A4 or A3, portrait or landscape, 1:50, 1:100 or fit-to-page, colour or black-and-white, with a title block. The sheet is measured: a metre of building is twenty millimetres of paper at 1:50, so a print can be read with a scale rule. The plan is copied out of the live 2D SVG, whose user units are already metres, rather than re-derived — what you see is what prints. Upstream's own export (PR #636) was **not** ported: it is built on PDFKit and on two modules our fork never took. Scales that overflow the page are refused with the scale that fits, instead of a silently clipped drawing. The title block is the slice of P1-E05 the sheet needs, remembered per person until E05 gives it a home in the scene. Decision in [0013-the-pdf-is-the-plan-re-inked](brain/decisions/0013-the-pdf-is-the-plan-re-inked.md).
 - **2026-12-16**: three blocking defects fixed after an experience audit of the running app — the six templates threw on click (`builders.ts` passed a node where an id belongs), walls rendered in 2D but not in 3D (the same builder never set `parentId`, which the 3D wall system groups by), and `/present` opened on a blank white page. Written up in [templates-crash-on-use](brain/issues/templates-crash-on-use.md), [walls-missing-in-3d](brain/issues/walls-missing-in-3d.md) and [present-view-blank-while-loading](brain/issues/present-view-blank-while-loading.md) — the last is half done: the blank page is gone, the load time is not.
+- **2026-12-16**: UX track added after the [experience audit](docs/ux-audit-2026-12.md): guardrail **G14** (one design system), foundations **F-14**–**F-17** (design system, applying it, motion, failure copy) and Phase 1 sections **1.L The buyer's experience** and **1.M Craft and polish**. Unowned on purpose — claim at triage.
 - **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.

@@ -117,6 +117,7 @@ export { PanelWrapper } from './components/ui/panels/panel-wrapper'
 // Presets popover — used by kind-owned door / window panels for their
 // hardware / type / opening presets.
 export { PresetsPopover } from './components/ui/panels/presets/presets-popover'
+export { buildStarterScene } from './components/ui/panels/presets/starters'
 export {
   findTemplate,
   TEMPLATES,
@@ -126,7 +127,9 @@ export {
 } from './components/ui/panels/presets/templates'
 export {
   buildRoom,
+  buildStarter,
   type RoomSpec,
+  type StarterGraphSpec,
 } from './components/ui/panels/presets/templates/builders'
 export { PALETTE_COLORS } from './components/ui/primitives/color-dot'
 export {

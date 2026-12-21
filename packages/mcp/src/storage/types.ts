@@ -37,6 +37,34 @@ export interface SceneWithGraph extends SceneMeta {
   graph: SceneGraph
 }
 
+/**
+ * One entry in a scene's version history. Draft saves never create these — a
+ * revision is a point a user could sensibly go back to, not every keystroke.
+ */
+export interface SceneRevision {
+  sceneId: SceneId
+  version: number
+  /** Who wrote it: `user` for the editor, `mcp` for an agent, `system` for automated writes. */
+  authorKind: SceneRevisionAuthorKind
+  authorId: string | null
+  /** ISO 8601 timestamp. */
+  createdAt: string
+  /** Set when this revision was produced by restoring an older one. */
+  restoredFromVersion: number | null
+}
+
+export type SceneRevisionAuthorKind = 'user' | 'mcp' | 'system'
+
+export interface SceneRevisionWithGraph extends SceneRevision {
+  graph: SceneGraph
+}
+
+export interface SceneRevisionListOptions {
+  limit?: number
+  /** Only revisions older than this version, for paging back through history. */
+  beforeVersion?: number
+}
+
 export interface SceneEvent {
   eventId: number
   sceneId: SceneId
@@ -63,6 +91,10 @@ export interface SceneSaveOptions {
   agentSessionId?: string
   /** Optional high-level operation name for presence/debug metadata. */
   operation?: string
+  /** Who is saving. Checkpoints record it in history; defaults to `mcp`. */
+  authorKind?: SceneRevisionAuthorKind
+  /** Set by a restore so history shows where the graph came from. */
+  restoredFromVersion?: number
 }
 
 export type SceneSaveMode = 'draft' | 'checkpoint'
@@ -75,6 +107,8 @@ export interface SceneListOptions {
 
 export interface SceneMutateOptions {
   expectedVersion?: number
+  /** Who is making the change; recorded on the revision a rename creates. */
+  authorKind?: SceneRevisionAuthorKind
 }
 
 export interface SceneEventAppendOptions {
@@ -129,6 +163,9 @@ export interface SceneStore {
   rename(id: SceneId, newName: string, opts?: SceneMutateOptions): Promise<SceneMeta>
   appendSceneEvent?(opts: SceneEventAppendOptions): Promise<SceneEvent>
   listSceneEvents?(sceneId: SceneId, opts?: SceneEventListOptions): Promise<SceneEvent[]>
+  /** Newest first. */
+  listRevisions?(sceneId: SceneId, opts?: SceneRevisionListOptions): Promise<SceneRevision[]>
+  getRevision?(sceneId: SceneId, version: number): Promise<SceneRevisionWithGraph | null>
 }
 
 export class SceneNotFoundError extends Error {

@@ -1,9 +1,9 @@
 'use client'
 
 import { isImperialSystem, lengthToUnit, parseLength, useScene } from '@pascal-app/core'
-import { useViewer } from '@pascal-app/viewer'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../lib/utils'
+import { useLengthDisplay } from './use-length-display'
 
 interface MetricControlProps {
   label: React.ReactNode
@@ -32,18 +32,15 @@ export function MetricControl({
   unit = '',
   restoreOnCommit = true,
 }: MetricControlProps) {
-  const viewerUnit = useViewer((state) => state.unit)
-  // Panel fields stay in m or decimal ft; which unit "details" use in mixed mode is open (P1-F01).
-  const isImperial = isImperialSystem(viewerUnit) && unit === 'm'
-  const multiplier = isImperial ? lengthToUnit(1, 'ft') : 1
-  const displayUnit = isImperial ? 'ft' : unit
-
-  const displayValue = value * multiplier
+  const { isLength, lengthUnit, system, show } = useLengthDisplay(unit, precision)
+  // Dragging and arrow keys step in m, or in ft when the project shows feet.
+  const multiplier = isLength && isImperialSystem(system) ? lengthToUnit(1, 'ft') : 1
+  const displayUnit = isLength ? '' : unit
 
   const [isEditing, setIsEditing] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
-  const [inputValue, setInputValue] = useState(displayValue.toFixed(precision))
+  const [inputValue, setInputValue] = useState(show(value))
   const startXRef = useRef(0)
   const startValueRef = useRef(0)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -71,9 +68,9 @@ export function MetricControl({
 
   useEffect(() => {
     if (!isEditing) {
-      setInputValue(displayValue.toFixed(precision))
+      setInputValue(show(value))
     }
-  }, [displayValue, precision, isEditing])
+  }, [show, value, isEditing])
 
   useEffect(() => {
     const container = containerRef.current
@@ -188,8 +185,8 @@ export function MetricControl({
 
   const handleValueClick = useCallback(() => {
     setIsEditing(true)
-    setInputValue((value * multiplier).toFixed(precision))
-  }, [value, multiplier, precision])
+    setInputValue(show(value))
+  }, [value, show])
 
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value)
@@ -197,17 +194,14 @@ export function MetricControl({
 
   const submitValue = useCallback(() => {
     // Length fields take `10'6"`, `3.2m` or `12' + 6"`; a bare number is in the shown unit.
-    const typed =
-      unit === 'm'
-        ? parseLength(inputValue, isImperial ? 'ft' : 'm')
-        : Number.parseFloat(inputValue)
+    const typed = isLength ? parseLength(inputValue, lengthUnit) : Number.parseFloat(inputValue)
     if (typed === null || Number.isNaN(typed)) {
-      setInputValue((value * multiplier).toFixed(precision))
+      setInputValue(show(value))
     } else {
       applyCommittedValue(clamp(typed))
     }
     setIsEditing(false)
-  }, [inputValue, unit, isImperial, applyCommittedValue, clamp, multiplier, value, precision])
+  }, [inputValue, isLength, lengthUnit, applyCommittedValue, clamp, value, show])
 
   const handleInputBlur = useCallback(() => {
     submitValue()
@@ -218,21 +212,21 @@ export function MetricControl({
       if (e.key === 'Enter') {
         submitValue()
       } else if (e.key === 'Escape') {
-        setInputValue((value * multiplier).toFixed(precision))
+        setInputValue(show(value))
         setIsEditing(false)
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
         const newV = clamp(value + step / multiplier)
         applyCommittedValue(newV)
-        setInputValue((newV * multiplier).toFixed(precision))
+        setInputValue(show(newV))
       } else if (e.key === 'ArrowDown') {
         e.preventDefault()
         const newV = clamp(value - step / multiplier)
         applyCommittedValue(newV)
-        setInputValue((newV * multiplier).toFixed(precision))
+        setInputValue(show(newV))
       }
     },
-    [submitValue, value, multiplier, precision, step, clamp, applyCommittedValue],
+    [submitValue, value, multiplier, step, clamp, applyCommittedValue, show],
   )
 
   return (
@@ -277,9 +271,7 @@ export function MetricControl({
             className="flex w-full cursor-text items-center justify-end text-foreground transition-colors hover:text-primary"
             onClick={handleValueClick}
           >
-            <span className="font-mono tabular-nums tracking-tight">
-              {Number(displayValue.toFixed(precision)).toFixed(precision)}
-            </span>
+            <span className="font-mono tabular-nums tracking-tight">{show(value)}</span>
             {displayUnit && <span className="ml-[1px] text-muted-foreground">{displayUnit}</span>}
           </div>
         )}

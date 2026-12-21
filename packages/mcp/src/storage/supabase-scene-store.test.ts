@@ -107,6 +107,74 @@ describe('resolveSupabaseConfig', () => {
 })
 
 describe('SupabaseSceneStore', () => {
+  describe('version history', () => {
+    function revisionRow(version: number, overrides: Record<string, unknown> = {}) {
+      return {
+        scene_id: 'my-scene',
+        version,
+        author_kind: 'user',
+        author_id: null,
+        created_at: '2026-12-16T09:00:00+00:00',
+        restored_from_version: null,
+        ...overrides,
+      }
+    }
+
+    test('asks for revisions newest first, capped', async () => {
+      const { store, calls } = storeWith(() => ({ body: [revisionRow(2), revisionRow(1)] }))
+      const revisions = await store.listRevisions('my-scene', { limit: 500, beforeVersion: 3 })
+
+      expect(revisions.map((revision) => revision.version)).toEqual([2, 1])
+      expect(calls[0]?.path).toBe('scene_revisions')
+      expect(calls[0]?.query.get('order')).toBe('version.desc')
+      expect(calls[0]?.query.get('limit')).toBe('200')
+      expect(calls[0]?.query.get('version')).toBe('lt.3')
+    })
+
+    test('normalises an unexpected author kind rather than trusting the row', async () => {
+      const { store } = storeWith(() => ({ body: [revisionRow(1, { author_kind: 'robot' })] }))
+      const [revision] = await store.listRevisions('my-scene')
+      expect(revision?.authorKind).toBe('mcp')
+    })
+
+    test('getRevision parses the stored graph', async () => {
+      const { store } = storeWith(() => ({
+        body: [
+          revisionRow(1, {
+            graph_json: JSON.stringify({ nodes: { 'node-1': { type: 'wall' } }, rootNodeIds: [] }),
+            restored_from_version: 4,
+          }),
+        ],
+      }))
+
+      const revision = await store.getRevision('my-scene', 1)
+      expect(revision?.restoredFromVersion).toBe(4)
+      expect(Object.keys(revision?.graph.nodes ?? {})).toEqual(['node-1'])
+    })
+
+    test('a missing version is null, and version 0 never reaches the network', async () => {
+      const { store, calls } = storeWith(() => ({ body: [] }))
+      expect(await store.getRevision('my-scene', 7)).toBeNull()
+      expect(await store.getRevision('my-scene', 0)).toBeNull()
+      expect(calls).toHaveLength(1)
+    })
+
+    test('save passes authorship to the SQL function', async () => {
+      const { store, calls } = storeWith(() => ({ body: [sceneRow({ version: 2 })] }))
+      await store.save({
+        id: 'my-scene',
+        name: 'My Scene',
+        graph: GRAPH,
+        expectedVersion: 1,
+        authorKind: 'user',
+        restoredFromVersion: 1,
+      })
+
+      expect(calls[0]?.body?.p_author_kind).toBe('user')
+      expect(calls[0]?.body?.p_restored_from_version).toBe(1)
+    })
+  })
+
   test('backend is "supabase"', () => {
     const { store } = storeWith(() => ({ body: [] }))
     expect(store.backend).toBe('supabase')

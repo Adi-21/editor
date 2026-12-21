@@ -6,19 +6,30 @@ import {
   migrateSceneGraph,
 } from '@pascal-app/core/schema'
 import type { ActiveSceneMeta, Patch, SceneBridge, ValidationResult } from '../bridge/scene-bridge'
-import type {
-  ProjectCreateOptions,
-  ProjectStatus,
-  SceneEvent,
-  SceneEventAppendOptions,
-  SceneEventListOptions,
-  SceneListOptions,
-  SceneMeta,
-  SceneMutateOptions,
-  SceneSaveOptions,
-  SceneStore,
-  SceneWithGraph,
+import {
+  type ProjectCreateOptions,
+  type ProjectStatus,
+  type SceneEvent,
+  type SceneEventAppendOptions,
+  type SceneEventListOptions,
+  type SceneListOptions,
+  type SceneMeta,
+  type SceneMutateOptions,
+  SceneNotFoundError,
+  type SceneRevision,
+  type SceneRevisionAuthorKind,
+  type SceneRevisionListOptions,
+  type SceneRevisionWithGraph,
+  type SceneSaveOptions,
+  type SceneStore,
+  type SceneWithGraph,
 } from '../storage/types'
+
+export interface RestoreSceneRevisionOptions {
+  /** Guards against restoring over a change made since the client last read. */
+  expectedVersion?: number
+  authorKind?: SceneRevisionAuthorKind
+}
 
 export type CreateSceneOperationsOptions = {
   bridge?: SceneBridge
@@ -33,6 +44,7 @@ export interface SceneOperations {
   readonly canListSceneEvents: boolean
   readonly canCreateProject: boolean
   readonly canGetProjectStatus: boolean
+  readonly canReadSceneRevisions: boolean
   readonly storeBackend: SceneStore['backend'] | null
 
   setActiveScene(meta: ActiveSceneMeta): void
@@ -78,6 +90,13 @@ export interface SceneOperations {
   renameStoredScene(id: string, newName: string, options?: SceneMutateOptions): Promise<SceneMeta>
   appendSceneEvent(options: SceneEventAppendOptions): Promise<SceneEvent | null>
   listSceneEvents(id: string, options?: SceneEventListOptions): Promise<SceneEvent[]>
+  listSceneRevisions(id: string, options?: SceneRevisionListOptions): Promise<SceneRevision[]>
+  getSceneRevision(id: string, version: number): Promise<SceneRevisionWithGraph | null>
+  restoreSceneRevision(
+    id: string,
+    version: number,
+    options?: RestoreSceneRevisionOptions,
+  ): Promise<SceneMeta>
 }
 
 export function createSceneOperations(options: CreateSceneOperationsOptions): SceneOperations {
@@ -119,6 +138,13 @@ class SceneOperationsFacade implements SceneOperations {
 
   get canGetProjectStatus(): boolean {
     return typeof this.#store?.getProjectStatus === 'function'
+  }
+
+  get canReadSceneRevisions(): boolean {
+    return (
+      typeof this.#store?.listRevisions === 'function' &&
+      typeof this.#store?.getRevision === 'function'
+    )
   }
 
   get storeBackend(): SceneStore['backend'] | null {
@@ -306,6 +332,63 @@ class SceneOperationsFacade implements SceneOperations {
     const append = this.requireStore().appendSceneEvent
     if (!append) return null
     return append(options)
+  }
+
+  async listSceneRevisions(
+    id: string,
+    options?: SceneRevisionListOptions,
+  ): Promise<SceneRevision[]> {
+    const store = this.requireStore()
+    if (!store.listRevisions) throw new Error('scene_revisions_unavailable')
+    return store.listRevisions(id, options)
+  }
+
+  async getSceneRevision(id: string, version: number): Promise<SceneRevisionWithGraph | null> {
+    const store = this.requireStore()
+    if (!store.getRevision) throw new Error('scene_revisions_unavailable')
+    return store.getRevision(id, version)
+  }
+
+  /**
+   * Restores an old revision by saving its graph as a NEW checkpoint, so the
+   * history is append-only: restoring never destroys what it restored over,
+   * and a restore can itself be undone by restoring the version before it.
+   */
+  async restoreSceneRevision(
+    id: string,
+    version: number,
+    options: RestoreSceneRevisionOptions = {},
+  ): Promise<SceneMeta> {
+    const store = this.requireStore()
+    if (!store.getRevision) throw new Error('scene_revisions_unavailable')
+
+    const revision = await store.getRevision(id, version)
+    if (!revision) {
+      throw new SceneNotFoundError(`Scene "${id}" has no version ${version}`)
+    }
+
+    const current = await store.load(id)
+    if (!current) {
+      throw new SceneNotFoundError(`Scene "${id}" not found`)
+    }
+
+    // Through `saveScene`, not the store: a version written before a format
+    // change is upgraded on the way back in, like every other save (F-04).
+    return this.saveScene({
+      id,
+      name: current.name,
+      graph: revision.graph,
+      projectId: current.projectId,
+      ownerId: current.ownerId,
+      thumbnailUrl: current.thumbnailUrl,
+      saveMode: 'checkpoint',
+      restoredFromVersion: version,
+      // A save with an explicit id refuses to overwrite unless it says which
+      // version it expects, so a caller that sent no `If-Match` gets the
+      // version just read: still a conflict if anyone writes in between.
+      expectedVersion: options.expectedVersion ?? current.version,
+      ...(options.authorKind === undefined ? {} : { authorKind: options.authorKind }),
+    })
   }
 
   async listSceneEvents(id: string, options?: SceneEventListOptions): Promise<SceneEvent[]> {

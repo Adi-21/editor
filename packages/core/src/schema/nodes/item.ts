@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { AssetUrl } from '../asset-url'
 import { BaseNode, nodeType, objectId } from '../base'
 import type { CollectionId } from '../collections'
+import { RegionIdSchema } from './site'
 
 // --- Control descriptors ---
 
@@ -75,6 +76,35 @@ export type LightEffect = z.infer<typeof lightEffectSchema>
 export type Effect = z.infer<typeof effectSchema>
 export type Interactive = z.infer<typeof interactiveSchema>
 
+const assetLicenceSchema = z.object({
+  // SPDX id, e.g. 'CC0-1.0', 'CC-BY-4.0'. 'LicenseRef-<name>' for a vendor's own terms.
+  id: z.string().min(1),
+  author: z.string().optional(),
+  // Where the file was obtained (page URL), so the licence can be re-checked.
+  source: z.string().optional(),
+})
+
+// Line-style plan symbols drawn from the item's true width and depth (P1-G01).
+export const PLAN_SYMBOLS = [
+  'bed-single',
+  'bed-double',
+  'sofa',
+  'armchair',
+  'chair',
+  'table',
+  'wardrobe',
+  'cabinet',
+  'wc',
+  'basin',
+  'bathtub',
+  'shower',
+  'counter',
+  'hob',
+  'fridge',
+  'washer',
+] as const
+export type PlanSymbol = (typeof PLAN_SYMBOLS)[number]
+
 const assetSchema = z.object({
   id: z.string(),
   category: z.string(),
@@ -83,6 +113,8 @@ const assetSchema = z.object({
   // Optional top-down 2D image shown inside the item's footprint on the
   // floor plan. When present, replaces the default diagonal-cross marker.
   floorPlanUrl: z.string().optional(),
+  // Vector plan symbol; drawn instead of `floorPlanUrl` when set (P1-G01).
+  planSymbol: z.enum(PLAN_SYMBOLS).optional(),
   // Where the item came from in the catalog. Used by the editor's items
   // panel to filter Library / Community / Mine. The server populates it
   // from `items.userId`: null → 'library', current user → 'mine',
@@ -109,10 +141,33 @@ const assetSchema = z.object({
     })
     .optional(), // undefined = can't place things on it
   interactive: interactiveSchema.optional(),
+  // --- Asset metadata standard (G10, F-07) ---
+  // With `dimensions`, `category`, `planSymbol`/`floorPlanUrl` (2D) and `src` (3D) above, these
+  // complete it. Optional so saved scenes and the inherited catalog keep loading (G3);
+  // `assetMetadataGaps` lists what an asset still lacks.
+
+  // Region packs the asset is curated for. Unset = none yet.
+  regions: z.array(RegionIdSchema).optional(),
+  // Room type ids from those regions' packs (e.g. 'pooja', 'majlis').
+  roomTypes: z.array(z.string()).optional(),
+  licence: assetLicenceSchema.optional(),
 })
 
 export type AssetInput = z.input<typeof assetSchema>
 export type Asset = z.infer<typeof assetSchema>
+export type AssetLicence = z.infer<typeof assetLicenceSchema>
+
+export type AssetMetadataField = 'planSymbol' | 'regions' | 'roomTypes' | 'licence'
+
+/** The G10 fields an asset still lacks. Empty = meets the asset metadata standard. */
+export function assetMetadataGaps(asset: AssetInput): AssetMetadataField[] {
+  const gaps: AssetMetadataField[] = []
+  if (!asset.planSymbol && !asset.floorPlanUrl) gaps.push('planSymbol')
+  if (!asset.regions?.length) gaps.push('regions')
+  if (!asset.roomTypes?.length) gaps.push('roomTypes')
+  if (!asset.licence) gaps.push('licence')
+  return gaps
+}
 
 export const ItemNode = BaseNode.extend({
   id: objectId('item'),
