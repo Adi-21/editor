@@ -1,6 +1,12 @@
+## 2026-12-21 · F-07 · Asset storage on Supabase
+
+- **Decided (team, recorded by Rinky):** Supabase Storage, same project as the scene store. Decision [0021](../../decisions/0021-asset-storage-on-supabase.md).
+- **Did:** `supabase/migrations/20261221090000_asset_storage.sql` (public `assets` bucket, service-role-only writes, 50 MB, GLB/PNG/WebP/JPEG/SVG); `.env.example` and `DEPLOY.md` say how to point `NEXT_PUBLIC_ASSETS_CDN_URL` at it. No code change: relative catalog paths already resolve against that URL (`packages/viewer/src/lib/asset-url.ts`).
+- **Not done / not verified:** the migration isn't applied to the live project (no Supabase keys on this machine), so the SQL is untested against a real project. No assets moved: the inherited Pascal items' licence is still unknown.
+
 ## 2026-12-20 · P1-G01 · Vector plan symbols
 
-- **Did:** `asset.planSymbol` + `PLAN_SYMBOLS` (16 kinds) in core; `planSymbolDetails` in `packages/nodes/src/item/plan-symbols.ts`; item floor-plan builder draws them (white fill, slate lines, orange when selected); 24 catalog items tagged. Decision [0019](../../decisions/0019-plan-symbols-drawn-from-size.md).
+- **Did:** `asset.planSymbol` + `PLAN_SYMBOLS` (16 kinds) in core; `planSymbolDetails` in `packages/nodes/src/item/plan-symbols.ts`; item floor-plan builder draws them (white fill, slate lines, orange when selected); 24 catalog items tagged. Decision [0020](../../decisions/0020-plan-symbols-drawn-from-size.md).
 - **Result:** 18 symbol tests (every symbol inside its footprint at 3 sizes, pillows, sofa seats) + G10 gap test; unit tests, check-types, editor build, e2e 13/13 green. Browser (GPU): placed all 13 tagged kinds in 2D; back side matches Pascal's top-view PNGs; sofa rotated 90° turns the same way in 2D and 3D.
 - **Got in the way:** the SVG group must rotate by `-rotation`; `rotateVec` (and three.js `rotation.y`) turn the other way to SVG `rotate`. At 0° both look the same, so only a rotated item shows it.
 - **Not done:** the other 86 items (toys, lamps, cars, plants, detectors…); the washing machine wasn't placed in the browser check (catalog search didn't find it by name).
