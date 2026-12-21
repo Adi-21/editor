@@ -66,6 +66,7 @@ This is the future-proofing contract. **Every PR in every phase** follows it, so
 | G11 | **Experiments behind flags.** Risky features ship behind a feature flag (F-08). An experiment never changes the saved data shape without a migration. | Stability while we explore |
 | G12 | **Layer boundaries.** `core` has no Three.js or UI, `viewer` knows nothing about the editor, and editor features are injected (see `AGENTS.md` and `wiki/architecture/`). | Embeds, agents, a headless engine |
 | G13 | **Performance budget.** Pan and zoom stay at 60 fps on the budget scene (a 3BHK with 300 items) on a mid-range laptop. Check this before merging any canvas change (P1-K02). | The "Figma-smooth" promise |
+| G14 | **One design system, no local styling.** Colour, type, spacing, radius, elevation and motion come from the tokens in `packages/ui` (F-14); shared UI comes from its primitives. A surface never defines its own palette, type scale or easing. | A product whose headline is the experience; one visual language across the content shell and the tool; per-brand theming later |
 
 ---
 
@@ -111,6 +112,10 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | F-11 | Error and usage telemetry (crash reporting plus product analytics events) | new | todo | — |
 | F-12 | i18n scaffold: a string catalog, `t()`, and RTL-safe CSS conventions for new UI | new | todo | — |
 | F-13 | Dependency and security updates. We no longer get them from upstream, so run them on a monthly cadence | new | todo | — |
+| F-14 | ★ Design system in `packages/ui`: tokens (colour, type scale, spacing, radius, elevation, motion), the light content shell and the dark tool surface as two themes of one system, and the shared primitives. `packages/ui/src` is still the Turborepo starter (`button`, `card`, `code`) — see [audit §4](docs/ux-audit-2026-12.md) | new | todo | — |
+| F-15 | ★ Apply the system to what exists: one accent, one typeface pair (four families are loaded today), consistent radii and elevation across `/start`, `/scenes`, `/templates` and the editor chrome. Retire ad-hoc styling as each surface is converted | partial | todo | — |
+| F-16 | Motion and feedback system: standard durations and easings, and the shared patterns for enter, exit, loading, success and conflict; honours `prefers-reduced-motion` | new | todo | — |
+| F-17 | UI copy and failure standard: every user-facing error is a human sentence plus a next step, never raw validator output. Pairs with the string catalog (F-12) | partial | todo | — |
 
 ---
 
@@ -236,6 +241,36 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 | P1-K02 | Performance test: the budget scene (3BHK + 300 items) at 60 fps, plus a 500-wall stress plan | new | todo | — |
 | P1-K03 | End-to-end tests for the core 2D flows (draw a room, add a door, dimension, export); needs F-06 | new | todo | — |
 | P1-K04 | Onboarding: a first-plan tutorial that takes under 3 minutes | new | todo | — |
+
+### 1.L The buyer's experience (`/present`)
+
+The share link is the product for everyone who never opens the editor: the buyer, the spouse, the family on WhatsApp. Today it opens on a blank page for 13–20 seconds and then offers them `GLB`, `USDZ` and a palette strip ([audit §2](docs/ux-audit-2026-12.md)). This section is what they should get instead. The camera work is shared with P2-F02 and P2-G01 — build it here for 2D/3D-lite, deepen it in Phase 2.
+
+| ID | Item | Today | Status | Owner |
+|---|---|---|---|---|
+| P1-L01 | ★ Arrival: a branded frame and progressive load, never a blank page. First meaningful paint under 2s on a mid-range phone, with the scene revealed as it resolves (the frame landed 2026-12-16; the load time has not) | partial | todo | — |
+| P1-L02 | ★ Property header in the viewer's own words: name, rooms, carpet / built-up area in the region's terms (needs P1-D04), floor, facing | new | todo | — |
+| P1-L03 | ★ Room by room: tap a room for its name and size, and a guided path through the home that someone can follow without touching a 3D control | new | todo | — |
+| P1-L04 | ★ Ask the builder: a contact action on the share page (call, WhatsApp, enquiry) carrying the sender's details | new | todo | — |
+| P1-L05 | Mobile-first share layout: one-thumb reach, 44px targets (G8), safe-area aware, usable on patchy 4G | partial | todo | — |
+| P1-L06 | Demote the file exports: GLB and USDZ move to a secondary menu; AR stays the hero action where the device supports it | exists | todo | — |
+| P1-L07 | Link preview: an OG image rendered from the scene, so a forwarded link shows the home | new | todo | — |
+
+### 1.M Craft and polish
+
+The hundred small things that decide whether the tool feels made or assembled ([audit §3](docs/ux-audit-2026-12.md)).
+
+| ID | Item | Today | Status | Owner |
+|---|---|---|---|---|
+| P1-M01 | ★ One hint at a time: a hint system that shows a single contextual hint, in order, and remembers dismissal. Today three cards greet a cold start and the wall-tool card never leaves | partial | todo | — |
+| P1-M02 | ★ Every control named: accessible names on icon-only buttons, visible labels or tooltips, and shortcut hints at a readable size. Several toolbar buttons return no name to the accessibility tree today | partial | todo | — |
+| P1-M03 | ★ A first move on an empty canvas: suggest the next action instead of an empty grid and "No elements on this level" | new | todo | — |
+| P1-M04 | Save state you cannot miss: saved / saving / unsaved, and an invitation to name the scene (needs F-01) | partial | todo | — |
+| P1-M05 | Chrome hierarchy: five competing regions (top bar, sidebar, floating toolbar, shape rail, tool rail) become a clear primary and secondary | partial | todo | — |
+| P1-M06 | Template previews rendered from the scene instead of CSS gradients | partial | todo | — |
+| P1-M07 | Beeaver's own mark in the editor identity chip; `scene-topbar.tsx` still shows Pascal's `P` | partial | todo | — |
+
+**Cleared first:** three defects blocked the experience outright and were fixed on 2026-12-16, as issues rather than roadmap items — [templates crash on use](brain/issues/templates-crash-on-use.md), [walls missing in 3D](brain/issues/walls-missing-in-3d.md), [the blank present view](brain/issues/present-view-blank-while-loading.md). The last is half done: the blank page is gone, the load time is P1-L01.
 
 ---
 
@@ -413,5 +448,6 @@ If you port code, keep the MIT copyright notice and name the source PR in the co
 
 - **2026-12-16**: P1-J01 done — floor plan PDF from the Share menu: A4 or A3, portrait or landscape, 1:50, 1:100 or fit-to-page, colour or black-and-white, with a title block. The sheet is measured: a metre of building is twenty millimetres of paper at 1:50, so a print can be read with a scale rule. The plan is copied out of the live 2D SVG, whose user units are already metres, rather than re-derived — what you see is what prints. Upstream's own export (PR #636) was **not** ported: it is built on PDFKit and on two modules our fork never took. Scales that overflow the page are refused with the scale that fits, instead of a silently clipped drawing. The title block is the slice of P1-E05 the sheet needs, remembered per person until E05 gives it a home in the scene. Decision in [0013-the-pdf-is-the-plan-re-inked](brain/decisions/0013-the-pdf-is-the-plan-re-inked.md).
 - **2026-12-16**: three blocking defects fixed after an experience audit of the running app — the six templates threw on click (`builders.ts` passed a node where an id belongs), walls rendered in 2D but not in 3D (the same builder never set `parentId`, which the 3D wall system groups by), and `/present` opened on a blank white page. Written up in [templates-crash-on-use](brain/issues/templates-crash-on-use.md), [walls-missing-in-3d](brain/issues/walls-missing-in-3d.md) and [present-view-blank-while-loading](brain/issues/present-view-blank-while-loading.md) — the last is half done: the blank page is gone, the load time is not.
+- **2026-12-16**: UX track added after the [experience audit](docs/ux-audit-2026-12.md): guardrail **G14** (one design system), foundations **F-14**–**F-17** (design system, applying it, motion, failure copy) and Phase 1 sections **1.L The buyer's experience** and **1.M Craft and polish**. Unowned on purpose — claim at triage.
 - **2026-12-14**: Every item mirrored into Linear (Dotslashlab team, one project per phase) and the ★ critical path split three ways: @adi-21 on schema, canvas and walls; @rinkysiwach on region packs, assets, openings, rooms and units; @adityacubicles45 on storage, annotation, output and quality. Unstarred items stay unowned for claiming.
 - **2026-12-10**: Roadmap created by @adi-21. Phase order: 2D → 2D→3D → tablet/AR/VR → app shell → agents → real-estate brain. It replaces the Track A and Track B plans in `docs/`.
