@@ -131,7 +131,7 @@ type FloorplanMeasurementsLayerProps = {
   sceneRotationDeg?: number
 }
 
-function normalizeReadableScreenAngle(angleDeg: number) {
+export function normalizeReadableScreenAngle(angleDeg: number) {
   let normalized = ((((angleDeg + 180) % 360) + 360) % 360) - 180
 
   if (normalized > 90) {

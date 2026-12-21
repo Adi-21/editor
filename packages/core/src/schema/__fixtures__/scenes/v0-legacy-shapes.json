@@ -1,0 +1,158 @@
+{
+  "nodes": {
+    "site_legacy00000001": {
+      "object": "node",
+      "id": "site_legacy00000001",
+      "type": "site",
+      "parentId": null,
+      "visible": true,
+      "metadata": {},
+      "polygon": {
+        "type": "polygon",
+        "points": [[-15, -15], [15, -15], [15, 15], [-15, 15]]
+      },
+      "region": "IN",
+      "children": ["building_legacy00001"]
+    },
+    "building_legacy00001": {
+      "object": "node",
+      "id": "building_legacy00001",
+      "type": "building",
+      "parentId": "site_legacy00000001",
+      "visible": true,
+      "metadata": {},
+      "children": ["level_legacy000001"],
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0]
+    },
+    "level_legacy000001": {
+      "object": "node",
+      "id": "level_legacy000001",
+      "type": "level",
+      "parentId": "building_legacy00001",
+      "visible": true,
+      "metadata": {},
+      "children": [
+        "item_legacy00000001",
+        "roof_legacy00000001",
+        "roof_legacy00000002",
+        "shelf_legacy0000001"
+      ],
+      "level": 0
+    },
+    "item_legacy00000001": {
+      "object": "node",
+      "id": "item_legacy00000001",
+      "type": "item",
+      "name": "Dining Table",
+      "parentId": "level_legacy000001",
+      "visible": true,
+      "metadata": {},
+      "position": [-9.25, 0, -1.75],
+      "rotation": [0, 0, 0],
+      "children": [],
+      "asset": {
+        "id": "dining-table",
+        "category": "furniture",
+        "name": "Dining Table",
+        "thumbnail": "https://byrpxoiotywskoojsrzd.supabase.co/storage/v1/object/public/items/system/dining-table/thumbnail.png",
+        "floorPlanUrl": "https://byrpxoiotywskoojsrzd.supabase.co/storage/v1/object/public/items/system/dining-table/floor-plan.png",
+        "source": "library",
+        "src": "https://byrpxoiotywskoojsrzd.supabase.co/storage/v1/object/public/items/system/dining-table/model.glb",
+        "dimensions": [2.16, 0.7, 0.95],
+        "tags": [
+          "table",
+          "dining",
+          "furniture",
+          "wood",
+          "modern",
+          "minimalist",
+          "kitchen",
+          "eating",
+          "surface",
+          "contemporary",
+          "gathering",
+          "walnut"
+        ],
+        "offset": [0, 0, -0.0077],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "surface": {
+          "height": 0.7
+        }
+      }
+    },
+    "roof_legacy00000001": {
+      "object": "node",
+      "id": "roof_legacy00000001",
+      "type": "roof",
+      "parentId": "level_legacy000001",
+      "visible": true,
+      "metadata": {},
+      "position": [0, 0, 0],
+      "rotation": 0,
+      "length": 9,
+      "leftWidth": 2.5,
+      "rightWidth": 2.5,
+      "height": 2.8
+    },
+    "roof_legacy00000002": {
+      "object": "node",
+      "id": "roof_legacy00000002",
+      "type": "roof",
+      "parentId": "level_legacy000001",
+      "visible": true,
+      "metadata": {},
+      "position": [0, 0, 0],
+      "rotation": 0,
+      "children": ["rseg_legacy00000001"]
+    },
+    "rseg_legacy00000001": {
+      "object": "node",
+      "id": "rseg_legacy00000001",
+      "type": "roof-segment",
+      "parentId": "roof_legacy00000002",
+      "visible": true,
+      "metadata": {},
+      "position": [0, 0, 0],
+      "rotation": 0,
+      "roofType": "gable",
+      "width": 8,
+      "depth": 6,
+      "wallHeight": 0.5,
+      "wallThickness": 0.1,
+      "deckThickness": 0.1,
+      "overhang": 0.3,
+      "shingleThickness": 0.05,
+      "gambrelLowerWidthRatio": 0.5,
+      "gambrelLowerHeightRatio": 0.6,
+      "mansardSteepWidthRatio": 0.15,
+      "mansardSteepHeightRatio": 0.7,
+      "dutchHipWidthRatio": 0.25,
+      "dutchHipHeightRatio": 0.5,
+      "roofHeight": 2.2
+    },
+    "shelf_legacy0000001": {
+      "object": "node",
+      "id": "shelf_legacy0000001",
+      "type": "shelf",
+      "parentId": "level_legacy000001",
+      "visible": true,
+      "metadata": {},
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "width": 1.2,
+      "depth": 0.3,
+      "thickness": 0.04,
+      "height": 0.9,
+      "style": "wall-shelf",
+      "rows": 1,
+      "columns": 1,
+      "withBack": false,
+      "withSides": true,
+      "withBottom": false,
+      "bracketStyle": "minimal"
+    }
+  },
+  "rootNodeIds": ["site_legacy00000001"]
+}

@@ -48,7 +48,10 @@ async function drawHorizontalWall(page: Page, center: { x: number; y: number }) 
   await page.mouse.click(center.x - 250, center.y)
   await page.mouse.move(center.x + 250, center.y, { steps: 10 })
   await page.mouse.click(center.x + 250, center.y)
+  // The first Escape ends the run of walls, the second leaves the wall tool.
   await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('wall-draft-tray')).toHaveCount(0)
 }
 
 const levelIsEmpty = (page: Page): Locator => page.getByText('No elements on this level')
@@ -157,6 +160,88 @@ test('a closed room becomes one room, labelled once with its size and area in fe
   await expect(planText(page, /^\d+'\d+" × \d+'\d+" · \d+ sq ft$/)).toBeVisible()
   await page.getByText('Zones', { exact: true }).first().click()
   await expect(page.locator('.group\\/row', { hasText: /^Room 1$/ })).toHaveCount(1)
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('each click carries on from the last corner, and closing the room ends the run', async ({
+  page,
+}) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  const finish = page.getByRole('button', { name: 'Finish', exact: true })
+  await expect(finish).toBeDisabled()
+  for (const [x, y] of [
+    [center.x - 200, center.y - 160],
+    [center.x + 200, center.y - 160],
+    [center.x + 200, center.y + 160],
+    [center.x - 200, center.y + 160],
+    [center.x - 200, center.y - 160],
+  ] as const) {
+    await page.mouse.move(x, y, { steps: 5 })
+    await page.mouse.click(x, y)
+  }
+
+  await expect(planText(page, /^Room 1$/)).toBeVisible()
+  await expect(page.getByText(/^Wall \d+$/)).toHaveCount(4)
+  await expect(finish).toBeDisabled()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test(`a room is typed in feet and inches: 12'6" then Enter, Tab for the angle`, async ({
+  page,
+}) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  await page.mouse.click(center.x - 200, center.y - 160)
+  await page.mouse.move(center.x + 100, center.y - 150, { steps: 5 })
+  // 1, 2 and 3 are also the phase shortcuts, so the first key has to reach the field.
+  await page.keyboard.type(`12'6"`)
+  await expect(page.getByLabel('Length')).toHaveValue(`12'6"`)
+  await expect(planText(page, /^12'6"$/)).toBeVisible()
+  await page.keyboard.press('Enter')
+
+  for (const length of [`10'3"`, `12'6"`, `10'3"`]) {
+    await page.keyboard.type(length)
+    await page.keyboard.press('Tab')
+    await page.keyboard.type('90')
+    await page.keyboard.press('Enter')
+  }
+
+  await expect(planText(page, /^Room 1$/)).toHaveCount(1)
+  await expect(page.getByText(/^Wall \d+$/)).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeDisabled()
+  expect(unexpectedErrors()).toEqual([])
+})
+
+test('a length that makes no sense is flagged and places nothing', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(page, {
+    phase: 'structure',
+    mode: 'build',
+    tool: 'wall',
+    viewMode: '2d',
+  })
+  await page.mouse.click(center.x - 200, center.y)
+  await page.mouse.move(center.x + 100, center.y, { steps: 5 })
+  await page.keyboard.type('3..2')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Length')).toHaveAttribute('aria-invalid', 'true')
+  await expect(levelIsEmpty(page)).toBeVisible()
+
+  // Escape steps back: the typed text, then the run, then the tool.
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Length')).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('wall-draft-tray')).toHaveCount(0)
   expect(unexpectedErrors()).toEqual([])
 })
 
@@ -406,7 +491,7 @@ test('splitting a named room keeps its name on one half', async ({ page }) => {
   await page.mouse.move(center.x, center.y + 300)
   // B reopens the build tools with the wall tool active
   await page.keyboard.press('b')
-  await expect(page.getByText('Set wall start / end')).toBeVisible()
+  await expect(page.getByText('Set the next corner')).toBeVisible()
   const xs = center.x - 90
   await page.mouse.move(xs, y0 + 40, { steps: 4 })
   await page.mouse.move(xs, y0, { steps: 4 })

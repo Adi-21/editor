@@ -113,6 +113,17 @@ describe('SqliteSceneStore', () => {
     expect(loaded!.name).toBe('Kitchen')
   })
 
+  test('keeps the format version on save and load, including one newer than this app', async () => {
+    await store.save({ id: 'current', name: 'Current', graph: makeGraph({ schemaVersion: 1 }) })
+    await store.save({ id: 'future', name: 'Future', graph: makeGraph({ schemaVersion: 99 }) })
+    store.close()
+    store = createStore(rootDir)
+
+    expect((await store.load('current'))!.graph.schemaVersion).toBe(1)
+    // The store is a pipe: refusing a newer format is the reader's job, so it must not drop the stamp.
+    expect((await store.load('future'))!.graph.schemaVersion).toBe(99)
+  })
+
   test('stores optional metadata verbatim', async () => {
     await store.save({
       id: 'meta-test',

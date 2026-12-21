@@ -1,0 +1,169 @@
+{
+  "nodes": {
+    "site_qnfuhd06lqmtp4w4": {
+      "object": "node",
+      "id": "site_qnfuhd06lqmtp4w4",
+      "type": "site",
+      "parentId": null,
+      "visible": true,
+      "metadata": {},
+      "polygon": { "type": "polygon", "points": [[-15, -15], [15, -15], [15, 15], [-15, 15]] },
+      "children": [
+        {
+          "object": "node",
+          "id": "building_rmnuiwkknuj6gcpq",
+          "type": "building",
+          "parentId": null,
+          "visible": true,
+          "metadata": {},
+          "children": ["level_8qrgrxttyzhjo9pd"],
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      ]
+    },
+    "building_rmnuiwkknuj6gcpq": {
+      "object": "node",
+      "id": "building_rmnuiwkknuj6gcpq",
+      "type": "building",
+      "parentId": null,
+      "visible": true,
+      "metadata": {},
+      "children": ["level_8qrgrxttyzhjo9pd"],
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0]
+    },
+    "level_8qrgrxttyzhjo9pd": {
+      "object": "node",
+      "id": "level_8qrgrxttyzhjo9pd",
+      "type": "level",
+      "parentId": null,
+      "visible": true,
+      "metadata": {},
+      "children": [
+        "wall_km4km9uf0fiw7xfv",
+        "wall_aizzb6pbj046de9o",
+        "wall_wc5jqzyb41wgq51c",
+        "wall_qmmrwwqxbz3jqgvc",
+        "wall_6okfc5qafr6lcdzo",
+        "wall_py8zqv4hdhioi8vu",
+        "wall_0eoqcwt9nqpbpqvw",
+        "wall_lod7k8ux37hil1pm"
+      ],
+      "level": 0
+    },
+    "wall_km4km9uf0fiw7xfv": {
+      "object": "node",
+      "id": "wall_km4km9uf0fiw7xfv",
+      "type": "wall",
+      "name": "Wall 2",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [-26, -22],
+      "end": [22, -22],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_aizzb6pbj046de9o": {
+      "object": "node",
+      "id": "wall_aizzb6pbj046de9o",
+      "type": "wall",
+      "name": "Wall 1",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [-26, -14],
+      "end": [19, -14],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_wc5jqzyb41wgq51c": {
+      "object": "node",
+      "id": "wall_wc5jqzyb41wgq51c",
+      "type": "wall",
+      "name": "Wall 1",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [19, -14],
+      "end": [21.5, -14],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_qmmrwwqxbz3jqgvc": {
+      "object": "node",
+      "id": "wall_qmmrwwqxbz3jqgvc",
+      "type": "wall",
+      "name": "Wall 3",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [22, -14],
+      "end": [19, -14],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_6okfc5qafr6lcdzo": {
+      "object": "node",
+      "id": "wall_6okfc5qafr6lcdzo",
+      "type": "wall",
+      "name": "Wall 5",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [-38, -13.5],
+      "end": [-38, -90],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_py8zqv4hdhioi8vu": {
+      "object": "node",
+      "id": "wall_py8zqv4hdhioi8vu",
+      "type": "wall",
+      "name": "Wall 6",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [-30, -30],
+      "end": [-30, -90],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_0eoqcwt9nqpbpqvw": {
+      "object": "node",
+      "id": "wall_0eoqcwt9nqpbpqvw",
+      "type": "wall",
+      "name": "Wall 7",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [-26, -22],
+      "end": [-34, -30],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    },
+    "wall_lod7k8ux37hil1pm": {
+      "object": "node",
+      "id": "wall_lod7k8ux37hil1pm",
+      "type": "wall",
+      "name": "Wall 8",
+      "parentId": "level_8qrgrxttyzhjo9pd",
+      "visible": true,
+      "metadata": {},
+      "children": [],
+      "start": [-22, -32.5],
+      "end": [-19.5, -35],
+      "frontSide": "unknown",
+      "backSide": "unknown"
+    }
+  },
+  "rootNodeIds": ["site_qnfuhd06lqmtp4w4"]
+}

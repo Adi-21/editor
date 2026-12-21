@@ -4,6 +4,7 @@ import { Icon } from '@iconify/react'
 import {
   initSpaceDetectionSync,
   initSpatialGridSync,
+  isSceneSchemaVersionError,
   resolveProjectUnits,
   type SiteNode,
   spatialGridManager,
@@ -49,6 +50,7 @@ import { PanelManager } from '../ui/panels/panel-manager'
 import { ErrorBoundary } from '../ui/primitives/error-boundary'
 import { useSidebarStore } from '../ui/primitives/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/primitives/tooltip'
+import { SceneLoadError, type SceneLoadErrorKind } from '../ui/scene-load-error'
 import { SceneLoader } from '../ui/scene-loader'
 import { AppSidebar } from '../ui/sidebar/app-sidebar'
 import type { ExtraPanel } from '../ui/sidebar/icon-rail'
@@ -980,6 +982,7 @@ export default function Editor({
   })
 
   const [isSceneLoading, setIsSceneLoading] = useState(false)
+  const [sceneLoadError, setSceneLoadError] = useState<SceneLoadErrorKind | null>(null)
   const [hasLoadedInitialScene, setHasLoadedInitialScene] = useState(false)
   const isPreviewMode = useEditor((s) => s.isPreviewMode)
   const isCaptureMode = useEditor((s) => s.isCaptureMode)
@@ -1008,21 +1011,33 @@ export default function Editor({
       isLoadingSceneRef.current = true
       setHasLoadedInitialScene(false)
       setIsSceneLoading(true)
+      setSceneLoadError(null)
+      let failed = false
 
       try {
         const sceneGraph = onLoad ? await onLoad() : loadSceneFromLocalStorage()
         if (!cancelled) {
           applySceneGraphToEditor(sceneGraph)
         }
-      } catch {
-        if (!cancelled) applySceneGraphToEditor(null)
+      } catch (error) {
+        // Don't fall back to an empty scene: the first edit would autosave it over the scene we
+        // failed to read. Autosave stays paused (isLoadingSceneRef) until a load succeeds.
+        failed = true
+        if (!cancelled) {
+          console.error('[editor] scene failed to load; autosave is off for this session', error)
+          setSceneLoadError(
+            isSceneSchemaVersionError(error) && error.isNewer ? 'newer-version' : 'failed',
+          )
+        }
       } finally {
         if (!cancelled) {
           setIsSceneLoading(false)
           setHasLoadedInitialScene(true)
-          requestAnimationFrame(() => {
-            isLoadingSceneRef.current = false
-          })
+          if (!failed) {
+            requestAnimationFrame(() => {
+              isLoadingSceneRef.current = false
+            })
+          }
         }
       }
     }
@@ -1037,7 +1052,11 @@ export default function Editor({
   // Apply preview scene when version preview mode changes
   useEffect(() => {
     if (isVersionPreviewMode && previewScene) {
-      applySceneGraphToEditor(previewScene)
+      try {
+        applySceneGraphToEditor(previewScene)
+      } catch (error) {
+        console.error('[editor] version preview could not be loaded', error)
+      }
     }
   }, [isVersionPreviewMode, previewScene])
 
@@ -1161,6 +1180,7 @@ export default function Editor({
             <SceneLoader />
           </div>
         )}
+        {sceneLoadError && <SceneLoadError kind={sceneLoadError} />}
 
         {!isLoading && isPreviewMode ? (
           <div className="dark flex h-full w-full flex-col bg-neutral-100 text-foreground">
@@ -1227,6 +1247,7 @@ export default function Editor({
             <SceneLoader />
           </div>
         )}
+        {sceneLoadError && <SceneLoadError kind={sceneLoadError} />}
 
         {!isLoading && isPreviewMode ? (
           <>
