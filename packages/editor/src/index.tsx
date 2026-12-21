@@ -81,7 +81,6 @@ export {
   DEFAULT_STAIR_WIDTH,
 } from './components/tools/stair/stair-defaults'
 export {
-  createWallOnCurrentLevel,
   getWallGridStep,
   isWallLongEnough,
   snapPointToGrid,
@@ -242,3 +241,9 @@ export {
   usePaletteViewRegistry,
 } from './store/use-palette-view-registry'
 export { useUploadStore } from './store/use-upload'
+export {
+  cancelWallDraft,
+  clickWallDraft,
+  moveWallDraft,
+  useWallDraft,
+} from './store/use-wall-draft'
