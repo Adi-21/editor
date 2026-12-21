@@ -6,6 +6,7 @@ import {
   type FloorplanPoint,
   formatLength,
   type GeometryContext,
+  lengthFormatFor,
   lengthUnitFor,
   measureDimension,
   resolveDimensionPoints,
@@ -30,7 +31,8 @@ function dimensionText(
   if (measured.kind === 'angle') {
     return `${measured.degrees.toFixed(measured.degrees < 10 ? 1 : 0)}°`
   }
-  return formatLength(measured.meters, lengthUnitFor(ctx.viewState?.unitSystem ?? 'metric'))
+  const units = ctx.viewState?.unitSystem ?? 'metric'
+  return formatLength(measured.meters, lengthUnitFor(units), lengthFormatFor(units))
 }
 
 /**

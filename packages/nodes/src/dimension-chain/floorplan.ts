@@ -8,7 +8,9 @@ import {
   type FloorplanPoint,
   formatLength,
   type GeometryContext,
+  lengthFormatFor,
   lengthUnitFor,
+  type UnitSystem,
 } from '@pascal-app/core'
 
 /** Plan-unit radius of the grab handle on a selected chain. */
@@ -46,7 +48,7 @@ function levelNodes(ctx: GeometryContext): AnyNode[] {
 function bandGeometry(
   band: DimensionChainBandLayout,
   outward: FloorplanPoint,
-  unitSystem: 'metric' | 'imperial',
+  unitSystem: UnitSystem,
   stroke: string | undefined,
 ): FloorplanGeometry[] {
   const parts: FloorplanGeometry[] = []
@@ -59,7 +61,7 @@ function bandGeometry(
       offsetNormal: outward,
       offsetDistance: band.distance,
       extensionOvershoot: EXTENSION_OVERSHOOT,
-      text: formatLength(segment.length, lengthUnitFor(unitSystem)),
+      text: formatLength(segment.length, lengthUnitFor(unitSystem), lengthFormatFor(unitSystem)),
       ...(stroke ? { stroke } : {}),
     })
   }

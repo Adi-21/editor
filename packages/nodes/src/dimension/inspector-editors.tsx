@@ -3,6 +3,7 @@
 import {
   type DimensionNode,
   formatLength,
+  lengthFormatFor,
   lengthUnitFor,
   measureDimension,
   resolveDimensionPoints,
@@ -24,7 +25,7 @@ export function DimensionTextEditor({
   onUpdate: (patch: Partial<DimensionNode>) => void
 }) {
   const nodes = useScene((state) => state.nodes)
-  const unit = useViewer((state: { unit: 'metric' | 'imperial' }) => state.unit)
+  const unit = useViewer((state) => state.unit)
 
   const points = resolveDimensionPoints(node, (id) => nodes[id as keyof typeof nodes])
   const measured = measureDimension(node, points)
@@ -32,7 +33,7 @@ export function DimensionTextEditor({
     ? '—'
     : measured.kind === 'angle'
       ? `${measured.degrees.toFixed(measured.degrees < 10 ? 1 : 0)}°`
-      : formatLength(measured.meters, lengthUnitFor(unit))
+      : formatLength(measured.meters, lengthUnitFor(unit), lengthFormatFor(unit))
 
   return (
     <div className="flex w-full flex-col gap-1.5">
