@@ -24,6 +24,10 @@ import {
   type SceneMeta,
   type SceneMutateOptions,
   SceneNotFoundError,
+  type SceneRevision,
+  type SceneRevisionAuthorKind,
+  type SceneRevisionListOptions,
+  type SceneRevisionWithGraph,
   type SceneSaveMode,
   type SceneSaveOptions,
   type SceneStore,
@@ -61,6 +65,15 @@ interface SceneEventRow {
   kind: string
   created_at: string
   graph_json: string
+}
+
+interface SceneRevisionRow {
+  scene_id: string
+  version: number
+  author_kind: string
+  author_id: string | null
+  created_at: string
+  restored_from_version: number | null
 }
 
 interface ProjectPlaceholder {
@@ -174,6 +187,42 @@ function placeholderToProjectStatus(project: ProjectPlaceholder): ProjectStatus 
 function asSceneRow(value: unknown): SceneRow | null {
   if (!value || typeof value !== 'object') return null
   return value as SceneRow
+}
+
+const DEFAULT_REVISION_LIMIT = 50
+const MAX_REVISION_LIMIT = 200
+
+function toAuthorKind(raw: string): SceneRevisionAuthorKind {
+  return raw === 'user' || raw === 'system' ? raw : 'mcp'
+}
+
+function rowToRevision(row: SceneRevisionRow): SceneRevision {
+  return {
+    sceneId: row.scene_id,
+    version: Number(row.version),
+    authorKind: toAuthorKind(row.author_kind),
+    authorId: row.author_id ?? null,
+    createdAt: row.created_at,
+    restoredFromVersion:
+      row.restored_from_version === null || row.restored_from_version === undefined
+        ? null
+        : Number(row.restored_from_version),
+  }
+}
+
+/**
+ * Adds a column to an existing database without touching its rows. SQLite has
+ * no `ADD COLUMN IF NOT EXISTS`, so read the table first.
+ */
+function addColumnIfMissing(
+  db: SqliteDatabase,
+  table: string,
+  column: string,
+  definition: string,
+): void {
+  const columns = db.query(`PRAGMA table_info(${table})`).all() as { name: string }[]
+  if (columns.some((existing) => existing.name === column)) return
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
 }
 
 function rowToSceneEvent(row: SceneEventRow): SceneEvent {
@@ -338,9 +387,18 @@ export class SqliteSceneStore implements SceneStore {
       if (!isDraftSave) {
         db.query(
           `INSERT INTO scene_revisions (
-             scene_id, version, graph_json, author_kind, author_id, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?)`,
-        ).run(id, version, graphJson, 'mcp', ownerId, now)
+             scene_id, version, graph_json, author_kind, author_id, created_at,
+             restored_from_version
+           ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        ).run(
+          id,
+          version,
+          graphJson,
+          opts.authorKind ?? 'mcp',
+          ownerId,
+          now,
+          opts.restoredFromVersion ?? null,
+        )
       }
 
       this.projectPlaceholders.delete(id)
@@ -449,9 +507,18 @@ export class SqliteSceneStore implements SceneStore {
 
       db.query(
         `INSERT INTO scene_revisions (
-             scene_id, version, graph_json, author_kind, author_id, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?)`,
-      ).run(safeId, nextVersion, existing.graph_json, 'mcp', existing.owner_id, now)
+             scene_id, version, graph_json, author_kind, author_id, created_at,
+             restored_from_version
+           ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        safeId,
+        nextVersion,
+        existing.graph_json,
+        opts.authorKind ?? 'mcp',
+        existing.owner_id,
+        now,
+        null,
+      )
 
       return {
         ...rowToMeta(existing),
@@ -489,6 +556,57 @@ export class SqliteSceneStore implements SceneStore {
         graph: opts.graph,
       }
     })
+  }
+
+  /** Newest first, so a history panel can render without re-sorting. */
+  async listRevisions(
+    sceneId: string,
+    opts: SceneRevisionListOptions = {},
+  ): Promise<SceneRevision[]> {
+    const requestedLimit = opts.limit ?? DEFAULT_REVISION_LIMIT
+    const limit =
+      Number.isInteger(requestedLimit) && requestedLimit > 0
+        ? Math.min(requestedLimit, MAX_REVISION_LIMIT)
+        : DEFAULT_REVISION_LIMIT
+    const beforeVersion =
+      opts.beforeVersion !== undefined && Number.isInteger(opts.beforeVersion)
+        ? opts.beforeVersion
+        : null
+    const db = await this.database()
+    const safeId = sanitizeSlug(sceneId)
+
+    const rows = db
+      .query(
+        `SELECT scene_id, version, author_kind, author_id, created_at, restored_from_version
+           FROM scene_revisions
+          WHERE scene_id = ?
+            AND (? IS NULL OR version < ?)
+          ORDER BY version DESC
+          LIMIT ?`,
+      )
+      .all(safeId, beforeVersion, beforeVersion, limit)
+
+    return rows.map((row) => rowToRevision(row as SceneRevisionRow))
+  }
+
+  async getRevision(sceneId: string, version: number): Promise<SceneRevisionWithGraph | null> {
+    if (!(Number.isInteger(version) && version >= 1)) return null
+    const db = await this.database()
+    const safeId = sanitizeSlug(sceneId)
+    const row = db
+      .query(
+        `SELECT scene_id, version, author_kind, author_id, created_at, restored_from_version,
+                graph_json
+           FROM scene_revisions
+          WHERE scene_id = ? AND version = ?`,
+      )
+      .get(safeId, version) as (SceneRevisionRow & { graph_json: string }) | undefined
+
+    if (!row) return null
+    return {
+      ...rowToRevision(row),
+      graph: parseGraph(row.graph_json, safeId),
+    }
   }
 
   async listSceneEvents(sceneId: string, opts: SceneEventListOptions = {}): Promise<SceneEvent[]> {
@@ -562,6 +680,7 @@ export class SqliteSceneStore implements SceneStore {
         author_kind TEXT NOT NULL,
         author_id TEXT,
         created_at TEXT NOT NULL,
+        restored_from_version INTEGER,
         PRIMARY KEY (scene_id, version),
         FOREIGN KEY (scene_id) REFERENCES scenes(id) ON DELETE CASCADE
       );
@@ -579,6 +698,10 @@ export class SqliteSceneStore implements SceneStore {
       CREATE INDEX IF NOT EXISTS scene_events_scene_event_idx
         ON scene_events(scene_id, event_id);
     `)
+
+    // Added with P1-K01. Databases created before it keep their rows; the
+    // column reads back null, which is what "not a restore" means anyway.
+    addColumnIfMissing(db, 'scene_revisions', 'restored_from_version', 'INTEGER')
   }
 
   private async withWriteTransaction<T>(fn: (db: SqliteDatabase) => T | Promise<T>): Promise<T> {

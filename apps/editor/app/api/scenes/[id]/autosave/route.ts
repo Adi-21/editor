@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { apiGraphSchema } from '@/lib/graph-schema'
+import { parseIfMatchVersion } from '@/lib/if-match'
 import { guardSceneApiRequest, sceneApiJson, sceneApiPreflight } from '@/lib/scene-api-security'
 import { getSceneOperations } from '@/lib/scene-store-server'
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     )
   }
 
-  const ifMatch = parseIfMatch(request.headers.get('If-Match'))
+  const ifMatch = parseIfMatchVersion(request.headers.get('If-Match'))
   const expectedVersion = ifMatch ?? parsed.data.expectedVersion
   if (expectedVersion === undefined) {
     return sceneApiJson(
@@ -87,19 +88,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   } catch (error) {
     return handleAutosaveError(request, error, id)
   }
-}
-
-/** Accepts `"<version>"` or weak `W/"<version>"`; ignores `*`. */
-function parseIfMatch(raw: string | null): number | undefined {
-  if (!raw) return undefined
-  const trimmed = raw.trim()
-  if (trimmed === '*') return undefined
-  const match = trimmed.match(/^(?:W\/)?"([^"]+)"$/)
-  const inner = match ? match[1] : trimmed
-  if (!inner) return undefined
-  const n = Number(inner)
-  if (!(Number.isFinite(n) && Number.isInteger(n)) || n < 0) return undefined
-  return n
 }
 
 async function handleAutosaveError(

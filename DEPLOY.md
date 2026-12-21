@@ -54,11 +54,12 @@ Set it up once:
    supabase db push
    ```
 
-   Or open **SQL Editor** in the dashboard and run
-   [`supabase/migrations/20261216090000_scene_store.sql`](./supabase/migrations/20261216090000_scene_store.sql)
-   as-is. It creates `scenes`, `scene_projects`, `scene_revisions`,
-   `scene_events` and the `save_scene` function, and turns on row level
-   security.
+   Or open **SQL Editor** in the dashboard and run the files in
+   [`supabase/migrations/`](./supabase/migrations/) in filename order, as-is.
+   `20261216090000_scene_store.sql` creates `scenes`, `scene_projects`,
+   `scene_revisions`, `scene_events` and the `save_scene` function, and turns on
+   row level security; `20261216150000_scene_revision_authorship.sql` adds the
+   version-history columns and replaces `save_scene`.
 3. Copy **Project URL** and the **service_role** key from
    Settings → API into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 4. Redeploy, then check `/api/health`.

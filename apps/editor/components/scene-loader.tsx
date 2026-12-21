@@ -14,6 +14,7 @@ import { Layers, Package, Settings } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SceneTopBar } from './scene-topbar'
+import { VersionHistory } from './version-history'
 import { CommunityViewerToolbarLeft, CommunityViewerToolbarRight } from './viewer-toolbar'
 
 export interface SceneMeta {
@@ -71,6 +72,16 @@ interface LiveSceneEvent {
   graph: SceneGraphWithCollections
 }
 
+/**
+ * How often a save becomes a restorable checkpoint rather than a draft.
+ *
+ * Every edit is persisted within a second either way — the difference is
+ * history. Checkpointing each keystroke would bury the version a user
+ * actually wants under thousands of near-identical ones, so routine saves
+ * rewrite the working copy in place and a checkpoint is cut on this cadence.
+ */
+const CHECKPOINT_INTERVAL_MS = 5 * 60 * 1000
+
 function sceneGraphSignature(graph: SceneGraphWithCollections): string {
   return JSON.stringify({
     nodes: graph.nodes,
@@ -82,6 +93,7 @@ function sceneGraphSignature(graph: SceneGraphWithCollections): string {
 export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
   const router = useRouter()
   const versionRef = useRef(meta.version)
+  const lastCheckpointAtRef = useRef(Date.now())
   const lastRemoteGraphJsonRef = useRef<string | null>(null)
   const suppressRemoteSaveUntilRef = useRef(0)
   const [conflict, setConflict] = useState(false)
@@ -100,15 +112,26 @@ export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
       }
       if (isRecentRemoteApply) return
 
+      const dueForCheckpoint = Date.now() - lastCheckpointAtRef.current >= CHECKPOINT_INTERVAL_MS
+
       try {
-        const response = await fetch(`/api/scenes/${meta.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'If-Match': String(versionRef.current),
-          },
-          body: JSON.stringify({ name: meta.name, graph }),
-        })
+        const response = dueForCheckpoint
+          ? await fetch(`/api/scenes/${meta.id}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'If-Match': String(versionRef.current),
+              },
+              body: JSON.stringify({ name: meta.name, graph }),
+            })
+          : await fetch(`/api/scenes/${meta.id}/autosave`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'If-Match': String(versionRef.current),
+              },
+              body: JSON.stringify({ name: meta.name, graph }),
+            })
 
         if (response.status === 409) {
           setConflict(true)
@@ -120,14 +143,54 @@ export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
           return
         }
 
-        const next = (await response.json()) as SceneMeta
+        const next = (await response.json()) as { version: number }
         versionRef.current = next.version
+        if (dueForCheckpoint) lastCheckpointAtRef.current = Date.now()
         setSaveError(null)
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : 'Save failed')
       }
     },
     [meta.id, meta.name],
+  )
+
+  /**
+   * Restores a past version, then shows it. The server writes the old graph as
+   * a new version, so this is additive — the state being restored over stays in
+   * history and can itself be restored.
+   */
+  const handleRestore = useCallback(
+    async (version: number) => {
+      const response = await fetch(`/api/scenes/${meta.id}/revisions/${version}/restore`, {
+        method: 'POST',
+        headers: { 'If-Match': String(versionRef.current) },
+      })
+      if (response.status === 409) {
+        setConflict(true)
+        throw new Error('version_conflict')
+      }
+      if (!response.ok) {
+        throw new Error(`restore_failed_${response.status}`)
+      }
+
+      const restored = (await response.json()) as { version: number }
+      const sceneResponse = await fetch(`/api/scenes/${meta.id}`, { cache: 'no-store' })
+      if (!sceneResponse.ok) {
+        throw new Error(`reload_failed_${sceneResponse.status}`)
+      }
+      const scene = (await sceneResponse.json()) as { graph: SceneGraphWithCollections }
+
+      versionRef.current = restored.version
+      lastCheckpointAtRef.current = Date.now()
+      // Applying the graph makes the editor store change, which would otherwise
+      // bounce straight back as a save of what we just fetched.
+      lastRemoteGraphJsonRef.current = sceneGraphSignature(scene.graph)
+      suppressRemoteSaveUntilRef.current = Date.now() + 2500
+      applySceneGraphToEditor(scene.graph)
+      setConflict(false)
+      setSaveError(null)
+    },
+    [meta.id],
   )
 
   useEffect(() => {
@@ -217,7 +280,13 @@ export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
       )}
       <Editor
         layoutVersion="v2"
-        navbarSlot={<SceneTopBar sceneId={meta.id} sceneName={meta.name} />}
+        navbarSlot={
+          <SceneTopBar
+            historySlot={<VersionHistory onRestored={handleRestore} sceneId={meta.id} />}
+            sceneId={meta.id}
+            sceneName={meta.name}
+          />
+        }
         onLoad={handleLoad}
         onSave={handleSave}
         onThumbnailCapture={handleThumb}

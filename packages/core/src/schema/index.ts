@@ -69,19 +69,24 @@ export type {
   AnimationEffect,
   Asset,
   AssetInput,
+  AssetLicence,
+  AssetMetadataField,
   Control,
   Effect,
   Interactive,
   LightEffect,
+  PlanSymbol,
   SliderControl,
   TemperatureControl,
   ToggleControl,
 } from './nodes/item'
 export {
+  assetMetadataGaps,
   getScaledDimensions,
   ItemNode,
   isLowProfileItemSurface,
   LOW_PROFILE_ITEM_SURFACE_MAX_HEIGHT,
+  PLAN_SYMBOLS,
 } from './nodes/item'
 export { LevelNode } from './nodes/level'
 // Nodes
@@ -105,7 +110,7 @@ export {
 } from './nodes/roof-segment'
 export { ScanNode } from './nodes/scan'
 export { ShelfNode } from './nodes/shelf'
-export { SiteNode } from './nodes/site'
+export { RegionIdSchema, SiteNode } from './nodes/site'
 export {
   SKYLIGHT_TYPE_ORDER,
   SKYLIGHT_TYPE_PRESETS,
