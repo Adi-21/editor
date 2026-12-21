@@ -1,3 +1,16 @@
+## 2026-12-20 · P1-G01 · Vector plan symbols
+
+- **Did:** `asset.planSymbol` + `PLAN_SYMBOLS` (16 kinds) in core; `planSymbolDetails` in `packages/nodes/src/item/plan-symbols.ts`; item floor-plan builder draws them (white fill, slate lines, orange when selected); 24 catalog items tagged. Decision [0019](../../decisions/0019-plan-symbols-drawn-from-size.md).
+- **Result:** 18 symbol tests (every symbol inside its footprint at 3 sizes, pillows, sofa seats) + G10 gap test; unit tests, check-types, editor build, e2e 13/13 green. Browser (GPU): placed all 13 tagged kinds in 2D; back side matches Pascal's top-view PNGs; sofa rotated 90° turns the same way in 2D and 3D.
+- **Got in the way:** the SVG group must rotate by `-rotation`; `rotateVec` (and three.js `rotation.y`) turn the other way to SVG `rotate`. At 0° both look the same, so only a rotated item shows it.
+- **Not done:** the other 86 items (toys, lamps, cars, plants, detectors…); the washing machine wasn't placed in the browser check (catalog search didn't find it by name).
+
+## 2026-12-20 · F-07 · Asset metadata standard (G10)
+
+- **Did:** `assetSchema` gains optional `regions`, `roomTypes`, `licence` (`{ id: SPDX, author?, source? }`); `assetMetadataGaps`; `RegionIdSchema` shared by site and asset. Decision [0017](../../decisions/0017-asset-metadata-standard.md).
+- **Result:** 5 core tests (gaps, old items still load, round-trip, bad region / empty licence rejected) + 2 editor tests (region-tagged catalog items must be complete and use their packs' room types). All unit tests, check-types and the editor build green.
+- **Found:** catalog models, thumbnails and plan PNGs load from Pascal's Supabase project (`byrpxoiotywskoojsrzd`); our Supabase holds scenes only (0007). The Pascal items' licence isn't stated anywhere in the repo, so it's left blank.
+- **Not done:** storage/CDN choice; moving assets off Pascal's bucket.
 ## 2026-12-20 · P1-F01 · Side-panel lengths in the project's units
 
 - **Did:** `useLengthDisplay` (`packages/editor/src/components/ui/controls/use-length-display.ts`) formats `unit="m"` fields with `formatLength` + the project's units; `SliderControl` (192 length fields) and `MetricControl` (stair panel) show it and parse typed text in that unit (bare `3200` in a mm project = 3200 mm). Typed slider lengths keep 0.1 mm instead of rounding to the field's precision, so a typed ½" survives. Dragging still steps in m (or ft in `MetricControl`).
