@@ -97,9 +97,21 @@ The 110-item furniture catalog currently hot-links Pascal's Supabase bucket
 - Pascal can revoke / change those URLs at any time.
 - The 3D model files have their own licenses we haven't audited.
 
-For a permanent production: migrate assets to your own storage and update
-`packages/editor/src/components/ui/item-catalog/catalog-items.tsx`. Tracked
-in the progress log as a follow-up.
+Our own assets go in Supabase Storage, in the same project as the scenes
+([decision 0021](./brain/decisions/0021-asset-storage-on-supabase.md)):
+
+1. Apply
+   [`supabase/migrations/20261221090000_asset_storage.sql`](./supabase/migrations/20261221090000_asset_storage.sql)
+   (same way as the scene schema). It creates a public `assets` bucket that
+   only the service role key can write to.
+2. Upload files to `items/<asset-id>/model.glb`, `thumbnail.webp`,
+   `floor-plan.png`, and give the catalog entry relative paths
+   (`src: '/items/<asset-id>/model.glb'`).
+3. Set `NEXT_PUBLIC_ASSETS_CDN_URL` to
+   `https://<project>.supabase.co/storage/v1/object/public/assets` and redeploy.
+
+Items keep their Pascal URLs until they move (F-07); move only items whose
+licence is known (G10).
 
 ## Troubleshooting
 

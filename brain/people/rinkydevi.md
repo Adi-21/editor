@@ -7,8 +7,8 @@
 Keep this file to *current state*; history goes in `brain/log/`. Overwrite these sections freely.
 
 ## Now
-- `P1-G01`: vector plan symbols for 24 items (0019, this PR); 86 items still on PNGs.
-- `F-07`: metadata standard done (0017, this PR). Storage/CDN half waits on the storage choice.
+- `P1-G01`: vector plan symbols for 23 items merged (0020); 87 items still on PNGs.
+- `F-07`: metadata standard merged (0017). Storage = Supabase (0021, this PR); next: apply the bucket, first curated CC0 assets.
 - `P1-F01`: side-panel lengths in project units (this PR). Mixed mode (plan in ft-in, details in mm) still waits on what counts as a "detail".
 - Fortune7: `DOT-29` supervisor board and `DOT-39` back-office panel, paired with Yash (due 2026-12-18).
 
@@ -18,11 +18,12 @@ Keep this file to *current state*; history goes in `brain/log/`. Overwrite these
 
 ## Blocked / need help
 - Licence of the 110 inherited Pascal catalog items: not stated in the repo.
-- F-07 storage choice (Supabase Storage, Vercel Blob or Cloudflare R2).
+- F-07: who applies the bucket migration to the live Supabase project (no keys locally); which ~20 CC0 assets to start with.
 - From practising designers: confirm the region values, window/ventilator sizes and area rules (packs are `verified: false`), and what "details" means for mixed units.
 - PR #5 (P1-H01) adds a second region module next to `lib/regions/`; it needs folding into the merged one.
 
 ## Recently done (last 5)
+- 2026-12-21: `F-07` storage decided: Supabase Storage (0021)
 - 2026-12-20: `P1-G01` first 24 vector plan symbols
 - 2026-12-20: `F-07` asset metadata standard (G10), decision 0017
 - 2026-12-20: `P1-F01` side-panel length fields in the project's units (also closes P1-A08's slider gap)
