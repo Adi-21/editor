@@ -60,13 +60,14 @@ export function planSymbolDetails(
       const pillowW = (width - gap * (pillows + 1)) / pillows
       const pillowD = Math.min(depth * 0.14, 0.35)
       const sheetY = back + gap + pillowD + depth * 0.08
+      const fold = Math.min(width * 0.3, front - sheetY)
       return [
         ...Array.from({ length: pillows }, (_, i) =>
           rect(-hw + gap + i * (pillowW + gap), back + gap, pillowW, pillowD, pillowD * 0.3),
         ),
         // Turned-down sheet: a fold line with its corner folded back
         line(-hw, sheetY, hw, sheetY),
-        line(-hw, sheetY + width * 0.3, -hw + width * 0.3, sheetY),
+        line(-hw, sheetY + fold, -hw + fold, sheetY),
       ]
     }
     case 'sofa':

@@ -157,16 +157,17 @@ export function buildItemFloorplan(node: ItemNode, ctx: GeometryContext): Floorp
   const isSelected = ctx.viewState?.selected ?? false
   const planSymbol = node.asset.planSymbol
   if (planSymbol) {
-    // Same quiet line style as doors; orange when selected. The white fill is the hit target.
+    // Door grey reads on light and dark plans; orange when selected.
     const style = {
-      stroke: isSelected ? '#f97316' : 'rgba(71, 85, 105, 0.9)',
+      stroke: isSelected ? '#f97316' : 'rgba(100, 116, 139, 0.82)',
       strokeWidth: isSelected ? 1.5 : 1,
       vectorEffect: 'non-scaling-stroke' as const,
       strokeLinejoin: 'round' as const,
       strokeLinecap: 'round' as const,
     }
     const symbol: FloorplanGeometry[] = [
-      { kind: 'polygon', points, fill: '#ffffff', ...style },
+      // `transparent`, not `none`: the outline stays the click target.
+      { kind: 'polygon', points, fill: 'transparent', ...style },
       {
         kind: 'group',
         // `rotateVec` turns clockwise; SVG `rotate` turns the other way.

@@ -40,6 +40,7 @@ describe('plan symbols (P1-G01)', () => {
         [2, 1],
         [0.4, 0.7],
         [1.6, 2.1],
+        [3, 0.5],
       ] as const) {
         for (const [x, y] of planSymbolDetails(symbol, w, d, {}).flatMap(extents)) {
           expect(Math.abs(x)).toBeLessThanOrEqual(w / 2 + 1e-9)

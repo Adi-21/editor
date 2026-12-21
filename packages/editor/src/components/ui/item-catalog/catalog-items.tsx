@@ -275,7 +275,6 @@ export const CATALOG_ITEMS: AssetInput[] = [
   },
   {
     id: 'stool',
-    planSymbol: 'chair',
     category: 'furniture',
     name: 'Stool',
     tags: ['floor', 'seating'],
