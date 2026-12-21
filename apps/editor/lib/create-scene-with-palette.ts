@@ -1,5 +1,6 @@
 'use client'
 
+import { stampSceneGraph } from '@pascal-app/core'
 import { buildRoom } from '@pascal-app/editor'
 
 export interface CreateSceneResult {
@@ -19,7 +20,7 @@ export async function createSceneWithPalette(
   name: string,
   colors: string[],
 ): Promise<CreateSceneResult> {
-  const graph = buildRoom({ width: 4, depth: 3, palette: colors })
+  const graph = stampSceneGraph(buildRoom({ width: 4, depth: 3, palette: colors }))
   const response = await fetch('/api/scenes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

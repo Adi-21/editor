@@ -12,6 +12,8 @@ export const GraphSchema = z.object({
   nodes: z.record(z.string(), z.unknown()),
   rootNodeIds: z.array(z.string()),
   collections: z.record(z.string(), z.unknown()).optional(),
+  // Kept as stored, including versions newer than this app: the reader decides (F-04).
+  schemaVersion: z.number().int().nonnegative().optional(),
 })
 
 export function resolveMaxSceneBytes(

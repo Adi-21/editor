@@ -69,7 +69,7 @@ MCP tools resolve node children through the flat `nodes` dict by scanning for no
 
 ### Suggested follow-up (upstream)
 
-Align `SiteNode.children` to `z.array(z.string())` + migration in `setScene.migrateNodes` that extracts embedded building/item objects into the flat dict and replaces them with IDs.
+Align `SiteNode.children` to `z.array(z.string())` + migration in `setScene` (`repairNodes`) that extracts embedded building/item objects into the flat dict and replaces them with IDs.
 
 ---
 
@@ -154,7 +154,7 @@ schema boundary.
 
 - **Existing scenes**: localStorage-resident scenes bypass strict validation on
   load (the store's `setScene` only runs `safeParse` on stair-type via
-  `migrateNodes`), so this is *not* a breakage for returning users. Legacy
+  `repairNodes`), so this is *not* a breakage for returning users. Legacy
   URLs will keep loading; only explicit MCP-bridge `safeParse` calls reject.
 - **MCP consumers**: one existing test
   (`packages/mcp/src/bridge/scene-bridge.test.ts`, previously using

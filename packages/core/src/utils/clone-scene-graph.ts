@@ -6,6 +6,8 @@ export type SceneGraph = {
   nodes: Record<AnyNodeId, AnyNode>
   rootNodeIds: AnyNodeId[]
   collections?: Record<CollectionId, Collection>
+  /** Saved-format version; absent on scenes saved before F-04. See `schema/scene-version.ts`. */
+  schemaVersion?: number
 }
 
 /**
@@ -127,6 +129,7 @@ export function cloneSceneGraph(sceneGraph: SceneGraph): SceneGraph {
     nodes: clonedNodes,
     rootNodeIds: clonedRootNodeIds,
     ...(clonedCollections && { collections: clonedCollections }),
+    ...(sceneGraph.schemaVersion !== undefined && { schemaVersion: sceneGraph.schemaVersion }),
   }
 }
 
@@ -294,5 +297,6 @@ export function forkSceneGraph(sceneGraph: SceneGraph): SceneGraph {
     nodes: filteredNodes,
     rootNodeIds: filteredRootNodeIds,
     ...(filteredCollections && { collections: filteredCollections }),
+    ...(sceneGraph.schemaVersion !== undefined && { schemaVersion: sceneGraph.schemaVersion }),
   })
 }
