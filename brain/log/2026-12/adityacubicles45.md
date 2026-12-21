@@ -139,6 +139,27 @@ building rotated, so "North" need not be the top of the screen. Waiting on
 P1-E04's north arrow rather than inventing screen-relative names.
 
 
+**2026-12-21, on meeting project units and wall chaining.** Merged `main`
+(P1-F01 project units, P1-B01 wall chaining, F-04). The units setting can now
+be a `ProjectUnits` object, so the three places that typed it as
+`'metric' | 'imperial'` no longer compiled: the dimension text, the chain
+bands and the inspector take `UnitSystem` and pass `lengthFormatFor`, so a
+reading honours the project's inch fraction like a wall label does. In
+`use-tool-state.ts`, `main`'s `placesOnFloorplanGrid` defines the grid-tool
+flag and the click bridge's narrower flag is derived from it.
+
+Tried in the app on the merged code, 2D view, a four-wall room: an aligned
+dimension between two wall corners reads 9'10" and 14'9", and a chain on one
+side reads 6'7" + 14'9" over 21'4". Drawing walls with the chaining tray still
+works beside it.
+
+Seen while testing, not caused by the merge: a click made in the instant
+after choosing a tool can reach the tool that was active before, because the
+tools live in the 3D canvas tree and swap a render later. In a background
+tab running at 1 FPS that window is about a second, and stray clicks went
+to the wall tool and split an existing wall. Worth closing by having the plan drop clicks until the new tool has
+mounted.
+
 ## 2026-12-16 — P1-E01, the dimension tool
 
 **What it is.** A `dimension` kind: aligned (measures the span), linear
