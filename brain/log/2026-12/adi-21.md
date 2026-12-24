@@ -1,3 +1,14 @@
+## 2026-12-25 · F-15 · Landing page hero, joins between sections and smooth scrolling
+
+- **Did:** in `apps/landing-page`:
+  - Hero: words on the left, the live house on the right, and a dock (`components/hero-dock.tsx`) that switches it between 2D, 3D and Walk. The "Experience the impossible" opening is gone.
+  - Sections: the film dissolves into the tower, and everything below the tower shares one night background.
+  - Rounded shapes throughout, arrows in circles, a larger mark in the bar and footer, and a rounded editor picture.
+  - Car model 4.99 MB to 0.56 MB, editor picture 1.4 MB to 0.12 MB.
+- **Result:** ready for review. Scripted full scroll on a Mac: longest freeze 2.6 s before, none after. No shader programs built mid-scroll (about 90 before).
+- **Hit:** [freezes and flicker](../../issues/landing-3d-freezes-and-flicker.md).
+- **Next:** try it on a real, low-cost Android phone. A phone still downloads about 11 MB. The links in the README's "What still needs connecting" are still open.
+
 ## 2026-12-21 · P1-B01 · Wall chaining, typed length and angle, room auto-close
 
 - **Did:** F-04 merged (PR #20) → `done`. Swapped the order of P1-B01 and P1-B02: alignment needs to know the run's direction.

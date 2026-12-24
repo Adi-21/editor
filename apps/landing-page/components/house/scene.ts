@@ -148,10 +148,7 @@ const AERIAL_VIEW = {
 const PLAN_PX_PER_M = 160
 const PLAN_BOUNDS = { x0: -1.6, z0: -1.6, x1: 13, z1: 11.4 }
 
-/**
- * The drawing's pens. Ink on paper is the brand's plan (Night walls, Iris doors).
- * The blueprint is the same drawing on Iris, a touch wider so it covers the ink.
- */
+/** The drawing's pens: the brand's plan, with Night walls and Iris doors. */
 const INK = {
   paper: '#E4E0F3',
   wall: NIGHT,
@@ -159,17 +156,10 @@ const INK = {
   swing: 'rgba(185, 168, 236, 0.5)',
   door: IRIS,
   text: NIGHT,
-  spread: 0,
 }
-const BLUEPRINT: typeof INK = {
-  paper: IRIS,
-  wall: '#806AD6',
-  furniture: '#7C65D4',
-  swing: '#6C52CA',
-  door: '#8A75DA',
-  text: '#7B64D2',
-  spread: 0.012,
-}
+const LINE = 0.02
+/** The daylight inside the finished house. */
+const ROOM = new THREE.Color('#FFEFDC')
 
 /** Trowelled render: fine grain and slow blotches about a mid grey, so it only varies a wall's colour. */
 function plaster() {
@@ -218,13 +208,10 @@ type Sheet = {
   canvas: HTMLCanvasElement
   texture: THREE.CanvasTexture
   material: THREE.MeshBasicMaterial
-  pens: typeof INK
 }
 
 /** One moment of the film: where the home is in its story, and how the camera sees it. */
 export type Shot = {
-  /** 1 is the drawing as a blueprint, 0 is ink on paper. */
-  blueprint: number
   /** 0 is the flat plan seen from above, 1 is the raised model. */
   raise: number
   /** Degrees the model has turned from its opening corner. */
@@ -243,9 +230,10 @@ export type Shot = {
   site: number
   /** 1 has the car parked on the forecourt. */
   drive: number
+  /** 1 moves the view of the rooms clear of the hero's words. */
+  aside: number
 }
 const SHOT_KEYS = [
-  'blueprint',
   'raise',
   'turn',
   'inside',
@@ -255,6 +243,7 @@ const SHOT_KEYS = [
   'top',
   'site',
   'drive',
+  'aside',
 ] as const
 
 export type HouseSceneOptions = {
@@ -262,7 +251,22 @@ export type HouseSceneOptions = {
   /** The box the home is fitted to. The canvas is the whole stage, so nothing clips as it turns. */
   frame: HTMLElement
   onReady: () => void
+  /** Called once every moment of the film has been drawn, out of sight. */
+  onWarm: () => void
 }
+
+/** Moments that between them draw everything in the film. */
+const WARM: Partial<Shot>[] = [
+  { raise: 1, top: 1, site: 1, inside: 0, light: 0, drive: 1, lift: 1 },
+  // Half faded, things are drawn as see-through, which is a different build of each material.
+  { raise: 1, top: 1, site: 0.5, inside: 0, light: 0, drive: 1, lift: 1 },
+  { raise: 1, top: 0, site: 0, inside: 0, light: 0, lift: 0 },
+  { raise: 0, top: 0, site: 0, inside: 0, light: 0, lift: 0 },
+  { raise: 1, top: 0, site: 0, inside: 1, light: 0, lift: 0 },
+  { raise: 1, top: 1, site: 1, inside: 0, light: 1, drive: 1, lift: 0 },
+  { raise: 1, top: 1, site: 0.5, inside: 0, light: 1, drive: 1, lift: 1 },
+  { raise: 1, top: 1, site: 1, inside: 0, light: 2, drive: 1, lift: 1 },
+]
 
 export class HouseScene {
   private renderer: THREE.WebGLRenderer
@@ -304,13 +308,12 @@ export class HouseScene {
   private sun = new THREE.DirectionalLight('#FFFFFF', 2.05)
   private sky = new THREE.HemisphereLight('#FFFFFF', '#D8CFF6', 1.8)
   private lamps: THREE.PointLight[] = []
-  private sheets: Sheet[] = []
+  private sheet!: Sheet
   private path: THREE.CatmullRomCurve3
   private footprints: Footprint[] = []
 
   /** Where the film has been asked to be, and where the home has eased to so far. */
   private goal: Shot = {
-    blueprint: 1,
     raise: 0,
     turn: 0,
     inside: 0,
@@ -320,13 +323,22 @@ export class HouseScene {
     top: 0,
     site: 0,
     drive: 0,
+    aside: 0,
   }
   private now: Shot = { ...this.goal }
   private orbit = { azimuth: 0, elevation: 0 }
   private yaw = 0
   private readyAt = 0
+  /** When the film last moved, and how far through its idle sway the camera is. */
+  private movedAt = 0
+  private swayed = 0
+  private calm = 0
   private drag: { x: number; y: number; id: number } | null = null
   private visible = true
+  /** Set while something opaque covers the picture. */
+  private covered = false
+  /** What the shadows were last drawn for. Nothing that throws one has moved while it matches. */
+  private shaded = ''
   private frame = 0
   private last = 0
   private disposed = false
@@ -340,6 +352,7 @@ export class HouseScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.shadowMap.autoUpdate = false
     this.grade = filmGrade(this.renderer)
     this.backdrop = new Sky(this.renderer)
 
@@ -375,10 +388,13 @@ export class HouseScene {
     this.buildLights()
     this.buildShell()
     this.buildUpper()
-    this.buildPlanSheets()
+    this.buildPlanSheet()
     this.scene.fog = this.fog
     this.scene.add(this.base, this.raised, this.upper, this.backdrop.group, this.site.group)
     this.raised.add(this.furniture)
+    // The lights stay out of the groups that come and go: a change in how many there are has
+    // every material built again, which stops the page for seconds.
+    this.scene.add(...this.upperLamps, ...this.site.lights)
 
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(canvas)
@@ -402,12 +418,23 @@ export class HouseScene {
     this.loadFurniture()
   }
 
-  /** Moves the film to this moment. The home eases there, so the scrollbar never jerks it. */
+  /**
+   * Moves the film to this moment. The film has already eased its way here, and it moves the
+   * frame the home sits in too, so easing again would have the camera trail its own picture.
+   */
   setShot(shot: Shot) {
+    if (SHOT_KEYS.some((key) => shot[key] !== this.goal[key])) this.movedAt = performance.now()
     this.goal = shot
     // Nothing has been seen before the furniture is in, so there is nothing to ease from.
     if (!this.readyAt) this.now = { ...shot }
     this.start()
+  }
+
+  /** Stops drawing while something opaque covers the picture. */
+  cover(covered: boolean) {
+    if (this.covered === covered) return
+    this.covered = covered
+    if (!covered) this.start()
   }
 
   dispose() {
@@ -425,7 +452,7 @@ export class HouseScene {
       const mesh = node as THREE.Mesh
       if (mesh.isMesh) mesh.geometry.dispose()
     })
-    for (const { texture } of this.sheets) texture.dispose()
+    this.sheet.texture.dispose()
     this.plaster.dispose()
     this.site.dispose()
     this.backdrop.dispose()
@@ -592,7 +619,6 @@ export class HouseScene {
       const lamp = new THREE.PointLight('#FFC27D', 0, 6.5, 1.7)
       lamp.position.set(x, y + height, z)
       this.upperLamps.push(lamp)
-      this.upper.add(lamp)
     }
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), this.lampMaterial)
     const [gx, gy, gz] = UPPER_LAMPS[2]!
@@ -601,49 +627,41 @@ export class HouseScene {
     this.upper.visible = false
   }
 
-  private buildPlanSheets() {
+  private buildPlanSheet() {
     const { x0, z0, x1, z1 } = PLAN_BOUNDS
-    // Ink below, blueprint above: fading the top sheet turns one drawing into the other.
-    for (const pens of [INK, BLUEPRINT]) {
-      const canvas = document.createElement('canvas')
-      canvas.width = (x1 - x0) * PLAN_PX_PER_M
-      canvas.height = (z1 - z0) * PLAN_PX_PER_M
-      const texture = new THREE.CanvasTexture(canvas)
-      texture.colorSpace = THREE.SRGBColorSpace
-      texture.anisotropy = 8
-      const material = new THREE.MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        toneMapped: false,
-        fog: false,
-      })
-      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), material)
-      sheet.rotation.x = -Math.PI / 2
-      sheet.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2)
-      sheet.renderOrder = 10 + this.sheets.length
-      this.scene.add(sheet)
-      this.sheets.push({ canvas, texture, material, pens })
-    }
-    this.drawPlans()
+    const canvas = document.createElement('canvas')
+    canvas.width = (x1 - x0) * PLAN_PX_PER_M
+    canvas.height = (z1 - z0) * PLAN_PX_PER_M
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 8
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+      fog: false,
+    })
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), material)
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2)
+    mesh.renderOrder = 10
+    this.scene.add(mesh)
+    this.sheet = { canvas, texture, material }
+    this.drawPlan()
     document.fonts?.load('600 16px "Instrument Sans"').then(() => {
-      if (!this.disposed) this.drawPlans()
+      if (!this.disposed) this.drawPlan()
     })
   }
 
-  private drawPlans() {
-    for (const sheet of this.sheets) this.drawPlan(sheet)
-    this.start()
-  }
-
   /** What the drawing adds to the flat walls: openings, furniture, door swings, names, dimensions. */
-  private drawPlan({ canvas, texture, pens }: Sheet) {
+  private drawPlan() {
+    const { canvas, texture } = this.sheet
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const s = PLAN_PX_PER_M
     const { x0, z0 } = PLAN_BOUNDS
-    const thin = 0.02 + pens.spread
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.setTransform(s, 0, 0, s, -x0 * s, -z0 * s)
@@ -657,11 +675,11 @@ export class HouseScene {
       ctx.rotate(Math.atan2(dz, dx))
       for (const opening of wall.open ?? []) {
         const half = wall.t / 2
-        ctx.fillStyle = pens.paper
+        ctx.fillStyle = INK.paper
         ctx.fillRect(opening.at, -half - 0.02, opening.w, wall.t + 0.04)
         if (opening.kind === 'door') continue
-        ctx.strokeStyle = pens.wall
-        ctx.lineWidth = thin
+        ctx.strokeStyle = INK.wall
+        ctx.lineWidth = LINE
         ctx.strokeRect(opening.at, -half + 0.01, opening.w, wall.t - 0.02)
         ctx.beginPath()
         ctx.moveTo(opening.at, 0)
@@ -671,8 +689,8 @@ export class HouseScene {
       ctx.restore()
     }
 
-    ctx.lineWidth = thin
-    ctx.strokeStyle = pens.furniture
+    ctx.lineWidth = LINE
+    ctx.strokeStyle = INK.furniture
     for (const { item, w, d } of this.footprints) {
       ctx.save()
       ctx.translate(item.at[0], item.at[1])
@@ -718,10 +736,10 @@ export class HouseScene {
       ctx.moveTo(swing.x, swing.z)
       ctx.arc(swing.x, swing.z, swing.r, swing.from, swing.from + swing.sweep, swing.sweep < 0)
       ctx.closePath()
-      ctx.fillStyle = pens.swing
+      ctx.fillStyle = INK.swing
       ctx.fill()
-      ctx.strokeStyle = pens.door
-      ctx.lineWidth = thin + 0.005
+      ctx.strokeStyle = INK.door
+      ctx.lineWidth = LINE + 0.005
       ctx.stroke()
     }
 
@@ -745,12 +763,12 @@ export class HouseScene {
       ctx.restore()
     }
     for (const room of ROOMS) {
-      text(room.name, room.at[0], room.at[1], 0.2, 600, pens.text)
-      text(room.area, room.at[0], room.at[1] + 0.27, 0.17, 400, pens.text)
+      text(room.name, room.at[0], room.at[1], 0.2, 600, INK.text)
+      text(room.area, room.at[0], room.at[1] + 0.27, 0.17, 400, INK.text)
     }
 
-    ctx.strokeStyle = pens.door
-    ctx.lineWidth = thin
+    ctx.strokeStyle = INK.door
+    ctx.lineWidth = LINE
     const tick = 0.09
     const off = 0.6
     for (const [from, to, label] of DIMS_TOP) {
@@ -762,7 +780,7 @@ export class HouseScene {
         ctx.lineTo(x + tick, -off - tick)
       }
       ctx.stroke()
-      text(label, (from + to) / 2, -off - 0.25, 0.19, 500, pens.door)
+      text(label, (from + to) / 2, -off - 0.25, 0.19, 500, INK.door)
     }
     for (const [from, to, label] of DIMS_LEFT) {
       ctx.beginPath()
@@ -773,9 +791,10 @@ export class HouseScene {
         ctx.lineTo(-off + tick, z - tick)
       }
       ctx.stroke()
-      text(label, -off - 0.25, (from + to) / 2, 0.19, 500, pens.door, -Math.PI / 2)
+      text(label, -off - 0.25, (from + to) / 2, 0.19, 500, INK.door, -Math.PI / 2)
     }
     texture.needsUpdate = true
+    this.start()
   }
 
   private async loadFurniture() {
@@ -822,13 +841,47 @@ export class HouseScene {
       flight.receiveShadow = true
       this.furniture.add(flight)
     }
-    this.drawPlans()
-    this.readyAt = performance.now()
+    this.drawPlan()
     await Promise.all([this.site.load(), this.backdrop.ready])
+    await this.site.buildCar()
     if (this.disposed) return
+    // Materials are built off the main thread, with the lamps out and then with them on, and
+    // everything is drawn once, so nothing is left to build or upload in the middle of a scroll.
+    await this.build(0)
+    if (this.disposed) return
+    this.readyAt = performance.now()
     this.renderFrame(performance.now(), 0)
     this.options.onReady()
     this.start()
+    for (const shot of WARM) {
+      await this.build(shot.light ?? 0)
+      await new Promise((done) => setTimeout(done, 60))
+      if (this.disposed) return
+      this.rehearse(shot)
+    }
+    this.options.onWarm()
+  }
+
+  private async build(light: number) {
+    this.light(light > 0)
+    await this.renderer.compileAsync(this.scene, this.camera)
+  }
+
+  /** Lamps that are out cost as much to draw as lamps that are lit, so they leave the scene. */
+  private light(on: boolean) {
+    for (const lamp of [...this.lamps, ...this.upperLamps, ...this.site.lights]) lamp.visible = on
+  }
+
+  /** Draws a moment and puts the present one back over it before the browser shows either. */
+  private rehearse(shot: Partial<Shot>) {
+    const { now, goal } = this
+    this.now = { ...now, ...shot }
+    this.goal = this.now
+    this.renderFrame(performance.now(), 0)
+    this.now = now
+    this.goal = goal
+    this.shaded = ''
+    this.renderFrame(performance.now(), 0)
   }
 
   // ── Camera ──────────────────────────────────────────────────────────────
@@ -839,23 +892,23 @@ export class HouseScene {
     return { x: box.left - origin.left, y: box.top - origin.top, w: box.width, h: box.height }
   }
 
-  /** How far the camera drifts when the raised home is left alone, in degrees. */
+  /** How far the camera drifts when the raised model is left alone, in degrees. The house stands still. */
   private drift() {
     if (this.reduced.matches || !this.readyAt) return 0
     const { raise, lift, inside, site } = this.now
     const { smoothstep } = THREE.MathUtils
     const outside = smoothstep(raise * (1 - lift), 0.5, 1) * (1 - smoothstep(inside, 0, 0.5))
-    return 3 * outside * (1 - 0.6 * site)
+    return 3 * outside * (1 - site)
   }
 
   /**
    * Looking in from outside. Four views are blended: straight down on the plan, the
    * model from its corner, the finished house from low in its plot, and the last look.
    */
-  private outsidePose(view: Rect, frame: Rect, now: number) {
+  private outsidePose(view: Rect, frame: Rect) {
     const { raise, lift, turn, site } = this.now
     const { lerp } = THREE.MathUtils
-    const sway = Math.sin((now - this.readyAt) / 3200) * this.drift()
+    const sway = Math.sin(this.swayed / 3200) * this.drift()
     const mix = (plan: number, model: number, plot: number, last: number) =>
       lerp(lerp(lerp(plan, model, raise), plot, site), last, lift)
 
@@ -932,7 +985,7 @@ export class HouseScene {
   }
 
   private start() {
-    if (this.disposed || this.frame) return
+    if (this.disposed || this.frame || this.covered) return
     this.last = performance.now()
     this.frame = requestAnimationFrame(this.tick)
   }
@@ -944,7 +997,7 @@ export class HouseScene {
     const dt = THREE.MathUtils.clamp((now - this.last) / 1000, 0, 0.05)
     this.last = now
     const moving = this.renderFrame(now, dt)
-    if (this.visible && moving) this.start()
+    if (this.visible && !this.covered && moving) this.start()
   }
 
   /** Draws one frame and says whether another is needed. */
@@ -952,25 +1005,37 @@ export class HouseScene {
     const { canvas } = this.options
     const still = this.reduced.matches
     let settled = true
+    // The sway holds where it is while the page scrolls, so it never pulls against the film.
+    this.calm += ((now - this.movedAt > 500 ? 1 : 0) - this.calm) * (1 - Math.exp(-dt * 5))
+    this.swayed += dt * 1000 * this.calm
     for (const key of SHOT_KEYS) {
       const gap = this.goal[key] - this.now[key]
-      if (still || Math.abs(gap) < 5e-4) {
+      if (still || key !== 'walk' || Math.abs(gap) < 5e-4) {
         this.now[key] = this.goal[key]
       } else {
         // The walk trails the scrollbar a little, so the steps feel taken.
-        this.now[key] += gap * (1 - Math.exp(-dt * (key === 'walk' ? 7 : 12)))
+        this.now[key] += gap * (1 - Math.exp(-dt * 7))
         settled = false
       }
     }
 
     const view = { x: 0, y: 0, w: canvas.clientWidth, h: canvas.clientHeight }
     const k = THREE.MathUtils.smootherstep(this.now.inside, 0, 1)
-    const outside = this.outsidePose(view, this.rectOf(this.options.frame), now)
+    const outside = this.outsidePose(view, this.rectOf(this.options.frame))
     const inside = this.insidePose()
     this.camera.position.lerpVectors(outside.position, inside.position, k)
     this.camera.lookAt(outside.target.lerp(inside.target, k))
     this.camera.fov = THREE.MathUtils.lerp(outside.fov, WALK_FOV, k)
     this.camera.aspect = view.w / view.h
+    // From outside nothing is close, and a nearer plane would have thin things flicker.
+    this.camera.near = k > 0 ? 0.05 : 2
+    const shift = this.now.aside * k
+    if (shift > 0.001) {
+      const tall = view.w < view.h
+      const x = tall ? 0 : -0.17 * shift * view.w
+      const y = tall ? -0.17 * shift * view.h : 0
+      this.camera.setViewOffset(view.w, view.h, x, y, view.w, view.h)
+    } else this.camera.clearViewOffset()
     this.camera.updateProjectionMatrix()
 
     const hour = Math.min(Math.floor(this.now.light), 1)
@@ -996,20 +1061,25 @@ export class HouseScene {
     this.sky.groundColor.copy(tint(from.earth, to.earth))
     // Round the finished house the photographed sky does most of this light's work.
     this.sky.intensity = level(from.skyPower, to.skyPower) * (1 - 0.72 * this.now.site)
+    // Standing in the finished house, daylight comes back off its floors and walls.
+    const room = k * this.now.site
+    this.sky.intensity += 0.9 * room
+    this.sky.color.lerp(ROOM, room)
+    this.sky.groundColor.lerp(ROOM, room)
     const glow = level(from.lamp, to.lamp)
     this.lampMaterial.emissiveIntensity = glow * 1.6
     for (const lamp of this.lamps) lamp.intensity = glow * 9
+    this.light(glow > 0)
 
-    const b = this.now.blueprint
     const r = this.now.raise
     const s = this.now.site
     const lidOn = this.now.top
     const lidFade = THREE.MathUtils.smoothstep(lidOn, 0, 0.6)
-    const paper = tint(from.behind, to.behind).lerp(new THREE.Color(BLUEPRINT.paper), b)
-    const flatWall = new THREE.Color(INK.wall).lerp(new THREE.Color(BLUEPRINT.wall), b)
+    const paper = tint(from.behind, to.behind)
+    const flatWall = new THREE.Color(INK.wall)
     this.renderer.setClearColor(paper, 1)
     this.shadeMaterial.color.copy(tint(from.shade, to.shade))
-    this.shadeMaterial.opacity = level(from.shadePower, to.shadePower) * (1 - b) * (1 - s)
+    this.shadeMaterial.opacity = level(from.shadePower, to.shadePower) * (1 - s)
     this.raised.scale.y = Math.max(r, 0.003)
     this.furniture.visible = r > 0.01
     this.base.visible = r > 0.002
@@ -1023,10 +1093,12 @@ export class HouseScene {
     this.wallMaterial.roughness = THREE.MathUtils.lerp(0.35, 0.92, s)
     this.capMaterial.color.copy(flatWall).lerp(tint(from.cap, to.cap), r)
     // By day a window is dark and mirrors the sky. As the lamps come on the room shows through.
-    const pane = 0.3 + s * (0.58 - 0.34 * glow)
+    // From inside the room it is clear at any hour.
+    const out = s * (1 - k)
+    const pane = 0.3 + out * (0.58 - 0.34 * glow) - 0.22 * s * k
     for (const glass of [this.glassMaterial, this.upperGlass.material]) {
-      glass.color.set('#FFFFFF').lerp(new THREE.Color(PANE), s)
-      glass.metalness = 0.6 * s
+      glass.color.set('#FFFFFF').lerp(new THREE.Color(PANE), out)
+      glass.metalness = 0.6 * out
       glass.emissiveIntensity = glow * 0.55 * s
     }
     this.glassMaterial.opacity = pane
@@ -1068,11 +1140,14 @@ export class HouseScene {
     this.floorMaterial.color.copy(paper).lerp(tint(from.floor, to.floor), r)
     this.slabMaterial.color.copy(paper).lerp(new THREE.Color('#FFFFFF'), r)
     const drawn = 1 - THREE.MathUtils.smoothstep(r, 0.02, 0.45)
-    for (const { material, pens } of this.sheets) {
-      material.opacity = pens === BLUEPRINT ? drawn * b : drawn
-      material.visible = material.opacity > 0.01
-    }
+    this.sheet.material.opacity = drawn
+    this.sheet.material.visible = drawn > 0.01
 
+    // The leaves' sway is far too small to see in their shadows, so it does not redraw them.
+    const { raise, top, light, site, drive } = this.now
+    const shaded = [raise, top, light, site, drive].map((part) => part.toFixed(4)).join()
+    this.renderer.shadowMap.needsUpdate = shaded !== this.shaded
+    this.shaded = shaded
     this.renderer.render(this.scene, this.camera)
     // The plot is alive: the leaves move.
     return !settled || this.drift() > 0 || (s > 0.01 && !still)

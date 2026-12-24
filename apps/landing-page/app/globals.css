@@ -51,7 +51,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--plaster);
+  /* Night from halfway, so no light edge shows under the footer. */
+  background: linear-gradient(var(--plaster) 50%, var(--night) 50%);
   color: var(--night);
   font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
@@ -105,7 +106,7 @@ a {
   left: 12px;
   z-index: 30;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--night);
   color: var(--white);
   transform: translateY(-200%);
@@ -165,10 +166,10 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  width: 214px;
-  height: 56px;
-  padding: 0 18px 0 24px;
-  border-radius: 14px;
+  gap: 14px;
+  height: 52px;
+  padding: 0 7px 0 22px;
+  border-radius: 999px;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -197,10 +198,10 @@ h3 {
 }
 
 .button--nav {
-  width: 178px;
+  gap: 10px;
   height: 44px;
-  padding: 0 19px 0 16px;
-  border-radius: 12px;
+  padding: 0 6px 0 18px;
+  border-radius: 999px;
   background: var(--iris);
   color: var(--white);
   font-size: 15px;
@@ -208,20 +209,45 @@ h3 {
 }
 
 .arrow {
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+}
+
+.arrow[data-on-button="iris"] {
+  background: var(--white);
+  color: var(--iris);
+}
+
+.arrow[data-on-button="white"] {
+  background: var(--iris);
+  color: var(--white);
+}
+
+.arrow svg {
+  width: 38%;
+  overflow: visible;
   transition: transform var(--ease);
 }
 
-.arrow--down {
+.arrow[data-down="true"] svg {
   transform: rotate(135deg);
 }
 
-a:hover > .arrow {
-  transform: translate(2px, -2px);
+.button:hover > .arrow svg {
+  transform: translate(1.5px, -1.5px);
 }
 
-a:hover > .arrow--down {
-  transform: translateY(3px) rotate(135deg);
+.button:hover > .arrow[data-down="true"] svg {
+  transform: translateY(2px) rotate(135deg);
+}
+
+.button--nav .arrow {
+  width: 32px;
+  height: 32px;
 }
 
 /* ── Navigation ─────────────────────────────────────────────────────────── */
@@ -240,8 +266,8 @@ a:hover > .arrow--down {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 60px;
-  padding: 0 8px 0 20px;
-  border-radius: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
   background: var(--plaster);
   box-shadow:
     0 1px 2px rgb(33 26 61 / 6%),
@@ -250,12 +276,26 @@ a:hover > .arrow--down {
 }
 
 .nav__logo {
+  display: flex;
   justify-self: start;
-  border-radius: 8px;
+  border-radius: 999px;
 }
 
-.nav__logo img {
-  width: 136px;
+/* The mark and the button are the same height, so the bar's edge is as far from each on every side. */
+.logo {
+  display: inline-flex;
+  gap: 11px;
+  align-items: center;
+}
+
+.logo__mark {
+  width: 44px;
+  height: 44px;
+}
+
+.logo__name {
+  width: 92px;
+  height: auto;
 }
 
 .nav__links {
@@ -285,7 +325,7 @@ a:hover > .arrow--down {
 /* One stage stays in the window while the scrollbar plays the home through it. */
 .film {
   position: relative;
-  height: calc(100svh + 8400px + var(--opening, 0px) + var(--real, 0px));
+  height: calc(100svh + 8400px + var(--opening, 0px) + var(--real, 0px) + var(--tail, 0px));
   /* The picture moves inside the stage; the browser must not chase it with the scrollbar. */
   overflow-anchor: none;
 }
@@ -293,7 +333,7 @@ a:hover > .arrow--down {
 .film__mark {
   position: absolute;
   top: calc(
-    var(--opening, 0px) + var(--at) * (100% - 100svh - var(--opening, 0px) - var(--real, 0px)) +
+    var(--opening, 0px) + var(--at) * (100% - 100svh - var(--opening, 0px) - var(--real, 0px) - var(--tail, 0px)) +
       var(--after, 0) * var(--real, 0px)
   );
   left: 0;
@@ -311,7 +351,7 @@ a:hover > .arrow--down {
   top: 0;
   height: 100svh;
   overflow: clip;
-  background: var(--iris);
+  background: var(--mist);
   color: var(--night);
   transition: color 240ms ease-out;
 }
@@ -319,10 +359,6 @@ a:hover > .arrow--down {
 .film__stage[data-dark="true"] {
   --ring: var(--white);
   color: var(--white);
-}
-
-.film__stage[data-live="false"] {
-  background: var(--mist);
 }
 
 .film__canvas {
@@ -422,24 +458,66 @@ a:hover > .arrow--down {
   pointer-events: auto;
 }
 
+/* The hero's picture until the live house is ready to stand in its place. */
+.film__poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.film__poster[data-on="false"] {
+  visibility: hidden;
+}
+
+/* White mist behind the words. It has no edge: it thins to nothing before it reaches the house. */
+.film__mist {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(247 245 251 / 0.97) 0%,
+    rgb(247 245 251 / 0.95) 24%,
+    rgb(247 245 251 / 0.8) 36%,
+    rgb(247 245 251 / 0.42) 47%,
+    rgb(247 245 251 / 0.12) 57%,
+    rgb(247 245 251 / 0) 66%
+  );
+  opacity: calc((0.85 - var(--leave)) * 1.6);
+  pointer-events: none;
+}
+
+.film__mist[data-on="false"] {
+  visibility: hidden;
+}
+
 .film__hero {
   top: 0;
   bottom: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-top: 48px;
-  opacity: calc(1 - var(--leave));
-  transform: translateY(calc(var(--leave) * -72px));
+  padding-top: 64px;
 }
 
-.film__hero[data-on="false"] {
+.film__hero[data-on="false"],
+.film__dock[data-on="false"] {
   visibility: hidden;
 }
 
+/* The words leave at their own speeds, the headline first. */
+.film__hero > *,
+.film__dock > * {
+  opacity: calc((var(--gone) - var(--leave)) * 5);
+  translate: 0 calc(var(--leave) * var(--rise));
+}
+
 .film__hero h1 {
-  font-size: clamp(44px, 8.9vw, 128px);
-  line-height: 1;
+  --rise: -92svh;
+  --gone: 0.5;
+  font-size: clamp(44px, 5.2vw, 88px);
+  line-height: 1.02;
 }
 
 /* Each line of the headline sits in its own slot, so it can rise into it. */
@@ -448,6 +526,7 @@ a:hover > .arrow--down {
   overflow: hidden;
   margin-bottom: -0.12em;
   padding-bottom: 0.12em;
+  white-space: nowrap;
 }
 
 .film__hero .line > span {
@@ -455,59 +534,91 @@ a:hover > .arrow--down {
 }
 
 .film__hero .lead {
-  max-width: 580px;
-  margin-top: 36px;
-  font-size: clamp(17px, 1.53vw, 22px);
+  --rise: -78svh;
+  --gone: 0.65;
+  max-width: 24em;
+  margin-top: 28px;
 }
 
-.film__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 32px;
-}
-
-/* The cut from the hero to the film: a Night sheet with the headline cut out of it. */
-.film__cut {
-  --meta: 0;
+/* The ways to see the home, docked under it. */
+.film__dock {
   position: absolute;
-  inset: 0;
-  color: var(--lilac);
+  right: 0;
+  bottom: 28px;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
   pointer-events: none;
 }
 
-.film__cut[data-gone="true"] {
-  visibility: hidden;
-}
-
-.film__cut canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.film__meta {
-  position: absolute;
-  top: 112px;
-  right: 0;
-  left: 0;
+.dock {
+  --rise: 24svh;
+  --gone: 0.4;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
-  gap: 24px;
-  font-size: 15px;
-  line-height: 1.35;
-  opacity: var(--meta);
+  grid-template-columns: repeat(3, 104px);
+  margin-right: calc((min(100vw, 1440px) - var(--gutter) * 2) * 0.225 - 162px);
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow:
+    0 1px 2px rgb(33 26 61 / 8%),
+    0 16px 40px rgb(33 26 61 / 18%);
+  pointer-events: auto;
+  animation: lift 900ms var(--glide) both;
 }
 
-.film__meta span:last-child {
+.dock button {
+  position: relative;
   display: inline-flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  justify-self: end;
+  justify-content: center;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--night);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 300ms ease-out;
+}
+
+.dock button[aria-pressed="true"] {
   color: var(--white);
 }
+
+/* The pill under the chosen one. It slides across to the next. */
+.dock i {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / 3);
+  height: 48px;
+  border-radius: 999px;
+  background: var(--iris);
+  transition: transform 600ms var(--glide);
+}
+
+.dock[data-mode="0"] i {
+  transform: translateX(100%);
+}
+
+.dock[data-mode="1"] i {
+  transform: translateX(200%);
+}
+
+.film__actions {
+  --rise: -66svh;
+  --gone: 0.8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 36px;
+}
+
 
 .film__chapter,
 .film__finale,
@@ -679,25 +790,13 @@ a:hover > .arrow--down {
 /* ── 03 Editor ──────────────────────────────────────────────────────────── */
 
 .editor,
-.early {
-  --ring: var(--lilac);
-  background: var(--night);
-  color: var(--white);
-}
-
-.editor .eyebrow,
-.early .eyebrow {
-  color: var(--lilac);
-}
-
-.editor,
 .get,
 .early {
   scroll-margin-top: 56px;
 }
 
 .editor {
-  padding: 62px 0 70px;
+  padding: 90px 0 130px;
 }
 
 .editor__head {
@@ -718,13 +817,13 @@ a:hover > .arrow--down {
 .editor__shot {
   width: 100%;
   margin-top: 50px;
-  border-radius: 24px;
+  border-radius: 48px;
 }
 
 /* ── 04 What you get ────────────────────────────────────────────────────── */
 
 .get {
-  padding: 62px 0 50px;
+  padding: 100px 0 150px;
 }
 
 .get h2 {
@@ -741,7 +840,7 @@ a:hover > .arrow--down {
 .get__card {
   width: 100%;
   aspect-ratio: 628 / 383;
-  border-radius: 24px;
+  border-radius: 48px;
   object-fit: cover;
 }
 
@@ -791,9 +890,8 @@ a:hover > .arrow--down {
 
 .early {
   position: relative;
-  min-height: 480px;
-  padding: 70px 0;
-  overflow: clip;
+  min-height: 760px;
+  padding: 170px 0 150px;
 }
 
 .early .wrap {
@@ -814,15 +912,21 @@ a:hover > .arrow--down {
 }
 
 .early__shot {
-  transform-origin: 100% 50%;
   position: absolute;
-  top: 0;
-  right: 0;
-  width: auto;
-  height: 100%;
-  max-width: 42.4vw;
-  object-fit: cover;
-  object-position: left center;
+  top: 50%;
+  right: -5vw;
+  width: min(66vw, 1060px);
+  max-width: none;
+  translate: 0 -50%;
+  mask-image: radial-gradient(
+    ellipse 50% 50%,
+    #000 18%,
+    rgb(0 0 0 / 0.86) 36%,
+    rgb(0 0 0 / 0.5) 58%,
+    rgb(0 0 0 / 0.18) 78%,
+    rgb(0 0 0 / 0.04) 92%,
+    transparent
+  );
 }
 
 /* ── 06 Footer ──────────────────────────────────────────────────────────── */
@@ -832,10 +936,6 @@ a:hover > .arrow--down {
   align-items: center;
   gap: 88px;
   height: 116px;
-}
-
-.footer img {
-  width: 148px;
 }
 
 .footer p {
@@ -859,14 +959,60 @@ a:hover > .arrow--down {
 
 /* ── Smaller screens ────────────────────────────────────────────────────── */
 
+/* ── One page ──────────────────────────────────────────────────────────── */
+
+/*
+ * The film's last picture stays put while the tower comes up through it: the tower's track
+ * starts early, over the film, and its stage is pinned in the same place until it is solid.
+ */
+.tower {
+  --dissolve: 900px;
+  --arrive: 0;
+  position: relative;
+  z-index: 1;
+  height: calc(max(600px, 100svh) + var(--dissolve));
+  margin-top: calc(-100svh - var(--dissolve));
+  pointer-events: none;
+}
+
+.tower[data-here="true"] {
+  pointer-events: auto;
+}
+
+.tower[data-here="false"] .tower__stage {
+  visibility: hidden;
+}
+
+/*
+ * From the tower down there is one night. Nothing in it has a background of its own, and
+ * its light is laid across the whole length, so there is nowhere for a section to begin.
+ */
+.night {
+  --ring: var(--lilac);
+  position: relative;
+  overflow: clip;
+  background:
+    radial-gradient(70% 900px at 82% 940px, rgb(100 73 196 / 0.34), rgb(100 73 196 / 0) 100%),
+    radial-gradient(64% 1000px at 8% 1700px, rgb(146 116 234 / 0.2), rgb(146 116 234 / 0) 100%),
+    radial-gradient(76% 900px at 78% calc(100% - 420px), rgb(100 73 196 / 0.3), rgb(100 73 196 / 0) 100%),
+    var(--night);
+  color: var(--white);
+}
+
+.night .eyebrow {
+  color: var(--lilac);
+}
+
 /* ── The tower ──────────────────────────────────────────────────────────── */
 
 .tower__stage {
   --glide: cubic-bezier(0.16, 1, 0.3, 1);
   --lamp: #ffc27d;
   --leaf: #46724b;
-  position: relative;
-  height: clamp(600px, 100svh, 960px);
+  position: sticky;
+  top: 0;
+  height: max(600px, 100svh);
+  opacity: var(--arrive);
   overflow: clip;
   background: var(--night);
   color: var(--white);
@@ -941,7 +1087,7 @@ a:hover > .arrow--down {
   position: absolute;
   display: grid;
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--plaster);
   color: var(--night);
   line-height: 1.2;
@@ -984,7 +1130,7 @@ a:hover > .arrow--down {
   position: absolute;
   display: grid;
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--plaster);
   color: var(--night);
   line-height: 1.2;
@@ -1023,13 +1169,35 @@ a:hover > .arrow--down {
   inset: 0;
   background: rgb(33 26 61 / 0.86);
   opacity: 0;
-  backdrop-filter: blur(10px);
   transition: opacity 700ms var(--glide);
   content: "";
 }
 
 .tower__stage:not([data-view="tower"]) .tower__veil::after {
   opacity: 1;
+}
+
+.tower__foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 46%;
+  background: linear-gradient(
+    0deg,
+    var(--night),
+    rgb(33 26 61 / 0.96) 12%,
+    rgb(33 26 61 / 0.8) 28%,
+    rgb(33 26 61 / 0.5) 48%,
+    rgb(33 26 61 / 0.2) 70%,
+    rgb(33 26 61 / 0.06) 86%,
+    rgb(33 26 61 / 0)
+  );
+  pointer-events: none;
+}
+
+.tower__stage:not([data-view="tower"]) .tower__foot {
+  height: 14%;
 }
 
 .tower__canvas {
@@ -1093,6 +1261,13 @@ a:hover > .arrow--down {
     visibility 0s 220ms;
 }
 
+/* Its words wait until the film's own have gone and the tower is most of the way through. */
+.tower[data-landed="false"] :is(.tower__head, .tower__dock) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(18px);
+}
+
 .tower__head {
   top: 120px;
   pointer-events: none;
@@ -1121,7 +1296,7 @@ a:hover > .arrow--down {
 .tower__crumb {
   display: grid;
   padding: 10px 16px;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--plaster);
   color: var(--night);
   line-height: 1.25;
@@ -1139,7 +1314,7 @@ a:hover > .arrow--down {
 
 .tower__hint {
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 999px;
   background: rgb(33 26 61 / 0.8);
 }
 
@@ -1167,7 +1342,7 @@ a:hover > .arrow--down {
   min-height: 44px;
   padding: 0 18px 0 12px;
   border: 1.5px solid rgb(255 255 255 / 0.42);
-  border-radius: 12px;
+  border-radius: 999px;
   background: none;
   color: inherit;
   font: inherit;
@@ -1198,7 +1373,7 @@ a:hover > .arrow--down {
   align-items: center;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 999px;
   transition: background var(--ease);
 }
 
@@ -1209,7 +1384,7 @@ a:hover > .arrow--down {
 .tower__kinds i {
   width: 16px;
   height: 16px;
-  border-radius: 5px;
+  border-radius: 999px;
   background: var(--tone);
 }
 
@@ -1270,7 +1445,7 @@ a:hover > .arrow--down {
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 24px;
+  border-radius: 48px;
   background: var(--plaster);
   color: var(--night);
   font: inherit;
@@ -1450,13 +1625,15 @@ a:hover > .arrow--down {
   align-items: center;
   justify-content: center;
   padding: 10px;
-  border-radius: 20px;
+  border-radius: 36px;
   background: var(--plaster);
   color: var(--night);
   pointer-events: auto;
 }
 
+/* Wide enough for any floor's number, so the panel holds still as it changes. */
 .tower__panel .button {
+  min-width: 200px;
   border: 0;
   font-family: inherit;
   cursor: pointer;
@@ -1492,7 +1669,7 @@ a:hover > .arrow--down {
 .tower__look {
   display: flex;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--mist);
 }
 
@@ -1501,7 +1678,7 @@ a:hover > .arrow--down {
   min-height: 48px;
   padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: none;
   color: var(--night);
   font: inherit;
@@ -1517,7 +1694,7 @@ a:hover > .arrow--down {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--mist);
   color: var(--night);
   font: inherit;
@@ -1576,7 +1753,7 @@ a:hover > .arrow--down {
   gap: 8px;
   width: 210px;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: 36px;
   background: var(--plaster);
   color: var(--night);
   pointer-events: none;
@@ -1618,7 +1795,7 @@ a:hover > .arrow--down {
   width: 52px;
   height: 52px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--plaster);
   color: var(--night);
   cursor: pointer;
@@ -1669,7 +1846,7 @@ a:hover > .arrow--down {
   .tower__map {
     width: 132px;
     padding: 8px;
-    border-radius: 14px;
+    border-radius: 28px;
   }
 
   .tower__map p {
@@ -1710,7 +1887,7 @@ a:hover > .arrow--down {
     grid-row: 1;
     grid-column: 2;
     padding: 4px;
-    border-radius: 16px;
+    border-radius: 36px;
   }
 
   .tower__kinds,
@@ -1740,7 +1917,7 @@ a:hover > .arrow--down {
 
   .tower__card {
     height: 100%;
-    border-radius: 20px;
+    border-radius: 36px;
   }
 
   .tower__card .plan {
@@ -1783,7 +1960,7 @@ a:hover > .arrow--down {
   gap: 10px;
   align-items: center;
   min-height: 56px;
-  border-radius: 14px;
+  border-radius: 999px;
   white-space: nowrap;
 }
 
@@ -1829,14 +2006,14 @@ a:hover > .arrow--down {
   position: relative;
   width: min(1120px, 100%, (100dvh - 150px) * 16 / 9);
   padding: 10px;
-  border-radius: 24px;
+  border-radius: 44px;
   background: var(--plaster);
 }
 
 .walkthrough video {
   display: block;
   width: 100%;
-  border-radius: 16px;
+  border-radius: 34px;
   background: var(--night);
   aspect-ratio: 16 / 9;
 }
@@ -1870,6 +2047,30 @@ a:hover > .arrow--down {
   .editor__head {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+}
+
+@media (orientation: portrait) {
+  .film__mist {
+    background: linear-gradient(
+      rgb(247 245 251 / 0.97) 0%,
+      rgb(247 245 251 / 0.94) 34%,
+      rgb(247 245 251 / 0.5) 46%,
+      rgb(247 245 251 / 0) 58%
+    );
+  }
+
+  .film__hero {
+    justify-content: flex-start;
+    padding-top: 120px;
+  }
+
+  .film__dock {
+    justify-content: center;
+  }
+
+  .dock {
+    margin-right: 0;
   }
 }
 
@@ -1928,10 +2129,10 @@ a:hover > .arrow--down {
 
   .early__shot {
     position: static;
-    width: 100%;
-    max-width: none;
+    width: 128%;
     height: auto;
-    margin-top: 48px;
+    margin: 24px -14% 0;
+    translate: none;
   }
 
   .footer__wrap {
@@ -1940,16 +2141,6 @@ a:hover > .arrow--down {
 }
 
 @media (max-width: 560px) {
-  .film__meta {
-    top: 92px;
-    grid-template-columns: 1fr auto;
-    font-size: 14px;
-  }
-
-  .film__meta span:nth-child(2) {
-    display: none;
-  }
-
   :root {
     --gutter: 20px;
   }
@@ -1960,25 +2151,47 @@ a:hover > .arrow--down {
 
   .nav__bar {
     height: 56px;
-    padding: 0 6px 0 14px;
-    border-radius: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
   }
 
-  .nav__logo img {
-    width: 118px;
+  .nav .logo {
+    gap: 9px;
+  }
+
+  .nav .logo__name {
+    width: 84px;
   }
 
   .button--nav {
-    width: 158px;
     font-size: 14px;
   }
 
+  .film__hero {
+    padding-top: 92px;
+  }
+
   .film__hero .lead {
-    margin-top: 24px;
+    margin-top: 16px;
+  }
+
+  .film__actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 20px;
   }
 
   .film__actions .button {
-    width: 100%;
+    flex: 1;
+    gap: 6px;
+    width: auto;
+    padding: 0 7px 0 14px;
+    font-size: clamp(12px, 3.7vw, 15px);
+  }
+
+  .film__actions .arrow {
+    width: 28px;
+    height: 28px;
   }
 
   .sheet {
@@ -2003,6 +2216,71 @@ a:hover > .arrow--down {
     gap: 28px;
     width: 100%;
     margin-left: 0;
+  }
+}
+
+@media (max-width: 350px) {
+  .button--nav {
+    gap: 7px;
+    padding-left: 12px;
+    font-size: 12px;
+  }
+
+  .nav .logo {
+    gap: 7px;
+  }
+
+  .nav .logo__name {
+    width: 70px;
+  }
+
+  .film__hero h1 {
+    font-size: 38px;
+  }
+
+  .film__actions .button {
+    padding: 0 6px 0 11px;
+    font-size: 12px;
+  }
+
+  .film__actions .arrow {
+    width: 24px;
+    height: 24px;
+  }
+
+  .dock {
+    grid-template-columns: repeat(3, 88px);
+  }
+}
+
+/* A phone on its side: the dock keeps its icons and stands clear of the buttons. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .film__hero .lead {
+    margin-top: 14px;
+  }
+
+  .film__actions {
+    margin-top: 18px;
+  }
+
+  .film__actions .button {
+    height: 46px;
+    padding-right: 6px;
+    font-size: 15px;
+  }
+
+  .film__dock {
+    bottom: 18px;
+  }
+
+  .dock {
+    grid-template-columns: repeat(3, 56px);
+    margin-right: 0;
+  }
+
+  .dock button {
+    font-size: 0;
+    gap: 0;
   }
 }
 

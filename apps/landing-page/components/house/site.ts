@@ -162,6 +162,9 @@ export class Site {
   private beam = new THREE.PointLight('#FFE9C8', 0, 10, 1.6)
   private poolLight = new THREE.PointLight('#62D4E8', 0, 12, 1.5)
 
+  /** The lights the plot throws. The scene holds them, so they stay when the plot is hidden. */
+  readonly lights = [this.beam, this.poolLight]
+
   constructor() {
     this.group.visible = false
     this.owned.push(this.glow)
@@ -246,7 +249,6 @@ export class Site {
     deck.castShadow = true
     this.slab(this.water, x0, x1, z0, z1, PAVED + 0.035, 0.02)
     this.poolLight.position.set((x0 + x1) / 2, 0.5, (z0 + z1) / 2)
-    this.group.add(this.poolLight)
   }
 
   /** Low garden lights, and the pool of light each one and each street lamp throws at night. */
@@ -306,7 +308,7 @@ export class Site {
     this.group.add(this.adopt(model))
   }
 
-  /** Brings in the garden furniture, the street lamps and the car. */
+  /** Brings in the garden furniture and the street lamps. */
   async load() {
     await Promise.all([
       this.stand('lounger', -9.7, 10.55, 180, 0.0089, PAVED + 0.02),
@@ -316,11 +318,11 @@ export class Site {
       this.stand('planter', 1.9, 11.1),
       this.stand('planter', 5.3, 11.1),
       ...STREET_LAMPS.map(([x, z]) => this.stand('street-lamp', x, z, 0, 1, GROUND)),
-      this.buildCar(),
     ])
   }
 
-  private async buildCar() {
+  /** Brings in the car. */
+  async buildCar() {
     const car = await brandedCar().catch(() => null)
     if (!car) return
     this.car.add(this.adopt(car))
@@ -333,13 +335,14 @@ export class Site {
       rear.scale.setScalar(0.45)
       this.car.add(front, rear)
     }
-    this.beam.position.set(0, 0.7, 3.6)
-    this.car.add(this.beam)
   }
 
   update({ fade, drive, glow, time, leaf }: SiteState) {
     this.group.visible = fade > 0.004
-    if (!this.group.visible) return
+    if (!this.group.visible) {
+      for (const light of this.lights) light.intensity = 0
+      return
+    }
     for (const { material, full, clear } of this.faders) {
       material.transparent = clear || fade < 0.999
       material.opacity = full * fade
@@ -359,6 +362,7 @@ export class Site {
     // The car slows as it arrives.
     const arrived = 1 - (1 - drive) ** 3
     this.car.position.x = THREE.MathUtils.lerp(DRIVE.from, DRIVE.to, arrived)
+    this.beam.position.set(this.car.position.x - 3.6, PAVED + 0.7, DRIVE.z)
   }
 
   dispose() {

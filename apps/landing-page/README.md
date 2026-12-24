@@ -40,8 +40,11 @@ Each link can be set without a code change through `NEXT_PUBLIC_WAITLIST_URL`, `
 | `app/page.tsx` | Page sections and links |
 | `app/globals.css` | All styles and the brand colours |
 | `components/film.tsx` | The scroll film |
+| `components/hero-dock.tsx` | The 2D / 3D / Walk switch in the hero |
+| `components/reel.ts` | Plays the photoreal footage frame by frame |
 | `components/house/` | The 3D house in the film |
 | `components/tower.tsx`, `components/tower/` | The tower: pick a floor, see the plan, walk a home |
+| `public/img/hero-*.webp` | Stills of the hero, shown until the 3D is ready. Retake them if the hero's camera or framing changes. |
 | `public/` | Models, textures, skies, footage and fonts |
 
 Brand rules come from the team's Figma file: Instrument Sans only, and the colours at the top of `globals.css`. Copy is short, in sentence case, with no em dashes and no country names.
