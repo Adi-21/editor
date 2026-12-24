@@ -1,3 +1,87 @@
+## 2026-12-25 — landing page: the typed demo builds the whole house
+
+**What changed.** "Ask MetaSiti" in `apps/landing-page` was rebuilt
+(`components/ask.tsx`, `components/ask/sound.ts`):
+
+- It is now a chat beside the house. Four requests type themselves and stay in
+  a history that scrolls: the furnished plan is drawn a wall at a time, raised,
+  given its upper floor and roof, then shown finished in its garden at dusk.
+- The visitor can press 2D or 3D, hide the chat, drag the house to turn it,
+  pause, and point at a room on the plan or the open model for its name and area.
+- Sound comes on when the section is on screen and goes off when it leaves.
+  Typing has uneven timing and a three part key sound.
+
+**How.** The page still has one 3D house. The film offers it through
+`components/house/stage.ts` once it is warm, and the demo borrows it with
+`HouseScene.lend()` while it is near the window, then `giveBack()`. A second
+`HouseScene` would have been a third heavy WebGL context on the page. The plan
+being drawn is a new `Shot.drawn`, which the film always leaves at 1.
+
+**Watch out.**
+
+- A browser plays no sound until the visitor has pressed something on the page.
+  Scrolling does not count. Until then the demo is silent and its sound button
+  says "Press anywhere for sound".
+- The 2D button undoes the house in the film's own order (lamps, garden, roof,
+  walls) so the scene is never in a state the film has not drawn before. Keep
+  that order if you change it, see `issues/landing-3d-freezes-and-flicker.md`.
+- A tab in the background does not animate, so check the demo in the front tab.
+- The assistant it shows is roadmap item P5-02, which is not built.
+
+**Checked.** Biome, `tsc`, `bunx turbo run build --filter=landing-page` and
+`bun run test` pass. Watched the whole showing at 1440 and 375 wide, pressed
+2D, 3D, chat and pause, dragged the house, and saw the film's Draw, Furnish and
+Light chapters still right after the house came back. Sound was checked by the
+audio context's state (running on screen, suspended off it), not by ear.
+Reduced motion not checked in a browser.
+
+## 2026-12-25 — landing page: waitlist page and social links
+
+**What changed.** In `apps/landing-page`:
+
+- `/waitlist` page with a form for name, email and what the visitor does
+  (`app/waitlist/page.tsx`, `components/waitlist-form.tsx`). All three "Join the
+  waitlist" buttons go to it.
+- The footer is one component on both pages and has Instagram, LinkedIn, X and
+  YouTube icons (`components/footer.tsx`).
+- Every outside link is in `components/links.ts`.
+
+**Not done.** Nothing receives the form: it posts to `/api/waitlist`, which does
+not exist, so a visitor is told "We couldn't add you just now." Rinky connects
+it; the request and the answers the form understands are in
+`apps/landing-page/README.md`. The four social links are `#` until the team has
+the addresses. There is still no Privacy page.
+
+**Checked.** Biome, `tsc` and the build pass. Each form state was seen in the
+browser with the answer faked (201, 409, 422) and against the missing endpoint.
+
+## 2026-12-25 — landing page: services chapter, typed build demo, walk view
+
+**What changed.** In `apps/landing-page`:
+
+- A "Connect" chapter in the scroll film. The house thins to a ghost and the
+  power, hot and cold water and drainage runs draw in (`components/house/services.ts`,
+  runs listed as `SERVICES` in `components/house/layout.ts`, `Shot.wire` in
+  `components/house/scene.ts`). The film is 1200px longer and every chapter
+  time in `components/film.tsx` moved to make room.
+- An "Ask MetaSiti" section before "Inside the editor": three requests type
+  themselves and the home is drawn, raised and furnished in a live scene, with
+  sounds made in the browser (`components/ask.tsx`, `components/ask/`). Sound is
+  off until the visitor turns it on.
+- Walk view: plaster grain cut, oak boards on the floor, and the darkest tones
+  of the sofa and dining chairs lifted (`lift` on a `Real` piece).
+
+**Checked.** Biome, `tsc` and `bunx turbo run build --filter=landing-page` pass.
+Looked at every chapter, the tower walk and the new section at phone and
+desktop widths. `bun run test` not run. Reduced motion not checked in a browser.
+
+**Learned.** The page shows services, plumbing and a typed assistant that the
+product does not have yet (P1-G04, P2-I05, P5-02 are all todo). A new
+half-faded state in the house scene needs its own `WARM` entry, as
+`brain/issues/landing-3d-freezes-and-flicker.md` says: the ghosted house has one.
+
+**Next.** Commit on a branch and open a PR when asked.
+
 ## 2026-12-24 — landing page moved into the repo
 
 **What it is.** The metasiti.com landing page, in `apps/landing-page`: the

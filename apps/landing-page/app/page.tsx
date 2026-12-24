@@ -1,13 +1,11 @@
 import { Arrow } from '@/components/arrow'
+import { Ask } from '@/components/ask'
 import { Film } from '@/components/film'
+import { Footer } from '@/components/footer'
+import { WAITLIST_URL } from '@/components/links'
 import { Logo } from '@/components/logo'
 import { Smooth } from '@/components/smooth'
 import { Tower } from '@/components/tower'
-
-// Where "Join the waitlist" sends people. Until a form exists it scrolls to the last section.
-const WAITLIST_URL = process.env.NEXT_PUBLIC_WAITLIST_URL ?? '#early-access'
-const CONTACT_URL = process.env.NEXT_PUBLIC_CONTACT_URL ?? '#'
-const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL ?? '#'
 
 export default function Page() {
   return (
@@ -47,6 +45,26 @@ export default function Page() {
         <Tower />
 
         <div className="night">
+          <section className="ask" id="ask">
+            <div className="wrap">
+              <div className="ask__head reveal">
+                <div>
+                  <p className="eyebrow">Ask MetaSiti</p>
+                  <h2>
+                    Describe the home.
+                    <br />
+                    Watch it built.
+                  </h2>
+                </div>
+                <p className="lead">
+                  Type what you need in plain words. The plan is drawn, raised and furnished in
+                  front of you, and every wall stays yours to change.
+                </p>
+              </div>
+              <Ask />
+            </div>
+          </section>
+
           <section className="editor" id="editor">
             <div className="wrap">
               <div className="editor__head reveal">
@@ -138,20 +156,7 @@ export default function Page() {
               width={1220}
             />
           </section>
-          <footer className="footer" role="contentinfo">
-            <div className="wrap footer__wrap">
-              <Logo light />
-              <p>© 2026 MetaSiti</p>
-              <ul>
-                <li>
-                  <a href={CONTACT_URL}>Contact</a>
-                </li>
-                <li>
-                  <a href={PRIVACY_URL}>Privacy</a>
-                </li>
-              </ul>
-            </div>
-          </footer>
+          <Footer />
         </div>
       </main>
     </>

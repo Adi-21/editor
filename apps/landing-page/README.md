@@ -1,6 +1,6 @@
 # MetaSiti landing page
 
-The public page for metasiti.com: the scroll film of the house, the 3D tower you can walk through, and the waitlist call to action. It is its own app and shares no code with `apps/editor`.
+The public page for metasiti.com: the scroll film of the house, the 3D tower you can walk through, and the waitlist page at `/waitlist`. It is its own app and shares no code with `apps/editor`.
 
 ## Run it
 
@@ -17,32 +17,55 @@ It opens on http://localhost:3004. To check a change, run `bunx turbo run build 
 
 | Feature | Today | Where |
 |---|---|---|
-| Join the waitlist | Three buttons, no form. They scroll to the last section, and the one in that section goes nowhere. | `WAITLIST_URL` in `app/page.tsx`, `waitlist` prop in `components/film.tsx`, `#early-access` section |
-| Contact | Link to `#` | `CONTACT_URL` in `app/page.tsx` |
-| Privacy | Link to `#`, no page yet. Needed before we collect emails. | `PRIVACY_URL` in `app/page.tsx` |
+| Join the waitlist | The page and form are built (`app/waitlist/page.tsx`, `components/waitlist-form.tsx`). Nothing receives the form yet, so every visitor is told "We couldn't add you just now." | `WAITLIST_ENDPOINT` in `components/links.ts` |
+| Social channels | Four icons in the footer, each a link to `#` | `SOCIAL` in `components/links.ts` |
+| Contact | Link to `#` | `CONTACT_URL` in `components/links.ts` |
+| Privacy | Link to `#`, no page yet. Needed before we collect emails. | `PRIVACY_URL` in `components/links.ts` |
 | Analytics | None | |
 
-Each link can be set without a code change through `NEXT_PUBLIC_WAITLIST_URL`, `NEXT_PUBLIC_CONTACT_URL` and `NEXT_PUBLIC_PRIVACY_URL`. They are read at build time.
+`NEXT_PUBLIC_WAITLIST_ENDPOINT`, `NEXT_PUBLIC_CONTACT_URL` and `NEXT_PUBLIC_PRIVACY_URL` set those three without a code change. They are read at build time.
 
 ### Connecting the waitlist to the database
 
+The form sends one request and reads only the status of the answer:
+
+```
+POST /api/waitlist            (or NEXT_PUBLIC_WAITLIST_ENDPOINT)
+Content-Type: application/json
+
+{ "name": "…", "email": "…", "role": "Architect" }
+```
+
+`role` is one of `Architect`, `Interior designer`, `Developer or builder`, `Homeowner`, `Other`, or `null` when none is picked. `name` and `email` are trimmed and never empty.
+
+| Answer | What the visitor sees |
+|---|---|
+| Any 2xx | "You're on the list." |
+| 409 | "You're already on the list." |
+| 400 or 422 | "That email doesn't look right." under the email field |
+| Anything else, or no answer | "We couldn't add you just now. Try again in a moment." |
+
 - There is no waitlist table yet. Migrations live in `supabase/migrations/`.
-- **The page is a static export** (`output: 'export'` in `next.config.ts`), so Next.js API routes and server actions do not run here. The form has to post to something that runs elsewhere, such as a Supabase Edge Function or a Cloudflare Worker, or this app has to stop being a static export.
+- **The page is a static export** (`output: 'export'` in `next.config.ts`), so Next.js API routes and server actions do not run here. The endpoint has to run elsewhere, such as a Supabase Edge Function or a Cloudflare Worker, or this app has to stop being a static export. On another origin it must allow this site's origin and the `Content-Type` header (CORS).
 - The page's code is public, so the Supabase service role key must never be used in it.
-- The table holds email addresses. Visitors must not be able to read it, and the endpoint needs a rate limit or a bot check.
-- The form needs states for sending, joined, already joined, invalid email and failed.
+- The table holds names and email addresses. Visitors must not be able to read it, and the endpoint needs a rate limit or a bot check. Check the email again on the server: the browser's check can be skipped.
 - The page promises "We'll email you once when access opens."
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
-| `app/page.tsx` | Page sections and links |
+| `app/page.tsx` | The home page's sections |
+| `app/waitlist/page.tsx`, `components/waitlist-form.tsx` | The waitlist page and its form |
+| `components/links.ts` | Every outside link: waitlist endpoint, social channels, Contact, Privacy |
+| `components/footer.tsx` | The footer on both pages |
 | `app/globals.css` | All styles and the brand colours |
 | `components/film.tsx` | The scroll film |
 | `components/hero-dock.tsx` | The 2D / 3D / Walk switch in the hero |
 | `components/reel.ts` | Plays the photoreal footage frame by frame |
 | `components/house/` | The 3D house in the film |
+| `components/ask.tsx`, `components/ask/sound.ts` | The "Ask MetaSiti" showing: a chat that types four requests and builds the house, with its sounds |
+| `components/house/stage.ts` | How the showing borrows the film's one 3D house instead of building a second |
 | `components/tower.tsx`, `components/tower/` | The tower: pick a floor, see the plan, walk a home |
 | `public/img/hero-*.webp` | Stills of the hero, shown until the 3D is ready. Retake them if the hero's camera or framing changes. |
 | `public/` | Models, textures, skies, footage and fonts |

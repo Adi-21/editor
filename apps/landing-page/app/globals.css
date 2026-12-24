@@ -325,7 +325,7 @@ h3 {
 /* One stage stays in the window while the scrollbar plays the home through it. */
 .film {
   position: relative;
-  height: calc(100svh + 8400px + var(--opening, 0px) + var(--real, 0px) + var(--tail, 0px));
+  height: calc(100svh + 9600px + var(--opening, 0px) + var(--real, 0px) + var(--tail, 0px));
   /* The picture moves inside the stage; the browser must not chase it with the scrollbar. */
   overflow-anchor: none;
 }
@@ -711,6 +711,19 @@ h3 {
   line-height: 24px;
 }
 
+.film__ink {
+  display: inline-block;
+  width: 18px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.film__ink:last-of-type {
+  margin-right: 10px;
+}
+
 .film__points span {
   max-width: 300px;
   margin-top: 2px;
@@ -745,7 +758,7 @@ h3 {
 
 .film__bar ol {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -787,8 +800,446 @@ h3 {
   transform-origin: 0 50%;
 }
 
+/* ── Ask ────────────────────────────────────────────────────────────────── */
+
+.ask {
+  padding: 110px 0 60px;
+}
+
+.ask__head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 570px);
+  gap: 32px;
+}
+
+.ask__head h2 {
+  margin-top: 20px;
+}
+
+.ask__head .lead {
+  max-width: 470px;
+  padding-top: 26px;
+}
+
+/* The editor's own window: Mist, with the chat on a white card beside the home. */
+.ask__window {
+  display: grid;
+  grid-template-columns: clamp(300px, 31%, 400px) minmax(0, 1fr);
+  /* Never taller than the window it is read in, so the whole of it can be seen at once. */
+  height: clamp(540px, min(54vw, 100svh - 140px), 760px);
+  margin-top: 50px;
+  overflow: clip;
+  border-radius: 48px;
+  background: var(--mist);
+  color: var(--night);
+  --ring: var(--iris);
+}
+
+.ask__window[data-chat="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ask__chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 16px 0 16px 16px;
+  overflow: hidden;
+  border-radius: 34px;
+  background: var(--white);
+  box-shadow: 0 12px 32px rgb(33 26 61 / 0.06);
+}
+
+.ask__chat[hidden] {
+  display: none;
+}
+
+.ask__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 14px 16px;
+  border-bottom: 1px solid var(--mist);
+}
+
+.ask__title p {
+  display: grid;
+  margin-right: auto;
+  font-size: 13px;
+  line-height: 1.3;
+  opacity: 1;
+}
+
+.ask__title strong {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ask__title span,
+.ask__ready span,
+.ask__done span {
+  opacity: 0.6;
+}
+
+.ask__title button,
+.ask__tools button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+
+.ask__title button {
+  width: 40px;
+  height: 40px;
+  background: var(--plaster);
+}
+
+.ask__title button:hover {
+  background: var(--mist);
+}
+
+.ask__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 18px 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mist) transparent;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ask__ready {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 0 2px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.ask__ready strong,
+.ask__done strong {
+  font-weight: 600;
+}
+
+.ask__turn {
+  display: grid;
+  gap: 10px;
+}
+
+.ask__asked {
+  justify-self: end;
+  max-width: 88%;
+  padding: 10px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--iris);
+  color: var(--white);
+}
+
+.ask__doing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.ask__doing i {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1f9d6b;
+}
+
+.ask__doing i::after {
+  position: absolute;
+  top: 4px;
+  left: 6.5px;
+  width: 5px;
+  height: 8px;
+  border: solid var(--white);
+  border-width: 0 2px 2px 0;
+  content: "";
+  rotate: 45deg;
+}
+
+.ask__doing[data-busy="true"] i {
+  border: 2px solid var(--mist);
+  border-top-color: var(--iris);
+  background: none;
+  animation: ask-spin 700ms linear infinite;
+}
+
+.ask__doing[data-busy="true"] i::after {
+  content: none;
+}
+
+.ask__done {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: 6px 20px 20px 20px;
+  background: var(--plaster);
+  font-size: 14px;
+}
+
+.ask__done strong {
+  font-size: 15px;
+}
+
+.ask__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  margin: 0 10px 10px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 26px;
+  background: var(--plaster);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ask__words[data-empty="true"] {
+  opacity: 0.5;
+}
+
+.ask__words i {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  background: var(--iris);
+  vertical-align: -0.18em;
+}
+
+.ask__send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--iris);
+  color: var(--white);
+  opacity: 0.3;
+  transition: opacity var(--ease);
+}
+
+.ask__send[data-on="true"] {
+  opacity: 1;
+}
+
+.ask__view {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ask__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.ask__stage canvas {
+  opacity: 1;
+}
+
+/*
+ * The box the home is fitted to: clear of the buttons above and the hint below. The finished
+ * house is fitted with its garden round it, so its box grows past the window as --site goes to 1.
+ */
+.ask__frame {
+  --site: 0;
+  position: absolute;
+  inset: calc(17% - 7% * var(--site)) calc(7% - 2% * var(--site)) calc(11% - 23% * var(--site))
+    calc(7% - 24% * var(--site));
+  pointer-events: none;
+}
+
+.ask__still {
+  position: absolute;
+  inset: 12% 6% 8%;
+  width: 88%;
+  height: 80%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.ask__window[data-live="true"] .ask__still {
+  visibility: hidden;
+}
+
+.ask__tools {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  gap: 8px;
+}
+
+.ask__tools > button,
+.ask__views,
+.ask__status,
+.ask__hint {
+  background: var(--white);
+  box-shadow: 0 12px 32px rgb(33 26 61 / 0.08);
+}
+
+.ask__tools > button {
+  width: 48px;
+  height: 48px;
+}
+
+.ask__tools > button[aria-expanded="true"] {
+  background: var(--night);
+  color: var(--white);
+}
+
+.ask__views {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.ask__views button {
+  min-width: 52px;
+  height: 40px;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ask__views button[aria-pressed="true"] {
+  background: var(--lilac);
+}
+
+.ask__status {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 220px);
+  min-height: 48px;
+  padding: 6px 18px 6px 14px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.ask__status i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1f9d6b;
+}
+
+.ask__status[data-busy="true"] i {
+  background: var(--iris);
+  animation: pulse 900ms ease-in-out infinite alternate;
+}
+
+.ask__hint {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+}
+
+.ask__hint[data-on="true"] {
+  opacity: 0.86;
+}
+
+.ask__room {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--night);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-out;
+}
+
+.ask__room span {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.ask__room[data-on="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ask__asked,
+  .ask__doing,
+  .ask__done {
+    animation: ask-in 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes ask-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
 /* ── 03 Editor ──────────────────────────────────────────────────────────── */
 
+.ask,
 .editor,
 .get,
 .early {
@@ -940,14 +1391,280 @@ h3 {
 
 .footer p {
   font-size: 14px;
+  white-space: nowrap;
 }
 
-.footer ul {
+.footer .logo {
+  flex: none;
+}
+
+.footer__social {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.footer__social a {
+  justify-content: center;
+  width: 44px;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
+}
+
+.footer__social a:hover {
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--night);
+}
+
+.footer__links {
   display: flex;
   gap: 56px;
-  margin-left: auto;
   padding-right: 5px;
   font-size: 15px;
+}
+
+/* ── The waitlist page ──────────────────────────────────────────────────── */
+
+.nav__back {
+  grid-column-end: -1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--iris);
+}
+
+.nav__back:hover {
+  text-decoration-line: underline;
+}
+
+.join {
+  min-height: 100svh;
+  padding: 150px 0 80px;
+  overflow: clip;
+  background: var(--mist);
+}
+
+.join__wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  align-items: start;
+  gap: 64px;
+}
+
+.join__words h1 {
+  margin-top: 20px;
+}
+
+.join__words .lead {
+  max-width: 470px;
+  margin-top: 28px;
+}
+
+/* The picture's own ground is close to Mist; its edges are faded so the two meet without a line. */
+.join__shot {
+  width: min(108%, 760px);
+  max-width: none;
+  margin: 8px 0 -60px -9%;
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 50% 50%, #000 62%, transparent 100%);
+}
+
+.join__card {
+  display: grid;
+  gap: 24px;
+  padding: 40px;
+  border-radius: 40px;
+  background: var(--white);
+  box-shadow:
+    0 1px 2px rgb(33 26 61 / 6%),
+    0 24px 60px rgb(33 26 61 / 10%);
+}
+
+.join__field {
+  display: grid;
+  gap: 8px;
+}
+
+.join__field > span:first-child,
+.join__roles legend {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.join__field input {
+  width: 100%;
+  height: 56px;
+  padding: 0 20px;
+  border: 1.5px solid var(--mist);
+  border-radius: 18px;
+  background: var(--plaster);
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  transition: border-color var(--ease);
+}
+
+.join__field input:hover {
+  border-color: var(--lilac);
+}
+
+.join__field input:focus-visible {
+  border-color: var(--iris);
+  outline-offset: 0;
+}
+
+.join__field input[aria-invalid="true"] {
+  border-color: #c0392f;
+}
+
+.join__error,
+.join__note[data-failed="true"] {
+  color: #a82c23;
+  font-weight: 500;
+}
+
+.join__error {
+  font-size: 14px;
+}
+
+.join__roles {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.join__roles legend {
+  padding: 0;
+}
+
+.join__roles div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.join__roles label {
+  position: relative;
+  cursor: pointer;
+}
+
+.join__roles input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.join__roles span {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--mist);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
+}
+
+.join__roles label:hover span {
+  border-color: var(--lilac);
+}
+
+.join__roles input:checked + span {
+  border-color: var(--iris);
+  background: var(--iris);
+  color: var(--white);
+}
+
+.join__roles input:focus-visible + span {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.join__card .button {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+button.button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.join__note {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.join__note[data-failed="true"] {
+  opacity: 1;
+}
+
+.join__done {
+  gap: 0;
+  justify-items: start;
+  scroll-margin-top: 100px;
+  outline: none;
+}
+
+.join__tick {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--iris);
+  color: var(--white);
+}
+
+.join__done h2 {
+  margin-top: 28px;
+}
+
+.join__done .lead {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.join__done .button {
+  margin-top: 32px;
+}
+
+.join__done .arrow {
+  background: var(--iris);
+  color: var(--white);
+}
+
+/* The footer alone, where no night section comes before it. */
+.night--foot {
+  background: var(--night);
 }
 
 .footer a,
@@ -2044,10 +2761,12 @@ h3 {
     grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
   }
 
+  .ask__head,
   .editor__head {
     grid-template-columns: 1fr;
     gap: 0;
   }
+
 }
 
 @media (orientation: portrait) {
@@ -2075,6 +2794,37 @@ h3 {
 }
 
 @media (max-width: 860px) {
+  .ask__window {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    border-radius: 28px;
+  }
+
+  .ask__view {
+    order: -1;
+    aspect-ratio: 1;
+  }
+
+  .ask__chat {
+    height: 400px;
+    margin: 0 10px 10px;
+    border-radius: 22px;
+  }
+
+  .ask__tools {
+    top: 12px;
+    left: 12px;
+  }
+
+  /* The chat under the picture says the same, and there is no room for both. */
+  .ask__status {
+    display: none;
+  }
+
+  .ask__hint {
+    bottom: 12px;
+  }
+
   .nav__bar {
     grid-template-columns: 1fr auto;
   }
@@ -2136,7 +2886,29 @@ h3 {
   }
 
   .footer__wrap {
-    gap: 32px;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    height: auto;
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+
+  .footer__links {
+    gap: 28px;
+    width: 100%;
+  }
+
+  .join {
+    padding-top: 120px;
+  }
+
+  .join__wrap {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .join__shot {
+    display: none;
   }
 }
 
@@ -2205,17 +2977,17 @@ h3 {
   }
 
   .footer__wrap {
-    flex-wrap: wrap;
-    gap: 8px 24px;
-    height: auto;
-    padding-top: 28px;
-    padding-bottom: 28px;
+    column-gap: 24px;
   }
 
-  .footer ul {
-    gap: 28px;
+  .footer__social {
     width: 100%;
-    margin-left: 0;
+    margin: 12px 0 4px;
+  }
+
+  .join__card {
+    padding: 24px;
+    border-radius: 28px;
   }
 }
 

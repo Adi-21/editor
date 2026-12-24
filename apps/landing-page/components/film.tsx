@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Arrow } from './arrow'
 import { HeroDock, type Mode } from './hero-dock'
+import { SERVICES } from './house/layout'
 import type { HouseScene, Shot } from './house/scene'
+import { offerHouse } from './house/stage'
 import { reel } from './reel'
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
 const between = (value: number, from: number, to: number) => clamp((value - from) / (to - from))
 const smooth = (value: number) => value * value * (3 - 2 * value)
 
-type Point = { title: string; text: string; id?: string; at?: number }
+type Point = { title: string; text: string; id?: string; at?: number; inks?: string[] }
 type Chapter = {
   id: string
   name: string
@@ -28,9 +30,9 @@ const CHAPTERS: Chapter[] = [
     id: 'draw',
     name: 'Draw',
     line: 'Set every wall to scale.',
-    from: 0.07,
-    to: 0.22,
-    at: 0.15,
+    from: 0.061,
+    to: 0.1925,
+    at: 0.131,
     points: [
       { title: 'Walls', text: 'Set each length as you draw.' },
       { title: 'Doors and windows', text: 'Place them on any wall.' },
@@ -41,9 +43,9 @@ const CHAPTERS: Chapter[] = [
     id: 'raise',
     name: 'Raise',
     line: 'Stand the plan up in 3D.',
-    from: 0.22,
-    to: 0.4,
-    at: 0.375,
+    from: 0.1925,
+    to: 0.35,
+    at: 0.328,
     points: [
       { title: 'One drawing', text: 'The 3D home is built from your plan.' },
       { title: 'Every floor', text: 'Add a floor. Set the roof on top.' },
@@ -51,12 +53,37 @@ const CHAPTERS: Chapter[] = [
     ],
   },
   {
+    id: 'connect',
+    name: 'Connect',
+    line: 'Run power and water behind the walls.',
+    from: 0.35,
+    to: 0.475,
+    at: 0.455,
+    points: [
+      {
+        title: 'Power',
+        text: 'Every light, switch and socket on its circuit.',
+        inks: [SERVICES.power.ink],
+      },
+      {
+        title: 'Water',
+        text: 'Hot and cold lines to each tap.',
+        inks: [SERVICES.cold.ink, SERVICES.hot.ink],
+      },
+      {
+        title: 'Drainage',
+        text: 'Every waste run out to the main drain.',
+        inks: [SERVICES.drain.ink],
+      },
+    ],
+  },
+  {
     id: 'furnish',
     name: 'Furnish',
     line: 'Place each piece at its real size.',
-    from: 0.4,
-    to: 0.545,
-    at: 0.5,
+    from: 0.475,
+    to: 0.602,
+    at: 0.5625,
     points: [
       { title: 'Width and depth', text: 'Every piece is sized in metres.' },
       { title: 'Fabric', text: 'Try a colour before you choose.' },
@@ -67,9 +94,9 @@ const CHAPTERS: Chapter[] = [
     id: 'walk',
     name: 'Walk',
     line: 'Go from room to room at eye level.',
-    from: 0.545,
-    to: 0.74,
-    at: 0.63,
+    from: 0.602,
+    to: 0.7725,
+    at: 0.676,
     points: [
       { title: 'Eye level', text: 'See each room the way your client will.' },
       { title: 'Before you decide', text: 'Walk past the sofa. Check that it fits.' },
@@ -79,22 +106,22 @@ const CHAPTERS: Chapter[] = [
     id: 'light',
     name: 'Light',
     line: 'See the home at any hour.',
-    from: 0.74,
-    to: 0.915,
-    at: 0.785,
+    from: 0.7725,
+    to: 0.9256,
+    at: 0.812,
     points: [
-      { title: 'Day', text: 'Soft daylight, long clear shadows.', id: 'day', at: 0.785 },
-      { title: 'Dusk', text: 'Low warm sun with lamps coming on.', id: 'dusk', at: 0.845 },
-      { title: 'Night', text: 'Every lamp on, blue outside.', id: 'night', at: 0.905 },
+      { title: 'Day', text: 'Soft daylight, long clear shadows.', id: 'day', at: 0.812 },
+      { title: 'Dusk', text: 'Low warm sun with lamps coming on.', id: 'dusk', at: 0.8645 },
+      { title: 'Night', text: 'Every lamp on, blue outside.', id: 'night', at: 0.917 },
     ],
   },
   {
     id: 'share',
     name: 'Share',
     line: 'A sheet for site. A view for your client.',
-    from: 0.915,
+    from: 0.9256,
     to: 1,
-    at: 0.985,
+    at: 0.987,
     points: [],
   },
 ]
@@ -160,28 +187,33 @@ function openingShot(k: number, mode: number, lap: number): Shot {
     // The car is the last to stop, so the camera never carries it backwards.
     drive: between(k, 0.12, 0.56),
     aside: 1 - smooth(between(k, RETURN[0], RETURN[1])),
+    wire: 0,
+    drawn: 1,
   }
 }
 
 /** The film itself: what the home is doing at each point of the scroll. */
 function shotAt(at: number): Shot {
   return {
-    raise: smooth(between(at, 0.2, 0.3)),
+    raise: smooth(between(at, 0.175, 0.2625)),
     // Indoors nobody sees the home outside, so it comes back out at a fresh corner.
-    turn: at < 0.65 ? -22 * between(at, 0.3, 0.545) : 12 - 26 * between(at, 0.77, 0.915),
-    inside: smooth(between(at, 0.545, 0.6)) - smooth(between(at, 0.7, 0.75)),
+    turn: at < 0.6937 ? -22 * between(at, 0.2625, 0.6019) : 12 - 26 * between(at, 0.7988, 0.9256),
+    inside: smooth(between(at, 0.6019, 0.65)) - smooth(between(at, 0.7375, 0.7813)),
     // Round the loop from the sofa, past the dining table, to the kitchen.
-    walk: 0.74 + 0.4 * between(at, 0.585, 0.715),
-    light: between(at, 0.795, 0.835) + between(at, 0.855, 0.895),
-    lift: smooth(between(at, 0.915, 0.975)),
+    walk: 0.74 + 0.4 * between(at, 0.6369, 0.7506),
+    light: between(at, 0.8206, 0.8556) + between(at, 0.8731, 0.9081),
+    lift: smooth(between(at, 0.9256, 0.9781)),
     // On as the home is raised, off to furnish it, on again for the finished house.
     top:
-      smooth(between(at, 0.305, 0.365)) -
-      smooth(between(at, 0.4, 0.455)) +
-      smooth(between(at, 0.715, 0.765)),
-    site: smooth(between(at, 0.715, 0.77)),
-    drive: between(at, 0.74, 0.8),
+      smooth(between(at, 0.2669, 0.3194)) -
+      smooth(between(at, 0.475, 0.5231)) +
+      smooth(between(at, 0.7506, 0.7944)),
+    site: smooth(between(at, 0.7506, 0.7988)),
+    drive: between(at, 0.7725, 0.825),
     aside: 0,
+    // Run in through the chapter, and drawn back just before the roof comes off.
+    wire: between(at, 0.356, 0.452) - between(at, 0.459, 0.473),
+    drawn: 1,
   }
 }
 
@@ -198,32 +230,32 @@ const HERO = {
 } satisfies Record<string, { house: Place; plan: Place }>
 const WIDE: Box[] = [
   [0, 0.5, 0.61, 0.6, 0.92],
-  [0.2, 0.5, 0.61, 0.6, 0.92],
-  [0.3, 0.5, 0.68, 0.58, 0.86],
-  [0.4, 0.5, 0.68, 0.58, 0.86],
-  [0.46, 0.5, 0.63, 0.84, 1.2],
-  [0.58, 0.5, 0.63, 0.84, 1.2],
-  [0.72, 0.5, 0.62, 0.74, 1.04],
-  [0.9, 0.5, 0.62, 0.74, 1.04],
-  [0.97, 0.5, 0.6, 0.74, 1.04],
+  [0.175, 0.5, 0.61, 0.6, 0.92],
+  [0.2625, 0.5, 0.68, 0.58, 0.86],
+  [0.475, 0.5, 0.68, 0.58, 0.86],
+  [0.5275, 0.5, 0.63, 0.84, 1.2],
+  [0.6325, 0.5, 0.63, 0.84, 1.2],
+  [0.755, 0.5, 0.62, 0.74, 1.04],
+  [0.9125, 0.5, 0.62, 0.74, 1.04],
+  [0.9738, 0.5, 0.6, 0.74, 1.04],
   [1, 0.5, 0.6, 0.74, 1.04],
 ]
 const TALL: Box[] = [
   [0, 0.5, 0.63, 0.5, 0.96],
-  [0.2, 0.5, 0.63, 0.5, 0.96],
-  [0.3, 0.5, 0.68, 0.46, 0.92],
-  [0.4, 0.5, 0.68, 0.46, 0.92],
-  [0.46, 0.5, 0.66, 0.7, 1.5],
-  [0.58, 0.5, 0.66, 0.7, 1.5],
-  [0.72, 0.5, 0.66, 0.6, 1.5],
-  [0.9, 0.5, 0.66, 0.6, 1.5],
-  [0.97, 0.5, 0.62, 0.6, 1.3],
+  [0.175, 0.5, 0.63, 0.5, 0.96],
+  [0.2625, 0.5, 0.68, 0.46, 0.92],
+  [0.475, 0.5, 0.68, 0.46, 0.92],
+  [0.5275, 0.5, 0.66, 0.7, 1.5],
+  [0.6325, 0.5, 0.66, 0.7, 1.5],
+  [0.755, 0.5, 0.66, 0.6, 1.5],
+  [0.9125, 0.5, 0.66, 0.6, 1.5],
+  [0.9738, 0.5, 0.62, 0.6, 1.3],
   [1, 0.5, 0.62, 0.6, 1.3],
 ]
 const BOX_ASPECT = 804 / 687.5
-const SETTLED = 0.5
+const SETTLED = 0.5625
 /** A moment of the film at which the finished house stands in its garden. */
-const HOUSE = 0.8
+const HOUSE = 0.825
 
 function boxAt(at: number, boxes: Box[]) {
   const next = Math.max(
@@ -346,7 +378,7 @@ export function Film({ waitlist }: { waitlist: string }) {
 
       const veil = smooth(between(after, 0, 0.18))
       const cel = between(after, 0.06, 1) * (FRAMES - 1)
-      if (at > 0.7) footage.seek(cel)
+      if (at > 0.7375) footage.seek(cel)
       if (veil > 0 && real.current) footage.paint(real.current, cel, width, height)
 
       root.style.setProperty('--leave', String(between(before, LEAVE[0], LEAVE[1])))
@@ -414,7 +446,10 @@ export function Film({ waitlist }: { waitlist: string }) {
           canvas: canvas.current,
           frame: frame.current,
           onReady: () => setLive(true),
-          onWarm: () => window.dispatchEvent(new Event('metasiti:ready')),
+          onWarm: () => {
+            window.dispatchEvent(new Event('metasiti:ready'))
+            offerHouse(scene)
+          },
         })
       } catch {
         // No WebGL here. The still picture stands in and the page reads the same.
@@ -444,6 +479,7 @@ export function Film({ waitlist }: { waitlist: string }) {
       window.removeEventListener('scroll', play)
       window.removeEventListener('resize', resize)
       reduced.removeEventListener('change', play)
+      offerHouse(null)
       scene?.dispose()
       footage.close()
     }
@@ -551,7 +587,17 @@ export function Film({ waitlist }: { waitlist: string }) {
                     </a>
                   ) : (
                     <>
-                      <strong>{point.title}</strong>
+                      <strong>
+                        {point.inks?.map((ink) => (
+                          <i
+                            aria-hidden="true"
+                            className="film__ink"
+                            key={ink}
+                            style={{ background: ink }}
+                          />
+                        ))}
+                        {point.title}
+                      </strong>
                       <span>{point.text}</span>
                     </>
                   )}
