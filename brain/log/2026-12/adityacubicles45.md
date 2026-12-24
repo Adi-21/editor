@@ -1,3 +1,17 @@
+## 2026-12-24 — landing page moved into the repo
+
+**What it is.** The metasiti.com landing page, in `apps/landing-page`: the
+scroll film of the house, the 3D tower you can walk through, and the waitlist
+call to action. No roadmap item covers it.
+
+**Checked.** Biome, `check-types` and the build pass for that app.
+
+**Not done.** "Join the waitlist" has no form and no table, Contact and Privacy
+go to `#`, and nothing is deployed. The page is a static export, so a form
+cannot post to a Next.js route in this app. What to connect, and the open
+points before it goes public (floor plan permission, CC BY credits), are in
+`apps/landing-page/README.md`.
+
 ## 2026-12-22 — F-07, a missing step in the asset storage deploy notes
 
 **What was wrong.** DEPLOY.md (from #23) said to point
