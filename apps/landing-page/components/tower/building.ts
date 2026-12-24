@@ -39,7 +39,7 @@ const TONES: Tones = {
 }
 /** The scanned piece that stands where each drawn kind is placed in a flat. */
 const REAL: Record<string, Real> = {
-  sofa: { model: 'sofa-fabric', wide: 1.85 },
+  sofa: { model: 'sofa-fabric', wide: 1.85, lift: 7 },
   'tv-stand': { model: 'cabinet', wide: 1.5 },
   'dining-table': { model: 'wood-table', wide: 1.13 },
   'dining-chair': { model: 'leather-chair', wide: 0.43 },

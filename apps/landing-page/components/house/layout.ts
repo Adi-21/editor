@@ -161,6 +161,17 @@ export const ROOMS: Room[] = [
   { name: 'Kitchen', area: '16.9 m²', at: [9.85, 8.2] },
 ]
 
+/** The room that holds this point of the ground floor. The living room is whatever the others leave. */
+export function roomAt(x: number, z: number) {
+  if (x < 0 || z < 0 || x > HOUSE.w || z > HOUSE.d) return null
+  const named = (name: string) => ROOMS.find((room) => room.name === name) ?? null
+  if (x < 4.6 && z < 4) return named('Main bedroom')
+  if (x > 4.6 && x < 7.2 && z < 2.8) return named('Bath')
+  if (x > 7.2 && z < 5.4) return named('Bedroom 2')
+  if (x > 7.2) return named('Kitchen')
+  return named('Living')
+}
+
 /** Dimension chains drawn outside the plan: [from, to, label]. */
 export const DIMS_TOP: [number, number, string][] = [
   [0, 4.6, '4.60'],
@@ -200,17 +211,25 @@ export type Item = {
 /**
  * A scanned piece of furniture that stands in for a drawn one. It is `wide` metres across its
  * own x whatever the drawn piece's scale, and keeps its proportions unless `deep` or `high`
- * say otherwise. `turn` faces it the way the drawn piece faced.
+ * say otherwise. `turn` faces it the way the drawn piece faced. `lift` brightens its darkest
+ * parts this many times: a near-black frame reads as a line drawn round the piece.
  */
-export type Real = { model: string; wide: number; deep?: number; high?: number; turn?: number }
+export type Real = {
+  model: string
+  wide: number
+  deep?: number
+  high?: number
+  turn?: number
+  lift?: number
+}
 
 /** The scanned piece that stands where each drawn kind is placed in the house. */
 export const REAL: Record<string, Real> = {
-  sofa: { model: 'sofa-fabric', wide: 2.05 },
+  sofa: { model: 'sofa-fabric', wide: 2.05, lift: 7 },
   'livingroom-chair': { model: 'armchair', wide: 0.72 },
   'coffee-table': { model: 'coffee-table-wood', wide: 0.6, turn: 90 },
   'dining-table': { model: 'wood-table', wide: 1.8, deep: 0.9, high: 0.76 },
-  'dining-chair': { model: 'leather-chair', wide: 0.45 },
+  'dining-chair': { model: 'leather-chair', wide: 0.45, lift: 4 },
   'office-table': { model: 'wood-table', wide: 1.4, deep: 0.62, high: 0.75 },
   'office-chair': { model: 'armchair', wide: 0.66 },
   'bedside-table': { model: 'side-table', wide: 0.48 },
@@ -312,6 +331,200 @@ export const LAMPS: [number, number, number][] = [
   [9.6, 2.05, 5.6],
   [7.08, 2.05, 8.5],
 ]
+
+/** A line of wiring or pipe: the corners it turns at, each [x, height, z]. */
+export type Run = [number, number, number][]
+export type Service = { name: string; ink: string; bore: number; runs: Run[] }
+
+/**
+ * What runs behind the walls. A line that starts on a corner of an earlier one branches off
+ * it there, and every line ends at a fitting: a light, a socket, a tap or a waste.
+ */
+export const SERVICES = {
+  power: {
+    name: 'Power',
+    ink: '#F08A24',
+    bore: 0.032,
+    runs: [
+      // From the board by the front door, along the living room to the kitchen.
+      [
+        [0.14, 1.5, 6.6],
+        [0.14, 2.55, 6.6],
+        [2.2, 2.55, 6.6],
+        [5.75, 2.55, 6.6],
+        [9.6, 2.55, 6.6],
+        [9.6, 2.55, 7.2],
+      ],
+      [
+        [2.2, 2.55, 6.6],
+        [2.2, 2.55, 7.3],
+      ],
+      [
+        [5.75, 2.55, 6.6],
+        [5.75, 2.55, 6.85],
+        [5.75, 2.05, 6.85],
+      ],
+      [
+        [0.14, 2.55, 6.6],
+        [0.14, 2.55, 8.5],
+        [0.14, 0.4, 8.5],
+      ],
+      // Main bedroom
+      [
+        [2.2, 2.55, 6.6],
+        [2.2, 2.55, 2],
+      ],
+      [
+        [2.2, 2.55, 2],
+        [2.2, 2.55, 0.14],
+        [0.88, 2.55, 0.14],
+        [0.88, 0.6, 0.14],
+      ],
+      [
+        [2.2, 2.55, 0.14],
+        [3.4, 2.55, 0.14],
+        [3.4, 0.6, 0.14],
+      ],
+      // Bath and bedroom 2
+      [
+        [5.75, 2.55, 6.6],
+        [5.75, 2.55, 4.2],
+        [5.75, 2.55, 1.4],
+      ],
+      [
+        [5.75, 2.55, 4.2],
+        [9.6, 2.55, 4.2],
+        [9.6, 2.55, 2.7],
+      ],
+      [
+        [9.6, 2.55, 2.7],
+        [9.6, 2.55, 0.14],
+        [8.33, 2.55, 0.14],
+        [8.33, 0.6, 0.14],
+      ],
+      // Kitchen
+      [
+        [9.6, 2.55, 6.6],
+        [9.6, 2.55, 5.55],
+        [10.95, 2.55, 5.55],
+        [10.95, 1.15, 5.55],
+      ],
+      [
+        [10.95, 2.55, 5.55],
+        [11.86, 2.55, 5.55],
+        [11.86, 2.55, 6.75],
+        [11.86, 0.6, 6.75],
+      ],
+      // Up to the floor above
+      [
+        [0.14, 2.55, 6.6],
+        [0.14, 2.55, 5.1],
+        [0.14, 5.35, 5.1],
+        [0.14, 5.35, 2.7],
+        [3, 5.35, 2.7],
+        [9, 5.35, 2.7],
+      ],
+      [
+        [3, 5.35, 2.7],
+        [3, 5.35, 0.14],
+        [1.4, 5.35, 0.14],
+        [1.4, 3.5, 0.14],
+      ],
+      [
+        [9, 5.35, 2.7],
+        [9, 5.35, 5.2],
+        [9, 4.95, 5.2],
+      ],
+    ],
+  },
+  cold: {
+    name: 'Cold water',
+    ink: '#2F7BEA',
+    bore: 0.036,
+    runs: [
+      // In through the north wall to the basin, the toilet and the heater.
+      [
+        [6, 0.35, -0.6],
+        [6, 0.35, 0.12],
+        [5.45, 0.35, 0.12],
+        [5.45, 0.82, 0.12],
+      ],
+      [
+        [6, 0.35, 0.12],
+        [6.4, 0.35, 0.12],
+        [6.75, 0.35, 0.12],
+      ],
+      [
+        [6.4, 0.35, 0.12],
+        [6.4, 1.6, 0.12],
+      ],
+      // Over the door to the kitchen tap.
+      [
+        [6.75, 0.35, 0.12],
+        [7.05, 0.35, 0.12],
+        [7.05, 2.42, 0.12],
+        [7.05, 2.42, 5.55],
+        [8.5, 2.42, 5.55],
+        [8.5, 0.95, 5.55],
+      ],
+    ],
+  },
+  hot: {
+    name: 'Hot water',
+    ink: '#E5484D',
+    bore: 0.036,
+    runs: [
+      // From the heater on the bathroom wall.
+      [
+        [6.52, 1.75, 0.2],
+        [6.52, 0.5, 0.2],
+        [5.67, 0.5, 0.2],
+        [5.67, 0.82, 0.2],
+      ],
+      [
+        [6.52, 0.5, 0.2],
+        [6.93, 0.5, 0.2],
+        [6.93, 2.28, 0.2],
+        [6.93, 2.28, 5.63],
+        [8.64, 2.28, 5.63],
+        [8.64, 0.95, 5.63],
+      ],
+    ],
+  },
+  drain: {
+    name: 'Drainage',
+    ink: '#1F9D6B',
+    bore: 0.055,
+    runs: [
+      // The basin's waste, out through the wall and along it to the main drain.
+      [
+        [5.55, 0.45, 0.3],
+        [5.55, 0.1, 0.3],
+        [5.55, 0.1, -0.45],
+        [6.75, 0.1, -0.45],
+        [12.45, 0.1, -0.45],
+        [12.45, 0.1, -1.7],
+      ],
+      [
+        [6.75, 0.25, 0.34],
+        [6.75, 0.1, 0.34],
+        [6.75, 0.1, -0.45],
+      ],
+      // The stack that lets air in, up the outside wall.
+      [
+        [6.75, 0.1, -0.45],
+        [6.75, 5.2, -0.45],
+      ],
+      // The kitchen's waste, under the counters and round the corner.
+      [
+        [8.5, 0.6, 5.7],
+        [8.5, 0.1, 5.7],
+        [12.45, 0.1, 5.7],
+        [12.45, 0.1, -0.45],
+      ],
+    ],
+  },
+} satisfies Record<string, Service>
 
 /** The route the walk follows, a closed loop through the living room and bedroom 2. */
 export const WALK_PATH: [number, number][] = [

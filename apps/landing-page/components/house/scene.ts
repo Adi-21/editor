@@ -21,6 +21,7 @@ import {
   WALLS,
 } from './layout'
 import { loadModel, loadTexture, tinted, worldMapped } from './models'
+import { Services } from './services'
 import { Site } from './site'
 import { Sky, scatter } from './sky'
 
@@ -38,6 +39,8 @@ const FLOOR = '#F6ECEF'
 const RENDER = '#F4F1F2'
 const TIMBER = '#D9BFA6'
 const SLATE = '#4B4759'
+/** The floors of the finished house: oak boards. */
+const BOARDS = '#C9A27C'
 /** A window of the finished house by day: dark, with the sky lying across it. */
 const PANE = '#35404E'
 /**
@@ -161,7 +164,10 @@ const LINE = 0.02
 /** The daylight inside the finished house. */
 const ROOM = new THREE.Color('#FFEFDC')
 
-/** Trowelled render: fine grain and slow blotches about a mid grey, so it only varies a wall's colour. */
+/**
+ * Trowelled render: slow blotches about a mid grey, so it only varies a wall's colour. The grain
+ * is faint, because from inside a room a stronger one reads as noise on the wall.
+ */
 function plaster() {
   const size = 256
   const canvas = document.createElement('canvas')
@@ -190,7 +196,7 @@ function plaster() {
     }
     const image = context.getImageData(0, 0, size, size)
     for (let at = 0; at < image.data.length; at += 4) {
-      const grain = (random() - 0.5) * 16
+      const grain = (random() - 0.5) * 4
       for (let channel = 0; channel < 3; channel++) image.data[at + channel]! += grain
     }
     context.putImageData(image, 0, 0)
@@ -232,6 +238,10 @@ export type Shot = {
   drive: number
   /** 1 moves the view of the rooms clear of the hero's words. */
   aside: number
+  /** 0 to 1 runs the wiring and pipes in, with the house thinned to a ghost round them. */
+  wire: number
+  /** 0 to 1 draws the plan, a wall at a time and then its openings, furniture and names. */
+  drawn: number
 }
 const SHOT_KEYS = [
   'raise',
@@ -244,6 +254,8 @@ const SHOT_KEYS = [
   'site',
   'drive',
   'aside',
+  'wire',
+  'drawn',
 ] as const
 
 export type HouseSceneOptions = {
@@ -261,6 +273,7 @@ const WARM: Partial<Shot>[] = [
   // Half faded, things are drawn as see-through, which is a different build of each material.
   { raise: 1, top: 1, site: 0.5, inside: 0, light: 0, drive: 1, lift: 1 },
   { raise: 1, top: 0, site: 0, inside: 0, light: 0, lift: 0 },
+  { raise: 1, top: 1, site: 0, inside: 0, light: 0, lift: 0, wire: 1 },
   { raise: 0, top: 0, site: 0, inside: 0, light: 0, lift: 0 },
   { raise: 1, top: 0, site: 0, inside: 1, light: 0, lift: 0 },
   { raise: 1, top: 1, site: 1, inside: 0, light: 1, drive: 1, lift: 0 },
@@ -274,6 +287,7 @@ export class HouseScene {
   private camera = new THREE.PerspectiveCamera(ORBIT_FOV, 1, 0.05, 2400)
   private base = new THREE.Group()
   private raised = new THREE.Group()
+  private walls: THREE.Group[] = []
   private furniture = new THREE.Group()
   private upper = new THREE.Group()
   /** Everything in the upper floor and roof that fades as they lift away. */
@@ -296,6 +310,7 @@ export class HouseScene {
   private fog = new THREE.FogExp2('#F7F5FB', 0)
   private backdrop: Sky
   private site = new Site()
+  private services = new Services()
   private grade: (amount: number) => void
   /** How far the photographed boards and slates have come in over the model's flat colours. */
   private dressed = { value: 0 }
@@ -324,8 +339,19 @@ export class HouseScene {
     site: 0,
     drive: 0,
     aside: 0,
+    wire: 0,
+    drawn: 1,
   }
   private now: Shot = { ...this.goal }
+  /** While the house is lent out: where it goes back to, and what the film has asked for meanwhile. */
+  private lent: {
+    parent: ParentNode | null
+    before: ChildNode | null
+    frame: HTMLElement
+    label: string | null
+    shot: Shot
+    covered: boolean
+  } | null = null
   private orbit = { azimuth: 0, elevation: 0 }
   private yaw = 0
   private readyAt = 0
@@ -375,7 +401,13 @@ export class HouseScene {
     worldMapped(this.roofMaterial, loadTexture('slate'), '#787B78', 2.4, this.dressed)
     worldMapped(this.wallMaterial, this.plaster, '#808080', 2.6, this.dressed)
     this.capMaterial = new THREE.MeshStandardMaterial({ color: CAP, roughness: 0.6 })
-    this.floorMaterial = new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 0.95 })
+    this.floorMaterial = worldMapped(
+      new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 0.95 }),
+      loadTexture('oak'),
+      '#A37554',
+      2.4,
+      this.dressed,
+    )
     this.slabMaterial = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 })
 
     this.path = new THREE.CatmullRomCurve3(
@@ -390,7 +422,14 @@ export class HouseScene {
     this.buildUpper()
     this.buildPlanSheet()
     this.scene.fog = this.fog
-    this.scene.add(this.base, this.raised, this.upper, this.backdrop.group, this.site.group)
+    this.scene.add(
+      this.base,
+      this.raised,
+      this.upper,
+      this.services.group,
+      this.backdrop.group,
+      this.site.group,
+    )
     this.raised.add(this.furniture)
     // The lights stay out of the groups that come and go: a change in how many there are has
     // every material built again, which stops the page for seconds.
@@ -423,6 +462,69 @@ export class HouseScene {
    * frame the home sits in too, so easing again would have the camera trail its own picture.
    */
   setShot(shot: Shot) {
+    if (this.lent) this.lent.shot = shot
+    else this.show(shot)
+  }
+
+  /** Stops drawing while something opaque covers the picture. */
+  cover(covered: boolean) {
+    if (this.lent) this.lent.covered = covered
+    else this.hide(covered)
+  }
+
+  /**
+   * Hands the house to another part of the page while the film is out of sight. The picture
+   * moves into `host` and the home is fitted to `frame`. What the film asks for meanwhile is
+   * kept, and shown when the house is given back.
+   */
+  lend(host: HTMLElement, frame: HTMLElement, label: string) {
+    const { canvas } = this.options
+    this.lent = {
+      parent: canvas.parentNode,
+      before: canvas.nextSibling,
+      frame: this.options.frame,
+      label: canvas.getAttribute('aria-label'),
+      shot: this.goal,
+      covered: this.covered,
+    }
+    host.append(canvas)
+    canvas.setAttribute('aria-label', label)
+    this.fitTo(frame)
+    this.hide(false)
+  }
+
+  giveBack() {
+    const { lent } = this
+    if (!lent) return
+    this.lent = null
+    const { canvas } = this.options
+    if (lent.parent?.isConnected) lent.parent.insertBefore(canvas, lent.before)
+    if (lent.label) canvas.setAttribute('aria-label', lent.label)
+    this.fitTo(lent.frame)
+    this.hide(lent.covered)
+    this.show(lent.shot)
+  }
+
+  /** The point on the ground floor under a place in the window, in the plan's metres. */
+  floorAt(clientX: number, clientY: number): [number, number] | null {
+    const box = this.options.canvas.getBoundingClientRect()
+    const ray = new THREE.Raycaster()
+    ray.setFromCamera(
+      new THREE.Vector2(
+        ((clientX - box.left) / box.width) * 2 - 1,
+        1 - ((clientY - box.top) / box.height) * 2,
+      ),
+      this.camera,
+    )
+    const hit = ray.ray.intersectPlane(
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+      new THREE.Vector3(),
+    )
+    return hit ? [hit.x, hit.z] : null
+  }
+
+  /** Moves the house to this moment for whoever has it: the film, or the part of the page it is lent to. */
+  show(shot: Shot) {
     if (SHOT_KEYS.some((key) => shot[key] !== this.goal[key])) this.movedAt = performance.now()
     this.goal = shot
     // Nothing has been seen before the furniture is in, so there is nothing to ease from.
@@ -430,11 +532,19 @@ export class HouseScene {
     this.start()
   }
 
-  /** Stops drawing while something opaque covers the picture. */
-  cover(covered: boolean) {
+  private hide(covered: boolean) {
     if (this.covered === covered) return
     this.covered = covered
     if (!covered) this.start()
+  }
+
+  private fitTo(frame: HTMLElement) {
+    this.resizeObserver.unobserve(this.options.frame)
+    this.options.frame = frame
+    this.resizeObserver.observe(frame)
+    this.orbit = { azimuth: 0, elevation: 0 }
+    this.shaded = ''
+    this.resize()
   }
 
   dispose() {
@@ -518,7 +628,8 @@ export class HouseScene {
       white,
       glass: this.glassMaterial,
     }
-    for (const wall of WALLS) this.raised.add(buildWall(wall, wallHeight, materials))
+    for (const wall of WALLS) this.walls.push(buildWall(wall, wallHeight, materials))
+    this.raised.add(...this.walls)
     // Wall lamps. The table and floor lamps come in with the furniture.
     for (const [x, y, z] of LAMPS.slice(3)) {
       const globe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), this.lampMaterial)
@@ -1074,6 +1185,8 @@ export class HouseScene {
     const r = this.now.raise
     const s = this.now.site
     const lidOn = this.now.top
+    // The wiring and pipes are read through the house, so it thins round them.
+    const bare = THREE.MathUtils.smoothstep(this.now.wire, 0, 0.12)
     const lidFade = THREE.MathUtils.smoothstep(lidOn, 0, 0.6)
     const paper = tint(from.behind, to.behind)
     const flatWall = new THREE.Color(INK.wall)
@@ -1081,10 +1194,17 @@ export class HouseScene {
     this.shadeMaterial.color.copy(tint(from.shade, to.shade))
     this.shadeMaterial.opacity = level(from.shadePower, to.shadePower) * (1 - s)
     this.raised.scale.y = Math.max(r, 0.003)
+    // The walls go down first, each from its first corner to its second like a pen. The rest of the drawing follows.
+    const pen = (this.now.drawn / 0.8) * this.walls.length
+    this.walls.forEach((wall, index) => {
+      const length = THREE.MathUtils.clamp(pen - index, 0, 1)
+      wall.visible = length > 0
+      wall.scale.x = Math.max(length, 1e-4)
+    })
     this.furniture.visible = r > 0.01
     this.base.visible = r > 0.002
     const wallTint = tint(from.wall, to.wall)
-    const see = level(from.wallOpacity, to.wallOpacity)
+    const see = level(from.wallOpacity, to.wallOpacity) * (1 - 0.45 * bare)
     this.wallMaterial.color.copy(flatWall).lerp(wallTint, r).lerp(new THREE.Color(RENDER), s)
     this.wallMaterial.emissive.copy(wallTint)
     this.wallMaterial.opacity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1, see, r), 1, s)
@@ -1107,7 +1227,9 @@ export class HouseScene {
     // The lid drops on from above, and fades as it lifts away.
     this.upper.visible = lidOn > 0.01 && r > 0.5
     this.upper.position.y = (1 - lidOn) ** 2 * 7
-    for (const { material, full } of this.lid) material.opacity = full * lidFade
+    for (const { material, full } of this.lid) {
+      material.opacity = full * lidFade * (1 - 0.86 * bare)
+    }
     this.upperWallMaterial.color.copy(wallTint).lerp(new THREE.Color(TIMBER), s)
     this.upperWallMaterial.emissive.copy(wallTint)
     this.upperWallMaterial.emissiveIntensity = 0.12 * (1 - s)
@@ -1137,15 +1259,22 @@ export class HouseScene {
       time: still ? 0 : now / 1000,
       leaf: tint(from.leaf, to.leaf),
     })
-    this.floorMaterial.color.copy(paper).lerp(tint(from.floor, to.floor), r)
+    this.floorMaterial.color
+      .copy(paper)
+      .lerp(tint(from.floor, to.floor), r)
+      .lerp(new THREE.Color(BOARDS), s)
+    this.floorMaterial.roughness = THREE.MathUtils.lerp(0.95, 0.62, s)
+    this.services.show(this.now.wire)
     this.slabMaterial.color.copy(paper).lerp(new THREE.Color('#FFFFFF'), r)
-    const drawn = 1 - THREE.MathUtils.smoothstep(r, 0.02, 0.45)
+    const drawn =
+      (1 - THREE.MathUtils.smoothstep(r, 0.02, 0.45)) *
+      THREE.MathUtils.smoothstep(this.now.drawn, 0.8, 1)
     this.sheet.material.opacity = drawn
     this.sheet.material.visible = drawn > 0.01
 
     // The leaves' sway is far too small to see in their shadows, so it does not redraw them.
-    const { raise, top, light, site, drive } = this.now
-    const shaded = [raise, top, light, site, drive].map((part) => part.toFixed(4)).join()
+    const { raise, top, light, site, drive, drawn: pencil } = this.now
+    const shaded = [raise, top, light, site, drive, pencil].map((part) => part.toFixed(4)).join()
     this.renderer.shadowMap.needsUpdate = shaded !== this.shaded
     this.shaded = shaded
     this.renderer.render(this.scene, this.camera)

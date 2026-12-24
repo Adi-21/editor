@@ -131,13 +131,27 @@ export function buildWall(wall: Wall, wallHeight: number, materials: WallMateria
 
 export type Footprint = { item: Item; w: number; d: number }
 
+/** Brightens a material's darkest tones `by` times and leaves the rest as photographed. */
+function lifted(material: THREE.Material, by: number) {
+  material.customProgramCacheKey = () => `lifted ${by}`
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      float tone = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+      diffuseColor.rgb *= mix(${by.toFixed(2)}, 1.0, smoothstep(0.03, 0.16, tone));`,
+    )
+  }
+}
+
 /** One scanned piece standing on y = 0 with the middle of its footprint at the origin. */
-export async function real({ model, wide, deep, high, turn = 0 }: Real) {
+export async function real({ model, wide, deep, high, turn = 0, lift }: Real) {
   const scene = await loadScene(model)
   // A sheet of glass arrives as a solid sheet over whatever is behind it, so it is left out.
   scene.traverse((node) => {
     const material = (node as THREE.Mesh).material as THREE.Material | undefined
     if (material?.transparent) node.visible = false
+    else if (material && lift) lifted(material, lift)
   })
   const box = new THREE.Box3().setFromObject(scene)
   const size = box.getSize(new THREE.Vector3())
