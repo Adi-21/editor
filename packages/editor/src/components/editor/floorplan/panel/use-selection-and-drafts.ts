@@ -8,6 +8,7 @@ import {
 } from '@pascal-app/core'
 import { useMemo } from 'react'
 import { getFloorplanWall as getSharedFloorplanWall } from '../../../../lib/floorplan'
+import { useWallDraft } from '../../../../store/use-wall-draft'
 import { normalizeReadableScreenAngle } from '../../../editor-2d/renderers/floorplan-measurements-layer'
 import { isWallLongEnough, type WallPlanPoint } from '../../../tools/wall/wall-drafting'
 import { EMPTY_WALL_MITER_DATA } from '../constants'
@@ -149,15 +150,18 @@ export function useFloorplanSelectionAndDrafts({
     })
   }, [shouldShowSiteBoundaryHandles, siteVertexDragState, visibleSitePolygon])
 
+  const draftPreview = useWallDraft((state) => state.preview)
   const draftPolygon = useMemo(() => {
-    if (!(levelId && draftStart && draftEnd && isWallLongEnough(draftStart, draftEnd))) {
+    if (!(levelId && draftPreview && isWallLongEnough(draftPreview.start, draftPreview.end))) {
       return null
     }
 
-    const draftWall = getSharedFloorplanWall(buildDraftWall(levelId, draftStart, draftEnd))
+    const draftWall = getSharedFloorplanWall(
+      buildDraftWall(levelId, draftPreview.start, draftPreview.end, draftPreview.thickness),
+    )
     // Keep the live draft preview cheap; full level-wide mitering here runs on every mouse move.
     return getWallPlanFootprint(draftWall, EMPTY_WALL_MITER_DATA)
-  }, [draftEnd, draftStart, levelId])
+  }, [draftPreview, levelId])
   const wallDraftLabel = useMemo(() => {
     if (!(draftStart && draftEnd && isWallLongEnough(draftStart, draftEnd))) return null
     const dx = draftEnd[0] - draftStart[0]

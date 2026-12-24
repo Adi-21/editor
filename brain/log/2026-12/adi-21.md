@@ -1,3 +1,12 @@
+## 2026-12-24 · P1-B02 · Region wall presets and wall alignment
+
+- **Did:** P1-B01 merged (#21) → `done`. Branch `p1-b02-wall-presets` from metasiti `main` (`ea0846628`).
+  - Wall bar: a **Wall** control (`action-menu/wall-draft-tray.tsx`) opens Thickness (External / Internal from the project's region pack: 9" / 4 1/2" in India, 200 / 100 mm in the UAE, or Custom, typed in inches or mm) and Line you draw (Centre, Inner face, Outer face). On a phone the field words are hidden so the row fits 390 px.
+  - New walls get `thickness`; previews in 2D and 3D show it. Alignment: `tools/wall/wall-alignment.ts` (pure), used by `useWallDraft` on each commit; earlier walls of the run move in the same write ([0022](../../decisions/0022-aligned-walls-stored-as-centrelines.md)). `createWallOnCurrentLevel` takes `thickness` and `runUpdates`.
+- **Result:** ready for review. Unit tests 1024 pass, 0 fail (18 new); check-types 10/10; build passes; e2e 18/18 (1 new); Biome clean on changed files. Checked with a GPU on the final build: 2D inner-face room drawn anticlockwise → 4 walls at 0.23 m, centreline extents 7.23 × 11.23 m for a 7 × 11 m drawing, 1 room; 3D outer-face typed 20' × 15' → 5.866 × 4.342 m (each less 0.23), 1 room; split view, 3 clicks → 2 walls; undo mid-run → one wall back, still drawing; Esc in the popover closes it and keeps the wall tool; phone 390 px: all four controls on screen, trigger 46.8 px and options 44 px tall.
+- **Found, not changed:** wall thickness defaults disagree. Rendering and mitering use 0.1 m (`DEFAULT_WALL_THICKNESS`), but `areWallStylesCompatible` (`core/src/store/actions/node-actions.ts:61`) and room-detection sampling (`core/src/lib/space-detection.ts:419,485`) assume 0.2 m. So an old wall with no thickness and a new 0.1 m wall look the same but don't merge on delete. Not needed for P1-B02.
+- **Next:** P1-A08 (most of it landed with #19), P1-A02, P1-A01.
+
 ## 2026-12-21 · P1-B01 · Wall chaining, typed length and angle, room auto-close
 
 - **Did:** F-04 merged (PR #20) → `done`. Swapped the order of P1-B01 and P1-B02: alignment needs to know the run's direction.

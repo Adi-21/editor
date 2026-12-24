@@ -407,27 +407,57 @@ export function isWallLongEnough(start: WallPlanPoint, end: WallPlanPoint): bool
   return distanceSquared(start, end) >= WALL_MIN_LENGTH * WALL_MIN_LENGTH
 }
 
+/** New corners for a wall already drawn in this run: aligned walls move as the run takes shape. */
+export type WallRunUpdate = { id: WallNode['id']; start: WallPlanPoint; end: WallPlanPoint }
+
 // Splitting existing walls and adding the new one are separate store writes; detect rooms once,
 // after all of them (otherwise a room vanishes mid-edit and loses its name and type).
 export function createWallOnCurrentLevel(
   start: WallPlanPoint,
   end: WallPlanPoint,
+  options: { thickness?: number; runUpdates?: WallRunUpdate[] } = {},
 ): WallNode | null {
-  return deferSpaceDetection(() => createWall(start, end))
+  return deferSpaceDetection(() => createWall(start, end, options))
 }
 
-function createWall(start: WallPlanPoint, end: WallPlanPoint): WallNode | null {
+function createWall(
+  start: WallPlanPoint,
+  end: WallPlanPoint,
+  { thickness, runUpdates = [] }: { thickness?: number; runUpdates?: WallRunUpdate[] },
+): WallNode | null {
   const currentLevelId = useViewer.getState().selection.levelId
-  const { createNode, createNodes, deleteNode, nodes } = useScene.getState()
+  const { applyNodeChanges, createNode, createNodes, deleteNode, nodes } = useScene.getState()
   const { updateNodes } = useScene.getState()
 
   if (!(currentLevelId && isWallLongEnough(start, end))) {
     return null
   }
 
-  let workingWalls = Object.values(nodes).filter(
-    (node): node is WallNode => node?.type === 'wall' && node.parentId === currentLevelId,
-  )
+  // Joins and splits below see the run's walls where they are about to be.
+  const moved = new Map(runUpdates.map((update) => [update.id, update]))
+  let workingWalls = Object.values(nodes).flatMap((node): WallNode[] => {
+    if (node?.type !== 'wall' || node.parentId !== currentLevelId) return []
+    const update = moved.get(node.id)
+    return [update ? { ...node, start: update.start, end: update.end } : node]
+  })
+
+  // A run end that slid along the wall it meets has to join that wall again where it now is.
+  for (const update of runUpdates) {
+    const current = nodes[update.id]
+    if (current?.type !== 'wall') continue
+    for (const point of [update.start, update.end]) {
+      if (pointsEqual(point, current.start) || pointsEqual(point, current.end)) continue
+      const split = splitWallIfNeeded(
+        findWallIntersection(point, workingWalls, [update.id]),
+        workingWalls,
+        nodes,
+        createNodes,
+        updateNodes,
+        deleteNode,
+      )
+      if (split) workingWalls = split.walls
+    }
+  }
 
   let resolvedStart = start
   let resolvedEnd = end
@@ -478,9 +508,18 @@ function createWall(start: WallPlanPoint, end: WallPlanPoint): WallNode | null {
     name: `Wall ${wallCount + 1}`,
     start: resolvedStart,
     end: resolvedEnd,
+    thickness,
   })
 
-  createNode(wall, currentLevelId)
+  // One write, so one undo takes back the wall and the corners it moved.
+  const update = runUpdates.flatMap(({ id, start, end }) =>
+    workingWalls.some((other) => other.id === id) ? [{ id, data: { start, end } }] : [],
+  )
+  if (update.length > 0) {
+    applyNodeChanges({ create: [{ node: wall, parentId: currentLevelId }], update })
+  } else {
+    createNode(wall, currentLevelId)
+  }
   sfxEmitter.emit('sfx:structure-build')
 
   return wall

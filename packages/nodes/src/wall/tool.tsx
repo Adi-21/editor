@@ -10,7 +10,6 @@ import {
   type Point2D,
   sceneRegistry,
   type UnitSystem,
-  useScene,
   type WallMiterData,
   type WallNode,
 } from '@pascal-app/core'
@@ -23,6 +22,7 @@ import {
   getAngleArcToSegmentReference,
   getAngleToSegmentReference,
   getSegmentAngleReferenceAtPoint,
+  getWallDraftWalls,
   markToolCancelConsumed,
   moveWallDraft,
   type SegmentAngleReference,
@@ -48,7 +48,6 @@ import { BoxGeometry, BufferGeometry, DoubleSide, type Group, type Mesh, Vector3
  * Mounted via `def.tool` from `wall/definition.ts`.
  */
 const WALL_HEIGHT = 2.5
-const DRAFT_WALL_THICKNESS = 0.1
 const DRAFT_LABEL_Y = WALL_HEIGHT + 0.22
 const DRAFT_ANGLE_LABEL_Y = WALL_HEIGHT + 0.08
 const DRAFT_ANGLE_ARC_Y = WALL_HEIGHT + 0.012
@@ -119,7 +118,7 @@ function getWallEndpointKind(point: WallPlanPoint, wall: WallNode): 'start' | 'e
   return null
 }
 
-function buildDraftWall(start: WallPlanPoint, end: WallPlanPoint): WallNode {
+function buildDraftWall(start: WallPlanPoint, end: WallPlanPoint, thickness: number): WallNode {
   return {
     object: 'node',
     id: 'wall_draft' as WallNode['id'],
@@ -131,7 +130,7 @@ function buildDraftWall(start: WallPlanPoint, end: WallPlanPoint): WallNode {
     children: [],
     start,
     end,
-    thickness: DRAFT_WALL_THICKNESS,
+    thickness,
     frontSide: 'unknown',
     backSide: 'unknown',
   }
@@ -251,12 +250,13 @@ function getAngleSource(
 function getDraftAngleLabels(
   start: WallPlanPoint,
   end: WallPlanPoint,
+  thickness: number,
   walls: WallNode[],
   baseY: number,
 ): DraftAngleLabel[] {
   const draftFromStart: WallPlanPoint = [end[0] - start[0], end[1] - start[1]]
   const draftFromEnd: WallPlanPoint = [start[0] - end[0], start[1] - end[1]]
-  const draftWall = buildDraftWall(start, end)
+  const draftWall = buildDraftWall(start, end, thickness)
   const miterData = calculateLevelMiters([...walls, draftWall])
   const endpoints = [
     { id: 'start', point: start, draftVector: draftFromStart },
@@ -326,6 +326,7 @@ function getDraftAngleLabels(
 function getDraftMeasurementState(
   start: WallPlanPoint,
   end: WallPlanPoint,
+  thickness: number,
   walls: WallNode[],
   unit: UnitSystem,
   baseY: number,
@@ -337,11 +338,11 @@ function getDraftMeasurementState(
   return {
     lengthLabel: formatLength(length, lengthUnitFor(unit), lengthFormatFor(unit)),
     lengthPosition: [(start[0] + end[0]) / 2, baseY + DRAFT_LABEL_Y, (start[1] + end[1]) / 2],
-    angleLabels: getDraftAngleLabels(start, end, walls, baseY),
+    angleLabels: getDraftAngleLabels(start, end, thickness, walls, baseY),
   }
 }
 
-function updateWallPreview(mesh: Mesh, start: Vector3, end: Vector3) {
+function updateWallPreview(mesh: Mesh, start: Vector3, end: Vector3, thickness: number) {
   const direction = new Vector3(end.x - start.x, 0, end.z - start.z)
   const length = direction.length()
   if (length < 0.01) {
@@ -351,7 +352,7 @@ function updateWallPreview(mesh: Mesh, start: Vector3, end: Vector3) {
   mesh.visible = true
   direction.normalize()
 
-  const geometry = new BoxGeometry(length, WALL_HEIGHT, DRAFT_WALL_THICKNESS)
+  const geometry = new BoxGeometry(length, WALL_HEIGHT, thickness)
   const angle = Math.atan2(direction.z, direction.x)
 
   mesh.position.set((start.x + end.x) / 2, start.y + WALL_HEIGHT / 2, (start.z + end.z) / 2)
@@ -363,19 +364,14 @@ function updateWallPreview(mesh: Mesh, start: Vector3, end: Vector3) {
   mesh.geometry = geometry
 }
 
-function getWallsOnLevel(levelId: AnyNodeId | null): WallNode[] {
-  if (!levelId) return []
-  return Object.values(useScene.getState().nodes).filter(
-    (node): node is WallNode => node.type === 'wall' && node.parentId === levelId,
-  )
-}
-
 export const WallTool: React.FC = () => {
   const unit = useViewer((state) => state.unit)
   const levelId = useViewer((state) => state.selection.levelId) as AnyNodeId | null
   const isDark = useViewer((state) => getSceneTheme(state.sceneTheme).appearance === 'dark')
   const start = useWallDraft((state) => state.points[state.points.length - 1] ?? null)
   const end = useWallDraft((state) => state.end)
+  const preview = useWallDraft((state) => state.preview)
+  const thickness = preview?.thickness ?? 0
   const cursorRef = useRef<Group>(null)
   const wallPreviewRef = useRef<Mesh>(null!)
   const measurementColor = isDark ? '#ffffff' : '#111111'
@@ -408,23 +404,25 @@ export const WallTool: React.FC = () => {
   useEffect(() => {
     const cursor = end ?? start
     if (cursor) cursorRef.current?.position.set(cursor[0], baseY, cursor[1])
-    if (start && end) {
+    if (preview) {
       updateWallPreview(
         wallPreviewRef.current,
-        new Vector3(start[0], baseY, start[1]),
-        new Vector3(end[0], baseY, end[1]),
+        new Vector3(preview.start[0], baseY, preview.start[1]),
+        new Vector3(preview.end[0], baseY, preview.end[1]),
+        preview.thickness,
       )
     } else {
       wallPreviewRef.current.visible = false
     }
-  }, [start, end, baseY])
+  }, [start, end, preview, baseY])
 
+  // Measured along the line drawn, which an aligned wall sits beside.
   const draftMeasurement = useMemo(
     () =>
-      start && end
-        ? getDraftMeasurementState(start, end, getWallsOnLevel(levelId), unit, baseY)
+      start && end && levelId
+        ? getDraftMeasurementState(start, end, thickness, getWallDraftWalls(), unit, baseY)
         : null,
-    [start, end, levelId, unit, baseY],
+    [start, end, thickness, levelId, unit, baseY],
   )
 
   return (

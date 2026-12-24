@@ -220,6 +220,37 @@ test(`a room is typed in feet and inches: 12'6" then Enter, Tab for the angle`, 
   expect(unexpectedErrors()).toEqual([])
 })
 
+test('inner face: a typed room keeps its drawn size inside the walls', async ({ page }) => {
+  const { center, unexpectedErrors } = await openFloorplan(
+    page,
+    { phase: 'structure', mode: 'build', tool: 'wall', viewMode: '2d' },
+    'imperial',
+  )
+  const wallType = page.getByTestId('wall-type')
+  await expect(wallType).toContainText(`9"`)
+  await wallType.click()
+  await page.getByRole('button', { name: 'Inner face', exact: true }).click()
+  // Escape closes the choices and keeps the wall tool.
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Inner face', exact: true })).toHaveCount(0)
+  await expect(wallType).toContainText('Inner face')
+
+  await page.mouse.click(center.x - 200, center.y - 160)
+  await page.mouse.move(center.x + 100, center.y - 150, { steps: 5 })
+  await page.keyboard.type(`12'6"`)
+  await page.keyboard.press('Enter')
+  for (const length of [`10'3"`, `12'6"`, `10'3"`]) {
+    await page.keyboard.type(length)
+    await page.keyboard.press('Tab')
+    await page.keyboard.type('90')
+    await page.keyboard.press('Enter')
+  }
+
+  await expect(planText(page, /^Room 1$/)).toHaveCount(1)
+  await expect(planText(page, /^(12'6" × 10'3"|10'3" × 12'6") · 128 sq ft$/)).toBeVisible()
+  expect(unexpectedErrors()).toEqual([])
+})
+
 test('a length that makes no sense is flagged and places nothing', async ({ page }) => {
   const { center, unexpectedErrors } = await openFloorplan(page, {
     phase: 'structure',

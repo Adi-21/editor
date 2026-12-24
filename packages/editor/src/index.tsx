@@ -247,6 +247,7 @@ export { useUploadStore } from './store/use-upload'
 export {
   cancelWallDraft,
   clickWallDraft,
+  getWallDraftWalls,
   moveWallDraft,
   useWallDraft,
 } from './store/use-wall-draft'

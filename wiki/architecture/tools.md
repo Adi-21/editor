@@ -104,6 +104,8 @@ Always gate `onMove` (and `onPointerUp`) with `target.closest('[data-floorplan-s
 
 In split view the 2D plan and the mounted 3D tool are active together. If each keeps its own draft and the plan also emits `grid:click`, one click creates two nodes. Keep the draft in a store that both views read and send pointer input to, and create the node in one place. The wall tool does this: `useWallDraft` in `packages/editor/src/store/use-wall-draft.ts`, with its geometry in `components/tools/wall/wall-draft-geometry.ts`.
 
+The wall draft works on the lines drawn, not on the walls: with face alignment a wall sits half its thickness beside its line. Snapping, angles and room closing see the run's walls as those lines (`getWallDraftWalls`), and only `commitWallDraft` turns them into centrelines (`components/tools/wall/wall-alignment.ts`).
+
 ## `useLiveTransforms` contract is per-kind, not generic
 
 The store name suggests a uniform contract; the writes in practice are not. Document the frame on the writer side; consumers must either know the kind or be narrowed.

@@ -151,8 +151,8 @@ These make Phases 2–6 additive instead of rewrites. Most are small; ★ items 
 
 | ID | Item | Today | Status | Owner |
 |---|---|---|---|---|
-| P1-B01 | ★ Wall chaining: type the length and angle while drawing (`12'6"` then Enter); auto-close a room. One draft shared by 2D and 3D (`packages/editor/src/store/use-wall-draft.ts`) | exists | review | adi-21 |
-| P1-B02 | ★ Region wall presets (230/115 mm IN, 200/100 mm AE) and wall alignment (centre, inner face, outer face) | partial | todo | adi-21 |
+| P1-B01 | ★ Wall chaining: type the length and angle while drawing (`12'6"` then Enter); auto-close a room. One draft shared by 2D and 3D (`packages/editor/src/store/use-wall-draft.ts`) **Done (#21).** | exists | done | adi-21 |
+| P1-B02 | ★ Region wall presets (230/115 mm IN, 200/100 mm AE) and wall alignment (centre, inner face, outer face) **In review (branch `p1-b02-wall-presets`):** the wall bar's Wall control picks External or Internal from the project's region pack, or a custom thickness, and the line you draw: centre, inner face or outer face. New walls get the thickness; walls stay stored as centrelines and corners mitre where neighbouring centrelines cross ([0022](brain/decisions/0022-aligned-walls-stored-as-centrelines.md)) | exists | review | adi-21 |
 | P1-B03 | Clean L/T/X junctions; wall fill (poché) and hatch styles for print (fill done in `76be68a`) | partial | todo | — |
 | P1-B04 | Split, merge, extend and trim walls. Today these only happen automatically: drawing into a wall splits it (`tools/wall/wall-drafting.ts:96`), and deleting a wall merges its collinear neighbours (`core/src/store/actions/node-actions.ts:161`). There are no manual tools | partial | todo | — |
 | P1-B05 | Curved walls: drag a wall's midpoint handle to bend it (`curveOffset`, `packages/nodes/src/wall/curve-tool.tsx`); the handle is hidden on walls that host openings (`nodes/src/wall/floorplan.ts:146`) | exists | todo | — |

@@ -11,6 +11,7 @@ export function buildDraftWall(
   levelId: string,
   start: WallPlanPoint,
   end: WallPlanPoint,
+  thickness?: number,
 ): WallNode {
   return {
     object: 'node',
@@ -23,6 +24,7 @@ export function buildDraftWall(
     children: [],
     start,
     end,
+    thickness,
     frontSide: 'unknown',
     backSide: 'unknown',
   }
