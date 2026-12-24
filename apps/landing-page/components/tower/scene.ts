@@ -42,6 +42,8 @@ const TURN_SPEED = 1.7
 /** The room a walker takes up, as a circle on the floor. */
 const GIRTH = 0.2
 const ABOVE_FOV = 30
+/** The colour the district fades to in the distance. */
+const MIST_FAR = '#C3CDD2'
 const INSIDE_FOV = 64
 const TOP = PODIUM + FLOORS * STEP
 const STEERING = new Set([
@@ -109,7 +111,7 @@ function drawn(width: number, height: number, draw: Draw) {
   texture.colorSpace = THREE.SRGBColorSpace
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
-  texture.anisotropy = 8
+  texture.anisotropy = 16
   return texture
 }
 
@@ -315,8 +317,8 @@ export class TowerScene {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     filmGrade(this.renderer)(1)
-    this.sky = new Sky(this.renderer)
-    this.scene.fog = new THREE.FogExp2('#C3CDD2', 0.0012)
+    this.sky = new Sky(this.renderer, 2400, MIST_FAR)
+    this.scene.fog = new THREE.FogExp2(MIST_FAR, 0.0012)
 
     // The photographed sky lights the scene; this only lifts the shade a little.
     this.scene.add(this.shade)
@@ -616,9 +618,9 @@ export class TowerScene {
 
   private buildGround() {
     // Under the trees the ground is in shade, so it is far darker than a lawn.
-    const floor = this.surface('grass', 2400, 2400, 5, 1)
+    const floor = this.surface('grass', 4000, 4000, 5, 1)
     floor.color.set('#4E6B45')
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(1200, 64), unrepeated(floor))
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(2000, 64), unrepeated(floor))
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
     this.scene.add(ground)
@@ -943,6 +945,11 @@ export class TowerScene {
       this.line.add(cars)
       this.cars = cars
     }
+    // Built and drawn once out of sight, so the tower is not put together in the middle of a scroll.
+    await this.renderer.compileAsync(this.scene, this.camera)
+    await new Promise((done) => setTimeout(done, 60))
+    if (this.disposed) return
+    this.renderFrame(0)
     this.options.onReady()
     this.wake()
   }
@@ -1408,7 +1415,9 @@ export class TowerScene {
     }
     this.camera.position.copy(pose.position)
     // A walker can stand a hand's width from a wall, which must not be cut open by the lens.
-    this.camera.near = this.mode === 'inside' ? 0.1 : 0.2
+    // Outside it starts further off: over a view this deep, a close lens leaves too little depth
+    // to tell the railway's bed from its deck, or the roads from the ground, and they flicker.
+    this.camera.near = this.mode === 'inside' ? 0.1 : outside ? 20 : this.mode === 'floor' ? 2 : 0.2
     this.camera.fov = pose.fov
     this.camera.lookAt(pose.target)
     this.camera.updateProjectionMatrix()

@@ -132,6 +132,7 @@ function Pad({ on, onSteer }: { on: boolean; onSteer: (steer: Steer) => void }) 
  * plan, then see that home in 3D: from above with its roof off, and on foot.
  */
 export function Tower() {
+  const track = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const you = useRef<SVGGElement>(null)
@@ -152,6 +153,35 @@ export function Tower() {
   const chose = useRef(false)
   const [hover, setHover] = useState<TowerHover | null>(null)
 
+  // The tower comes up through the film's last picture as the page scrolls over its track.
+  useEffect(() => {
+    const root = track.current
+    if (!root) return
+    let start = 0
+    let length = 1
+    let shown = -1
+    const arrive = () => {
+      const at = Math.min(Math.max((window.scrollY - start) / length, 0), 1)
+      if (at === shown) return
+      shown = at
+      root.style.setProperty('--arrive', String(at * at * (3 - 2 * at)))
+      root.dataset.here = String(at > 0)
+      root.dataset.landed = String(at > 0.7)
+    }
+    const measure = () => {
+      start = root.getBoundingClientRect().top + window.scrollY
+      length = root.offsetHeight - (stage.current?.offsetHeight ?? 0)
+      arrive()
+    }
+    measure()
+    window.addEventListener('scroll', arrive, { passive: true })
+    window.addEventListener('resize', measure)
+    return () => {
+      window.removeEventListener('scroll', arrive)
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
   useEffect(() => {
     if (!stage.current) return
     const nearing = new IntersectionObserver(
@@ -161,7 +191,15 @@ export function Tower() {
       { rootMargin: '900px' },
     )
     nearing.observe(stage.current)
-    return () => nearing.disconnect()
+    // On a bigger screen it is made ready once the house is, before anyone scrolls to it.
+    const ahead = () => {
+      if (Math.min(window.screen.width, window.screen.height) >= 700) setAsked(true)
+    }
+    window.addEventListener('metasiti:ready', ahead)
+    return () => {
+      nearing.disconnect()
+      window.removeEventListener('metasiti:ready', ahead)
+    }
   }, [])
 
   useEffect(() => {
@@ -269,7 +307,14 @@ export function Tower() {
   })
 
   return (
-    <section aria-labelledby="tower-title" className="tower" id="tower">
+    <section
+      aria-labelledby="tower-title"
+      className="tower"
+      data-here="false"
+      data-landed="false"
+      id="tower"
+      ref={track}
+    >
       <div
         className="tower__stage"
         data-look={photo ? 'photo' : 'live'}
@@ -324,6 +369,7 @@ export function Tower() {
           tabIndex={view === 'model' || (view === 'tower' && !photo) ? 0 : -1}
         />
         <div className="tower__veil" />
+        <div aria-hidden="true" className="tower__foot" />
         {hover && view === 'tower' && (
           <p aria-hidden="true" className="tower__tag" style={{ left: hover.x, top: hover.y }}>
             <strong>Floor {numbered(hover.floor)}</strong>
@@ -360,7 +406,7 @@ export function Tower() {
             </label>
             <button className="button button--iris" onClick={() => openFloor(floor)} type="button">
               Open floor {number}
-              <Arrow tone="white" />
+              <Arrow on="iris" />
             </button>
             <Walkthrough disabled={view !== 'tower'} />
             <div aria-label="View" className="tower__look" role="group">
@@ -463,7 +509,7 @@ export function Tower() {
                 : live === false
                   ? 'This browser cannot draw the 3D model.'
                   : 'Building the 3D model'}
-              {live && <Arrow tone="white" />}
+              {live && <Arrow on="iris" />}
             </span>
           </button>
         </div>
@@ -512,7 +558,7 @@ export function Tower() {
                 type="button"
               >
                 Walk home {home.no}
-                <Arrow tone="white" />
+                <Arrow on="iris" />
               </button>
             </div>
           ) : (

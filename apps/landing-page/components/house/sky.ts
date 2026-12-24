@@ -45,7 +45,11 @@ export class Sky {
   private pictures: THREE.Texture[] = []
   private lighting: (THREE.Texture | null)[] = [null, null, null]
 
-  constructor(renderer: THREE.WebGLRenderer) {
+  /**
+   * `radius` must be past everything in the scene, or the sky covers what lies beyond it.
+   * With a `mist`, the scene's fog colour, the sky sinks into it at the horizon.
+   */
+  constructor(renderer: THREE.WebGLRenderer, radius = DOME, mist?: THREE.ColorRepresentation) {
     const loader = new THREE.TextureLoader()
     const pmrem = new THREE.PMREMGenerator(renderer)
     const loads: Promise<unknown>[] = []
@@ -90,6 +94,8 @@ export class Sky {
         blend: { value: 0 },
         turn: { value: 0 },
         opacity: { value: 0 },
+        mist: { value: new THREE.Color(mist) },
+        misty: { value: mist === undefined ? 0 : 1 },
       },
       vertexShader: `
         varying vec3 vAim;
@@ -105,6 +111,8 @@ export class Sky {
         uniform float blend;
         uniform float turn;
         uniform float opacity;
+        uniform vec3 mist;
+        uniform float misty;
         varying vec3 vAim;
         void main() {
           vec3 aim = normalize(vAim);
@@ -114,11 +122,16 @@ export class Sky {
             1.0 - min(down, ${(KEPT - 0.002).toFixed(4)}) / ${KEPT.toFixed(4)}
           );
           vec3 colour = mix(texture2D(from, at).rgb * fromDim, texture2D(to, at).rgb * toDim, blend);
+          vec3 air = mist;
+          #ifdef TONE_MAPPING
+            air = toneMapping(air);
+          #endif
+          colour = mix(colour, air, misty * (1.0 - smoothstep(-0.03, 0.14, aim.y)));
           gl_FragColor = vec4(colour, opacity);
           #include <colorspace_fragment>
         }`,
     })
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(DOME, 48, 24), this.dome)
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), this.dome)
     dome.renderOrder = -10
     dome.frustumCulled = false
     this.group.add(dome)

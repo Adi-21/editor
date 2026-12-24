@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Arrow } from './arrow'
-import { CURTAIN, heroCut, ZOOM } from './hero-cut'
+import { HeroDock, type Mode } from './hero-dock'
 import type { HouseScene, Shot } from './house/scene'
+import { reel } from './reel'
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
 const between = (value: number, from: number, to: number) => clamp((value - from) / (to - from))
@@ -108,9 +109,15 @@ const STOPS = [
 ]
 
 /** The stretch of scroll, in pixels, that the opening takes before the film starts. */
-const OPENING = 3400
+const OPENING = 2500
 /** The stretch of scroll, in pixels, that the photoreal footage takes after the film. */
 const REAL = 2400
+/** The stretch after that, in which the tower comes up through the last picture: --dissolve in the CSS. */
+const TAIL = 900
+/** How long the hero takes from one way of seeing the home to the next, in milliseconds. */
+const CHANGE = 1500
+/** How fast the hero walks round the rooms, in laps a second. */
+const STROLL = 0.022
 const FRAMES = 61
 const frameUrl = (index: number) => `/media/house/${String(index + 1).padStart(3, '0')}.webp`
 
@@ -127,30 +134,38 @@ const RENDER = {
 }
 
 /**
- * The opening. The hero is the plan as a blueprint. Behind the sheet that rises over it the
- * plan becomes the finished house, which is seen through the headline's letters; the car
- * arrives as the reader comes through them, and the house is then taken back down to its plan.
+ * The opening, as parts of its own scroll. The hero is the finished house beside the words,
+ * or its plan, or the rooms inside, whichever the visitor chose. As the words rise away it
+ * comes back to the house, which moves to the middle while the car arrives, and the house is
+ * then taken back down to its plan.
  */
-function openingShot(k: number): Shot {
-  const built = k < CURTAIN[1] ? 0 : 1
+const LEAVE = [0, 0.3] as const
+const RETURN = [0.02, 0.34] as const
+const MOVE = [0.02, 0.5] as const
+
+/** `mode` runs from -1, the plan, through 0, the house, to 1, inside it. */
+function openingShot(k: number, mode: number, lap: number): Shot {
+  const plan = Math.max(-mode, 0)
+  const inside = smooth(Math.max(mode, 0))
   return {
-    blueprint: 1 - built,
-    raise: built * (1 - smooth(between(k, 0.82, 0.95))),
-    turn: built * 16 * (1 - smooth(between(k, ZOOM[0], 0.7))),
-    inside: 0,
-    walk: 0.74,
+    raise: (1 - smooth(between(plan, 0.4, 1))) * (1 - smooth(between(k, 0.755, 0.932))),
+    // Only a little: more, and what is near slides right while the house goes left.
+    turn: 5 * (1 - smooth(between(k, MOVE[0], MOVE[1]))),
+    inside,
+    walk: inside > 0 ? lap : 0.74,
     light: 0,
     lift: 0,
-    top: built * (1 - smooth(between(k, 0.72, 0.84))),
-    site: built * (1 - smooth(between(k, 0.74, 0.88))),
-    drive: built * between(k, ZOOM[0] + 0.03, 0.68),
+    top: (1 - smooth(between(plan, 0, 0.45))) * (1 - smooth(between(k, 0.619, 0.782))),
+    site: (1 - smooth(between(plan, 0.08, 0.6))) * (1 - smooth(between(k, 0.646, 0.837))),
+    // The car is the last to stop, so the camera never carries it backwards.
+    drive: between(k, 0.12, 0.56),
+    aside: 1 - smooth(between(k, RETURN[0], RETURN[1])),
   }
 }
 
 /** The film itself: what the home is doing at each point of the scroll. */
 function shotAt(at: number): Shot {
   return {
-    blueprint: 0,
     raise: smooth(between(at, 0.2, 0.3)),
     // Indoors nobody sees the home outside, so it comes back out at a fresh corner.
     turn: at < 0.65 ? -22 * between(at, 0.3, 0.545) : 12 - 26 * between(at, 0.77, 0.915),
@@ -166,18 +181,21 @@ function shotAt(at: number): Shot {
       smooth(between(at, 0.715, 0.765)),
     site: smooth(between(at, 0.715, 0.77)),
     drive: between(at, 0.74, 0.8),
+    aside: 0,
   }
 }
 
 /**
  * Where the home sits on the stage through the film: progress, then centre x, centre y,
  * height and widest reach, each as a part of the stage. The whole plan, the model, in on
- * the living room, the model again, then from above. The hero is close on the drawing.
+ * the living room, the model again, then from above. The hero stands it clear of the words.
  */
 type Box = readonly [at: number, x: number, y: number, height: number, reach: number]
 type Place = readonly [x: number, y: number, height: number, reach: number]
-const HERO_WIDE: Place = [0.6, 0.8, 2, 3.4]
-const HERO_TALL: Place = [0.5, 0.78, 1.5, 3.4]
+const HERO = {
+  wide: { house: [0.665, 0.62, 0.92, 0.56], plan: [0.72, 0.5, 0.66, 0.5] },
+  tall: { house: [0.46, 0.72, 0.56, 1.3], plan: [0.5, 0.69, 0.42, 0.94] },
+} satisfies Record<string, { house: Place; plan: Place }>
 const WIDE: Box[] = [
   [0, 0.5, 0.61, 0.6, 0.92],
   [0.2, 0.5, 0.61, 0.6, 0.92],
@@ -218,22 +236,16 @@ function boxAt(at: number, boxes: Box[]) {
   return [1, 2, 3, 4].map((i) => a[i]! + (b[i]! - a[i]!) * k) as [number, number, number, number]
 }
 
-/**
- * The opening's own boxes: close on the blueprint for the hero; then, once the sheet hides
- * the change, the house set low so the sky is in the letters; the house; and the plan.
- */
+/** The opening's own boxes: beside the hero's words, then in the middle, then the plan. */
 function openingBoxes(boxes: Box[], hero: Place): Box[] {
   const [, ...plan] = boxes[0]!
-  const [x, y, height, reach] = boxAt(HOUSE, boxes)
-  const low: Place = [x, y + 0.3, height * 2.3, reach * 2.3]
+  const house = boxAt(HOUSE, boxes)
   return [
     [0, ...hero],
-    [CURTAIN[1] - 0.004, ...hero],
-    [CURTAIN[1], ...low],
-    [ZOOM[0], ...low],
-    [ZOOM[1], x, y, height, reach],
-    [0.74, x, y, height, reach],
-    [0.97, ...plan],
+    [MOVE[0], ...hero],
+    [MOVE[1], ...house],
+    [0.646, ...house],
+    [0.959, ...plan],
     [1, ...plan],
   ]
 }
@@ -245,26 +257,22 @@ export function Film({ waitlist }: { waitlist: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const real = useRef<HTMLCanvasElement>(null)
   const fills = useRef<(HTMLAnchorElement | null)[]>([])
-  const cut = useRef<HTMLDivElement>(null)
-  const sheet = useRef<HTMLCanvasElement>(null)
+  const choose = useRef<(mode: Mode) => void>(() => {})
   // null while the model loads, false where there is no WebGL to draw it.
   const [live, setLive] = useState<boolean | null>(null)
-  // The words on show: -1 is the hero, -3 the opening after it, a chapter's number, the number
+  // The words on show: -1 is the hero, -3 the opening after it or the tower coming through it, a chapter's number, the number
   // after the last for the epilogue, or -2 between two.
   const [shown, setShown] = useState(-1)
   const [step, setStep] = useState(-1)
   const [hour, setHour] = useState(0)
-  const [dark, setDark] = useState(true)
+  const [dark, setDark] = useState(false)
+  const [mode, setMode] = useState<Mode>(0)
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let scene: HouseScene | null = null
     let drawable = true
     let gone = false
-    const opening =
-      cut.current && stage.current && sheet.current
-        ? heroCut({ root: cut.current, stage: stage.current, sheet: sheet.current, reduced })
-        : null
 
     // How far the page has scrolled into the film, and how far the film has got as it eases after it.
     let wanted = 0
@@ -273,55 +281,58 @@ export function Film({ waitlist }: { waitlist: string }) {
     let last = 0
     let primed = false
 
-    // The footage: its frames as they arrive, and which of them is on the canvas.
-    const pen = real.current?.getContext('2d') ?? null
-    const reel: HTMLImageElement[] = []
-    const ready: boolean[] = []
-    let rolled = false
-    let painted = -1
-    const load = (index: number) => {
-      if (reel[index]) return
-      const image = new Image()
-      reel[index] = image
-      image.src = frameUrl(index)
-      image.decode().then(
-        () => {
-          if (gone) return
-          ready[index] = true
-          play()
-        },
-        () => {},
-      )
+    const footage = reel(frameUrl, FRAMES, () => play())
+
+    // The hero: the way of seeing the home that was chosen, how far the view has got towards
+    // it, and how far round the rooms the walk is.
+    let goal: Mode = 0
+    let view = 0
+    let lap = 0.79
+    const seen = (before: number) => view * (1 - smooth(between(before, RETURN[0], RETURN[1])))
+    const heroPlace = ({ house, plan }: { house: Place; plan: Place }, mode: number): Place => {
+      const k = smooth(Math.max(-mode, 0))
+      return [0, 1, 2, 3].map((i) => house[i]! + (plan[i]! - house[i]!) * k) as unknown as Place
+    }
+
+    // Measured when the window changes, not on every frame, so scrolling never waits for layout.
+    let width = 0
+    let height = 0
+    let span = 1
+    const measure = () => {
+      if (!track.current || !stage.current) return
+      width = stage.current.clientWidth
+      height = stage.current.clientHeight
+      span = track.current.offsetHeight - height - OPENING - REAL - TAIL
     }
 
     const draw = () => {
-      const view = stage.current
-      if (!track.current || !view || !frame.current) return
-      const span = track.current.offsetHeight - view.clientHeight - OPENING - REAL
+      const root = stage.current
+      if (!root || !frame.current || !width) return
       let before = clamp(reached / OPENING)
       let at = clamp((reached - OPENING) / span)
       let after = clamp((reached - OPENING - span) / REAL)
       if (reduced.matches) {
-        // The hero, the sheet at rest, the house, then the plan.
-        before = before < 0.08 ? 0 : before < 0.3 ? 0.28 : before < 0.85 ? 0.66 : 1
+        // The hero, the house, then the plan.
+        before = before < 0.08 ? 0 : before < 0.8 ? 0.56 : 1
         at = STOPS.reduce((last, stop) => (stop.at <= at + 0.002 ? stop.at : last), 0)
         // One cut to the footage's last frame.
         after = after > RENDER.from ? 1 : 0
       }
       const started = before >= 1
-      const shot = started ? shotAt(at) : openingShot(before)
-      opening?.seek(before)
+      const shot = started ? shotAt(at) : openingShot(before, seen(before), lap)
 
-      const width = view.clientWidth
-      const height = view.clientHeight
       const tall = width < 861 || width < height
       const boxes = tall ? TALL : WIDE
       // Without the model the still picture stays put, as the settled home.
-      const [x, y, high, reach] = !drawable
-        ? boxAt(SETTLED, boxes)
-        : started
-          ? boxAt(at, boxes)
-          : boxAt(before, openingBoxes(boxes, tall ? HERO_TALL : HERO_WIDE))
+      const [x, y, high, reach] =
+        !drawable && started
+          ? boxAt(SETTLED, boxes)
+          : started
+            ? boxAt(at, boxes)
+            : boxAt(
+                before,
+                openingBoxes(boxes, heroPlace(tall ? HERO.tall : HERO.wide, seen(before))),
+              )
       const h = Math.min(high * height, (reach * width) / BOX_ASPECT)
       const w = h * BOX_ASPECT
       Object.assign(frame.current.style, {
@@ -331,43 +342,17 @@ export function Film({ waitlist }: { waitlist: string }) {
         height: `${h}px`,
       })
       scene?.setShot(shot)
+      scene?.cover(after > 0.2)
 
       const veil = smooth(between(after, 0, 0.18))
-      const cel = Math.round(between(after, 0.06, 1) * (FRAMES - 1))
-      if (at > 0.55) {
-        if (reduced.matches) load(FRAMES - 1)
-        else if (!rolled) {
-          rolled = true
-          load(cel)
-          for (let index = 0; index < FRAMES; index += 1) load(index)
-        }
-      }
-      if (veil > 0 && real.current && pen) {
-        let have = cel
-        while (have >= 0 && !ready[have]) have -= 1
-        const ratio = Math.min(window.devicePixelRatio || 1, 2)
-        const across = Math.round(width * ratio)
-        const down = Math.round(height * ratio)
-        const sized = real.current.width === across && real.current.height === down
-        if (have >= 0 && !(sized && have === painted)) {
-          if (!sized) {
-            real.current.width = across
-            real.current.height = down
-          }
-          const image = reel[have]!
-          const cover = Math.max(across / image.naturalWidth, down / image.naturalHeight)
-          const iw = image.naturalWidth * cover
-          const ih = image.naturalHeight * cover
-          pen.imageSmoothingQuality = 'high'
-          pen.drawImage(image, (across - iw) / 2, (down - ih) / 2, iw, ih)
-          painted = have
-        }
-      }
+      const cel = between(after, 0.06, 1) * (FRAMES - 1)
+      if (at > 0.7) footage.seek(cel)
+      if (veil > 0 && real.current) footage.paint(real.current, cel, width, height)
 
-      view.style.setProperty('--leave', String(between(before, CURTAIN[0], CURTAIN[1])))
-      view.style.setProperty('--inside', String(drawable ? shot.inside : 0))
-      view.style.setProperty('--site', String(drawable && started ? shot.site : 0))
-      view.style.setProperty('--footage', String(veil))
+      root.style.setProperty('--leave', String(between(before, LEAVE[0], LEAVE[1])))
+      root.style.setProperty('--inside', String(drawable ? shot.inside : 0))
+      root.style.setProperty('--site', String(drawable && started ? shot.site : 0))
+      root.style.setProperty('--footage', String(veil))
       CHAPTERS.forEach((chapter, index) => {
         fills.current[index]?.style.setProperty(
           '--fill',
@@ -381,9 +366,9 @@ export function Film({ waitlist }: { waitlist: string }) {
         chapter && at >= chapter.from + 0.015 && (chapter.to === 1 || at < chapter.to - 0.01)
       setStep(after > 0 ? CHAPTERS.length : owner)
       setShown(
-        before < CURTAIN[1]
+        before < LEAVE[1]
           ? -1
-          : !started
+          : !started || reached > OPENING + span + REAL + TAIL * 0.04
             ? -3
             : after > RENDER.from
               ? CHAPTERS.length
@@ -393,7 +378,7 @@ export function Film({ waitlist }: { waitlist: string }) {
       )
       setHour(Math.round(shot.light))
       // The words on the footage are white on Night, whatever the model under it is doing.
-      setDark(veil > 0.5 || (drawable && (before < ZOOM[1] || shot.light > 1.4)))
+      setDark(veil > 0.5 || (drawable && shot.light > 1.4))
     }
 
     const tick = (time: number) => {
@@ -402,10 +387,18 @@ export function Film({ waitlist }: { waitlist: string }) {
       // The first frame, and anyone who asked for less motion, goes straight there.
       const settle = !primed || reduced.matches || Math.abs(gap) < 0.4
       reached = settle ? wanted : reached + gap * (1 - Math.exp(-Math.min(time - last, 50) * 0.011))
+      // In the hero the view changes, and the walk goes on, with nobody scrolling.
+      const hero = reached < OPENING * LEAVE[1]
+      if (view !== goal) {
+        const step = reduced.matches ? 2 : Math.min(time - last, 50) / CHANGE
+        view = view < goal ? Math.min(goal, view + step) : Math.max(goal, view - step)
+      }
+      const strolling = hero && view > 0 && goal === 1 && !reduced.matches
+      if (strolling) lap += (Math.min(time - last, 50) / 1000) * STROLL
       last = time
       primed = true
       draw()
-      if (!settle) frameId = requestAnimationFrame(tick)
+      if (!settle || view !== goal || strolling) frameId = requestAnimationFrame(tick)
     }
     const play = () => {
       wanted = -(track.current?.getBoundingClientRect().top ?? 0)
@@ -421,6 +414,7 @@ export function Film({ waitlist }: { waitlist: string }) {
           canvas: canvas.current,
           frame: frame.current,
           onReady: () => setLive(true),
+          onWarm: () => window.dispatchEvent(new Event('metasiti:ready')),
         })
       } catch {
         // No WebGL here. The still picture stands in and the page reads the same.
@@ -430,10 +424,16 @@ export function Film({ waitlist }: { waitlist: string }) {
       play()
     })
 
-    const resize = () => {
-      opening?.fit()
+    choose.current = (next) => {
+      goal = next
+      setMode(next)
       play()
     }
+    const resize = () => {
+      measure()
+      play()
+    }
+    measure()
     play()
     window.addEventListener('scroll', play, { passive: true })
     window.addEventListener('resize', resize)
@@ -445,6 +445,7 @@ export function Film({ waitlist }: { waitlist: string }) {
       window.removeEventListener('resize', resize)
       reduced.removeEventListener('change', play)
       scene?.dispose()
+      footage.close()
     }
   }, [])
 
@@ -453,7 +454,13 @@ export function Film({ waitlist }: { waitlist: string }) {
     <div
       className="film"
       ref={track}
-      style={{ '--opening': `${OPENING}px`, '--real': `${REAL}px` } as React.CSSProperties}
+      style={
+        {
+          '--opening': `${OPENING}px`,
+          '--real': `${REAL}px`,
+          '--tail': `${TAIL}px`,
+        } as React.CSSProperties
+      }
     >
       {STOPS.map((stop) => (
         <span
@@ -469,8 +476,14 @@ export function Film({ waitlist }: { waitlist: string }) {
         style={{ '--at': 1, '--after': RENDER.at } as React.CSSProperties}
       />
       <div className="film__stage" data-dark={dark} data-live={String(live)} ref={stage}>
+        {live !== false && (
+          <picture className="film__poster" data-on={shown === -1}>
+            <source media="(max-aspect-ratio: 4/5)" srcSet="/img/hero-tall.webp" />
+            <img alt="" fetchPriority="high" src="/img/hero-wide.webp" />
+          </picture>
+        )}
         <canvas
-          aria-label="Palm Grove, a house of two floors. It starts as a floor plan, stands up in 3D with its upper floor and roof, and is then shown in its garden by day, at dusk and at night, with a car on the forecourt. Drag or use the left and right arrow keys to turn it."
+          aria-label="Palm Grove, a house of two floors. It starts as the finished house, goes back to its floor plan, stands up in 3D with its upper floor and roof, and is then shown in its garden by day, at dusk and at night, with a car on the forecourt. Drag or use the left and right arrow keys to turn it."
           className="film__canvas"
           ref={canvas}
           role="img"
@@ -491,6 +504,7 @@ export function Film({ waitlist }: { waitlist: string }) {
           <canvas ref={real} />
         </div>
 
+        <div aria-hidden="true" className="film__mist" data-on={shown === -1} />
         <div className="wrap film__hero" data-on={shown === -1}>
           <h1>
             <span className="line">
@@ -504,16 +518,22 @@ export function Film({ waitlist }: { waitlist: string }) {
             Draw to scale in your browser. Switch to 3D and walk through the home with your client.
           </p>
           <div className="film__actions">
-            <a className="button button--white" href={waitlist}>
+            <a className="button button--iris" href={waitlist}>
               Join the waitlist
-              <Arrow tone="night" />
+              <Arrow on="iris" />
             </a>
             <a className="button button--line" href="#draw">
               Explore the plan
-              <Arrow down tone={dark ? 'white' : 'night'} />
+              <Arrow down on="white" />
             </a>
           </div>
         </div>
+
+        {live && (
+          <div className="wrap film__dock" data-on={shown === -1}>
+            <HeroDock mode={mode} onMode={(next) => choose.current(next)} />
+          </div>
+        )}
 
         {CHAPTERS.slice(0, last).map((chapter, index) => (
           <section className="wrap film__chapter" data-on={shown === index} key={chapter.id}>
@@ -568,22 +588,6 @@ export function Film({ waitlist }: { waitlist: string }) {
             ))}
           </ol>
         </nav>
-
-        <p className="sr-only">Experience the impossible.</p>
-        <div aria-hidden="true" className="film__cut" data-gone="true" ref={cut}>
-          <canvas ref={sheet} />
-          <div className="wrap film__meta">
-            <span>Draw to scale. Walk it in 3D.</span>
-            <span>In your browser.</span>
-            <span>
-              Scroll to step in
-              <Arrow down tone="white" />
-            </span>
-          </div>
-        </div>
-        <noscript>
-          <style>{'.film__cut{display:none}'}</style>
-        </noscript>
       </div>
     </div>
   )
