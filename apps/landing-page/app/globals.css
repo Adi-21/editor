@@ -1,0 +1,2186 @@
+/* MetaSiti brand tokens. Names and uses follow the brand guidelines (Colour palette, Typeface). */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/InstrumentSans-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/InstrumentSans-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --plaster: #f7f5fb;
+  --mist: #e4e0f3;
+  --lilac: #b9a8ec;
+  --violet: #9274ea;
+  --iris: #6449c4;
+  --night: #211a3d;
+  --white: #ffffff;
+
+  --gutter: 80px;
+  --ease: 160ms ease-out;
+  --ring: var(--iris);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--plaster);
+  color: var(--night);
+  font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 30;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--night);
+  color: var(--white);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* ── Type ───────────────────────────────────────────────────────────────── */
+
+h1 {
+  font-size: clamp(44px, 5.56vw, 80px);
+  font-weight: 500;
+  line-height: 1.01;
+  letter-spacing: -0.045em;
+}
+
+h2 {
+  font-size: clamp(34px, 3.89vw, 56px);
+  font-weight: 400;
+  line-height: 1.036;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: clamp(24px, 2.22vw, 32px);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  font-size: clamp(17px, 1.39vw, 20px);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  color: var(--iris);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 214px;
+  height: 56px;
+  padding: 0 18px 0 24px;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform var(--ease);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.button--iris {
+  background: var(--iris);
+  color: var(--white);
+}
+
+.button--white {
+  background: var(--white);
+  color: var(--night);
+}
+
+.button--line {
+  border: 1.5px solid currentColor;
+  color: inherit;
+}
+
+.button--nav {
+  width: 178px;
+  height: 44px;
+  padding: 0 19px 0 16px;
+  border-radius: 12px;
+  background: var(--iris);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.arrow {
+  flex: none;
+  transition: transform var(--ease);
+}
+
+.arrow--down {
+  transform: rotate(135deg);
+}
+
+a:hover > .arrow {
+  transform: translate(2px, -2px);
+}
+
+a:hover > .arrow--down {
+  transform: translateY(3px) rotate(135deg);
+}
+
+/* ── Navigation ─────────────────────────────────────────────────────────── */
+
+.nav {
+  position: fixed;
+  top: 14px;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.nav__bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 60px;
+  padding: 0 8px 0 20px;
+  border-radius: 20px;
+  background: var(--plaster);
+  box-shadow:
+    0 1px 2px rgb(33 26 61 / 6%),
+    0 12px 32px rgb(33 26 61 / 10%);
+  pointer-events: auto;
+}
+
+.nav__logo {
+  justify-self: start;
+  border-radius: 8px;
+}
+
+.nav__logo img {
+  width: 136px;
+}
+
+.nav__links {
+  display: flex;
+  gap: 48px;
+}
+
+.nav__links a,
+.footer a {
+  text-decoration: none;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--iris);
+}
+
+.nav__links a:hover,
+.footer a:hover {
+  text-decoration-line: underline;
+}
+
+.nav .button {
+  justify-self: end;
+}
+
+/* ── The film ───────────────────────────────────────────────────────────── */
+
+/* One stage stays in the window while the scrollbar plays the home through it. */
+.film {
+  position: relative;
+  height: calc(100svh + 8400px + var(--opening, 0px) + var(--real, 0px));
+  /* The picture moves inside the stage; the browser must not chase it with the scrollbar. */
+  overflow-anchor: none;
+}
+
+.film__mark {
+  position: absolute;
+  top: calc(
+    var(--opening, 0px) + var(--at) * (100% - 100svh - var(--opening, 0px) - var(--real, 0px)) +
+      var(--after, 0) * var(--real, 0px)
+  );
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.film__stage {
+  --glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --leave: 0;
+  --inside: 0;
+  --site: 0;
+  --footage: 0;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background: var(--iris);
+  color: var(--night);
+  transition: color 240ms ease-out;
+}
+
+.film__stage[data-dark="true"] {
+  --ring: var(--white);
+  color: var(--white);
+}
+
+.film__stage[data-live="false"] {
+  background: var(--mist);
+}
+
+.film__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: opacity 1100ms ease-out;
+}
+
+.film__canvas:active {
+  cursor: grabbing;
+}
+
+.film__canvas:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -8px;
+}
+
+.film__stage[data-live="true"] .film__canvas {
+  opacity: 1;
+}
+
+.film__frame {
+  position: absolute;
+  pointer-events: none;
+}
+
+.film__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/*
+ * Indoors the walls come right up to the words, and in the garden the trees and sky do,
+ * so the picture is washed back behind the words at the top and the chapters at the foot.
+ */
+.film__scrim {
+  --wash: 228 224 243;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(var(--wash) / 0.96) 20%, rgb(var(--wash) / 0) 50%),
+    linear-gradient(rgb(var(--wash) / 0) 80%, rgb(var(--wash) / calc(var(--site) * 0.9)));
+  opacity: max(calc(var(--inside) * 0.9), calc(var(--site) * 0.86));
+  pointer-events: none;
+}
+
+.film__stage[data-dark="true"] .film__scrim {
+  --wash: 33 26 61;
+}
+
+/* The photoreal footage over the model, and Night behind the words that are set on it. */
+.film__real {
+  position: absolute;
+  inset: 0;
+  opacity: var(--footage);
+  pointer-events: none;
+}
+
+/* Once the footage has the stage, the model under it is not there to be turned. */
+.film__real[data-on="true"] {
+  pointer-events: auto;
+}
+
+.film__real canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.film__real::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(33 26 61 / 0.62) 8%, rgb(33 26 61 / 0) 36%),
+    linear-gradient(rgb(33 26 61 / 0) 86%, rgb(33 26 61 / 0.6));
+  content: "";
+}
+
+.film__hero,
+.film__chapter,
+.film__finale {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.film__stage a {
+  pointer-events: auto;
+}
+
+.film__hero {
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 48px;
+  opacity: calc(1 - var(--leave));
+  transform: translateY(calc(var(--leave) * -72px));
+}
+
+.film__hero[data-on="false"] {
+  visibility: hidden;
+}
+
+.film__hero h1 {
+  font-size: clamp(44px, 8.9vw, 128px);
+  line-height: 1;
+}
+
+/* Each line of the headline sits in its own slot, so it can rise into it. */
+.film__hero .line {
+  display: block;
+  overflow: hidden;
+  margin-bottom: -0.12em;
+  padding-bottom: 0.12em;
+}
+
+.film__hero .line > span {
+  display: block;
+}
+
+.film__hero .lead {
+  max-width: 580px;
+  margin-top: 36px;
+  font-size: clamp(17px, 1.53vw, 22px);
+}
+
+.film__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+/* The cut from the hero to the film: a Night sheet with the headline cut out of it. */
+.film__cut {
+  --meta: 0;
+  position: absolute;
+  inset: 0;
+  color: var(--lilac);
+  pointer-events: none;
+}
+
+.film__cut[data-gone="true"] {
+  visibility: hidden;
+}
+
+.film__cut canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.film__meta {
+  position: absolute;
+  top: 112px;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: 24px;
+  font-size: 15px;
+  line-height: 1.35;
+  opacity: var(--meta);
+}
+
+.film__meta span:last-child {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-self: end;
+  color: var(--white);
+}
+
+.film__chapter,
+.film__finale,
+.film__bar {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 240ms ease-out,
+    transform 240ms ease-out,
+    visibility 0s 240ms;
+}
+
+.film__chapter,
+.film__finale {
+  transform: translateY(16px);
+}
+
+.film__chapter[data-on="true"],
+.film__finale[data-on="true"],
+.film__bar[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.film__chapter {
+  top: 112px;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px;
+}
+
+.film__chapter h2,
+.film__finale h2 {
+  font-size: clamp(30px, 3.34vw, 48px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.film__name,
+.film__line {
+  display: block;
+}
+
+.film__line {
+  max-width: 10.5em;
+  opacity: 0.56;
+}
+
+.film__points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 20px 24px;
+  padding-top: 6px;
+}
+
+.film__points[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.film__points li {
+  padding-top: 10px;
+  border-top: 1.5px solid currentColor;
+  transition: opacity var(--ease);
+}
+
+.film__points li[data-dim="true"] {
+  opacity: 0.5;
+}
+
+.film__points a {
+  display: block;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.film__points strong,
+.film__points span {
+  display: block;
+  letter-spacing: -0.01em;
+}
+
+.film__points strong {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.film__points span {
+  max-width: 300px;
+  margin-top: 2px;
+  line-height: 22px;
+  opacity: 0.8;
+}
+
+.film__finale {
+  top: 15svh;
+  text-align: center;
+}
+
+.film__finale h2 {
+  font-size: clamp(32px, 4.03vw, 58px);
+}
+
+.film__finale .film__name {
+  color: var(--lilac);
+}
+
+.film__finale .film__line {
+  max-width: none;
+  opacity: 1;
+}
+
+.film__bar {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+}
+
+.film__bar ol {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.film__bar a {
+  position: relative;
+  display: block;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.6;
+  transition: opacity var(--ease);
+}
+
+.film__bar a:hover,
+.film__bar a[aria-current] {
+  opacity: 1;
+}
+
+.film__bar a::before,
+.film__bar i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+}
+
+.film__bar a::before {
+  opacity: 0.3;
+  content: "";
+}
+
+.film__bar i {
+  transform: scaleX(var(--fill, 0));
+  transform-origin: 0 50%;
+}
+
+/* ── 03 Editor ──────────────────────────────────────────────────────────── */
+
+.editor,
+.early {
+  --ring: var(--lilac);
+  background: var(--night);
+  color: var(--white);
+}
+
+.editor .eyebrow,
+.early .eyebrow {
+  color: var(--lilac);
+}
+
+.editor,
+.get,
+.early {
+  scroll-margin-top: 56px;
+}
+
+.editor {
+  padding: 62px 0 70px;
+}
+
+.editor__head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 570px);
+  gap: 32px;
+}
+
+.editor__head h2 {
+  margin-top: 20px;
+}
+
+.editor__head .lead {
+  max-width: 470px;
+  padding-top: 26px;
+}
+
+.editor__shot {
+  width: 100%;
+  margin-top: 50px;
+  border-radius: 24px;
+}
+
+/* ── 04 What you get ────────────────────────────────────────────────────── */
+
+.get {
+  padding: 62px 0 50px;
+}
+
+.get h2 {
+  margin-top: 18px;
+}
+
+.get__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 52px;
+}
+
+.get__card {
+  width: 100%;
+  aspect-ratio: 628 / 383;
+  border-radius: 24px;
+  object-fit: cover;
+}
+
+.get__card--sheet {
+  display: grid;
+  place-items: center;
+  background: var(--mist);
+}
+
+.sheet {
+  width: 63%;
+  aspect-ratio: 395.64 / 279.72;
+  display: flex;
+  flex-direction: column;
+  padding: 0 2.02%;
+  background: var(--white);
+}
+
+.sheet img {
+  flex: 1;
+  min-height: 0;
+  width: 71.5%;
+  margin: 2.9% auto 1.6%;
+  object-fit: contain;
+}
+
+.sheet__foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 46px 0 1px;
+  border-top: 1px solid var(--night);
+  font-size: 11px;
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+.get__item h3 {
+  margin-top: 12px;
+}
+
+.get__item .lead {
+  max-width: 440px;
+  margin-top: 7px;
+}
+
+/* ── 05 Early access ────────────────────────────────────────────────────── */
+
+.early {
+  position: relative;
+  min-height: 480px;
+  padding: 70px 0;
+  overflow: clip;
+}
+
+.early .wrap {
+  position: relative;
+  z-index: 1;
+}
+
+.early h2 {
+  margin-top: 21px;
+}
+
+.early .lead {
+  margin-top: 46px;
+}
+
+.early .button {
+  margin-top: 33px;
+}
+
+.early__shot {
+  transform-origin: 100% 50%;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  height: 100%;
+  max-width: 42.4vw;
+  object-fit: cover;
+  object-position: left center;
+}
+
+/* ── 06 Footer ──────────────────────────────────────────────────────────── */
+
+.footer__wrap {
+  display: flex;
+  align-items: center;
+  gap: 88px;
+  height: 116px;
+}
+
+.footer img {
+  width: 148px;
+}
+
+.footer p {
+  font-size: 14px;
+}
+
+.footer ul {
+  display: flex;
+  gap: 56px;
+  margin-left: auto;
+  padding-right: 5px;
+  font-size: 15px;
+}
+
+.footer a,
+.nav__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ── Smaller screens ────────────────────────────────────────────────────── */
+
+/* ── The tower ──────────────────────────────────────────────────────────── */
+
+.tower__stage {
+  --glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --lamp: #ffc27d;
+  --leaf: #46724b;
+  position: relative;
+  height: clamp(600px, 100svh, 960px);
+  overflow: clip;
+  background: var(--night);
+  color: var(--white);
+  container-type: size;
+}
+
+.tower__stage [data-kind="one"] {
+  --tone: var(--lamp);
+}
+
+.tower__stage [data-kind="two"] {
+  --tone: var(--violet);
+}
+
+.tower__stage [data-kind="study"] {
+  --tone: var(--leaf);
+}
+
+/* The photograph covers the stage, and slides to keep the tower in it however narrow that is. */
+.tower__photo {
+  --wide: max(100cqw, 100cqh * 16 / 9);
+  position: absolute;
+  top: 50%;
+  left: clamp(100cqw - var(--wide), 50cqw - var(--wide) * 0.6, 0px);
+  width: var(--wide);
+  aspect-ratio: 16 / 9;
+  translate: 0 -50%;
+  transition: scale 1400ms var(--glide);
+}
+
+.tower__stage:not([data-view="tower"]) .tower__photo {
+  scale: 1.06;
+}
+
+.tower__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tower__bands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tower__stage:not([data-view="tower"]) .tower__bands {
+  pointer-events: none;
+}
+
+.tower__bands polygon {
+  fill: var(--white);
+  fill-opacity: 0;
+  cursor: pointer;
+  transition: fill-opacity var(--ease);
+}
+
+.tower__bands polygon[data-on="true"] {
+  fill: var(--violet);
+  fill-opacity: 0.62;
+}
+
+.tower__bands polygon[data-near="true"] {
+  fill: var(--white);
+  fill-opacity: 0.8;
+}
+
+.tower__mark {
+  position: absolute;
+  display: grid;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--plaster);
+  color: var(--night);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: 28px -50%;
+  transition:
+    top var(--ease),
+    left var(--ease),
+    opacity 300ms ease-out;
+}
+
+.tower__mark::before {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 28px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--plaster);
+  content: "";
+}
+
+.tower__mark strong {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower__mark span {
+  font-size: 13px;
+}
+
+.tower__stage:not([data-view="tower"]) .tower__mark {
+  opacity: 0;
+}
+
+/* The number of the floor pointed at on the live tower. It follows the pointer. */
+.tower__tag {
+  position: absolute;
+  display: grid;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--plaster);
+  color: var(--night);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: 18px -50%;
+}
+
+.tower__tag strong {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower__tag span {
+  font-size: 13px;
+}
+
+/* Night behind the words on the photograph, and over all of it once a floor is open. */
+.tower__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(33 26 61 / 0.82), rgb(33 26 61 / 0) 56%),
+    linear-gradient(0deg, rgb(33 26 61 / 0.66), rgb(33 26 61 / 0) 34%);
+  pointer-events: none;
+  transition: opacity 500ms ease-out;
+}
+
+.tower__stage[data-view="model"] .tower__veil {
+  opacity: 0;
+}
+
+.tower__veil::after {
+  position: absolute;
+  inset: 0;
+  background: rgb(33 26 61 / 0.86);
+  opacity: 0;
+  backdrop-filter: blur(10px);
+  transition: opacity 700ms var(--glide);
+  content: "";
+}
+
+.tower__stage:not([data-view="tower"]) .tower__veil::after {
+  opacity: 1;
+}
+
+.tower__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  opacity: 0;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y;
+  transition:
+    opacity 500ms ease-out,
+    visibility 0s 500ms;
+}
+
+.tower__stage[data-look="live"] .tower__canvas,
+.tower__stage[data-view="model"] .tower__canvas {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+.tower__canvas:active {
+  cursor: grabbing;
+}
+
+.tower__canvas:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -8px;
+}
+
+.tower__head,
+.tower__sheet,
+.tower__dock {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.tower__head,
+.tower__sheet,
+.tower__dock,
+.tower__map,
+.tower__pad {
+  transition:
+    opacity 600ms var(--glide) 200ms,
+    transform 900ms var(--glide) 200ms,
+    visibility 0s;
+}
+
+.tower__stage [data-on="false"]:is(.tower__head, .tower__sheet, .tower__dock, .tower__map, .tower__pad) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 220ms ease-in,
+    transform 220ms ease-in,
+    visibility 0s 220ms;
+}
+
+.tower__head {
+  top: 120px;
+  pointer-events: none;
+}
+
+.tower__head h2,
+.tower__title {
+  font-size: clamp(36px, 5vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.tower__head .lead {
+  max-width: 430px;
+  margin-top: 24px;
+}
+
+.tower__head--model {
+  top: 104px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.tower__crumb {
+  display: grid;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--plaster);
+  color: var(--night);
+  line-height: 1.25;
+}
+
+.tower__crumb strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tower__crumb span,
+.tower__hint {
+  font-size: 14px;
+}
+
+.tower__hint {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgb(33 26 61 / 0.8);
+}
+
+/* A floor's plan and a home's plan: what it is on the left, its drawing on the right. */
+.tower__sheet {
+  top: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+  padding-block: 112px 36px;
+}
+
+.tower__side {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+
+.tower__back {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px 0 12px;
+  border: 1.5px solid rgb(255 255 255 / 0.42);
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--ease);
+}
+
+.tower__back:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.tower__kinds,
+.tower__rooms {
+  width: 100%;
+  list-style: none;
+}
+
+.tower__kinds {
+  display: grid;
+  gap: 2px;
+}
+
+.tower__kinds li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  transition: background var(--ease);
+}
+
+.tower__kinds li:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.tower__kinds i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--tone);
+}
+
+.tower__kinds strong {
+  font-weight: 600;
+}
+
+.tower__kinds span,
+.tower__rooms {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower__facts {
+  width: 100%;
+}
+
+.tower__facts div,
+.tower__rooms li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+}
+
+.tower__facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower__rooms li {
+  padding: 6px 0;
+  border-top-color: rgb(255 255 255 / 0.1);
+}
+
+.tower__plan {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+.tower__told {
+  min-height: 24px;
+  font-size: 17px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.tower__card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-self: center;
+  width: min(100%, 800px);
+  height: min(100%, 640px);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  background: var(--plaster);
+  color: var(--night);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 400ms var(--glide);
+}
+
+.tower__card:hover:enabled {
+  transform: scale(1.012);
+}
+
+.tower__card:disabled {
+  cursor: default;
+}
+
+.tower__card .plan {
+  padding: 20px;
+}
+
+.tower__cue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 22px 0 26px;
+  background: var(--iris);
+  color: var(--white);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tower__card:disabled .tower__cue {
+  background: var(--mist);
+  color: var(--night);
+  font-weight: 500;
+}
+
+/* The drawings. They are in metres, so every width here is a width on the floor. */
+.plan {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.plan__wall,
+.plan__rail {
+  stroke: var(--night);
+  stroke-linecap: square;
+}
+
+.plan__rail {
+  stroke-opacity: 0.45;
+}
+
+.plan__glass {
+  stroke: var(--white);
+  stroke-width: 0.08;
+  stroke-linecap: butt;
+}
+
+.plan__swing {
+  fill: none;
+  stroke: var(--night);
+  stroke-width: 0.03;
+  stroke-linecap: butt;
+}
+
+.plan__room {
+  fill: var(--tone);
+}
+
+.plan__room[data-open="true"] {
+  fill-opacity: 0.6;
+}
+
+.plan__passage {
+  fill: rgb(255 255 255 / 0.1);
+}
+
+.plan__core {
+  fill: rgb(255 255 255 / 0.24);
+}
+
+.plan__home {
+  outline: none;
+  cursor: pointer;
+  transition: opacity var(--ease);
+}
+
+.plan--floor[data-any="true"] .plan__home[data-near="false"] {
+  opacity: 0.28;
+}
+
+.plan__dot {
+  fill: var(--night);
+  stroke: var(--white);
+  stroke-width: 0;
+}
+
+.plan__home:focus-visible .plan__dot {
+  stroke-width: 0.3;
+}
+
+.plan__no {
+  fill: var(--white);
+  font-size: 130px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.plan--home .plan__room,
+.plan--map .plan__room {
+  fill: var(--white);
+}
+
+.plan--home .plan__room[data-open="true"],
+.plan--map .plan__room[data-open="true"] {
+  fill: var(--mist);
+  fill-opacity: 1;
+}
+
+.plan--home .plan__glass,
+.plan--map .plan__glass {
+  stroke: var(--violet);
+}
+
+.plan__name {
+  fill: var(--night);
+  font-size: 19px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.plan__name tspan {
+  font-weight: 400;
+}
+
+.plan__you path {
+  fill: var(--violet);
+  fill-opacity: 0.55;
+}
+
+.plan__you circle {
+  fill: var(--iris);
+  stroke: var(--white);
+  stroke-width: 0.1;
+}
+
+.plan--key {
+  width: 150px;
+  height: auto;
+}
+
+.plan--key .plan__room {
+  fill: rgb(255 255 255 / 0.2);
+}
+
+.plan--key [data-on="true"] .plan__room {
+  fill: var(--lamp);
+}
+
+.tower__dock {
+  bottom: 28px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tower__panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--plaster);
+  color: var(--night);
+  pointer-events: auto;
+}
+
+.tower__panel .button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.tower__panel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tower__floor {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 10px 0 14px;
+  font-weight: 500;
+}
+
+.tower__floor span {
+  min-width: 76px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower__floor input {
+  width: clamp(140px, 20vw, 260px);
+  height: 44px;
+  margin: 0;
+  accent-color: var(--iris);
+  cursor: pointer;
+}
+
+.tower__look {
+  display: flex;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--mist);
+}
+
+.tower__look button {
+  min-width: 62px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--night);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tower__look button[aria-pressed="true"] {
+  background: var(--white);
+}
+
+.tower__key {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mist);
+  color: var(--night);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform var(--ease);
+}
+
+.tower__key:active {
+  transform: scale(0.98);
+}
+
+.tower__key--back {
+  background: var(--iris);
+  color: var(--white);
+}
+
+.tower__key--step {
+  display: grid;
+  width: 44px;
+  padding: 0;
+  place-items: center;
+}
+
+.tower__step {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.tower__step p {
+  display: grid;
+  min-width: 64px;
+  padding: 0 6px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.tower__step small {
+  font-size: 12px;
+}
+
+.tower__step strong {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The walker's place in the home, and the room that is. */
+.tower__map {
+  position: absolute;
+  top: 104px;
+  right: var(--gutter);
+  display: grid;
+  gap: 8px;
+  width: 210px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--plaster);
+  color: var(--night);
+  pointer-events: none;
+}
+
+.tower__map .plan {
+  height: auto;
+}
+
+.tower__map p {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  line-height: 1.25;
+}
+
+.tower__map strong {
+  font-weight: 600;
+}
+
+.tower__map span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tower__pad {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 6px;
+}
+
+.tower__pad button {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--plaster);
+  color: var(--night);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  place-items: center;
+  -webkit-touch-callout: none;
+}
+
+.tower__pad button:first-child {
+  grid-column: 2;
+}
+
+.tower__pad button:nth-child(2) {
+  grid-column: 1;
+}
+
+.tower__pad button:active {
+  background: var(--lilac);
+}
+
+@container (max-height: 820px) {
+  .tower__rooms {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .tower__mark,
+  .tower__hint,
+  .tower__side .lead,
+  .tower__rooms,
+  .plan--key,
+  .tower__kinds span,
+  .tower__dock .tower__step[aria-label="Floor"] {
+    display: none;
+  }
+
+  .tower__head {
+    top: 96px;
+  }
+
+  .tower__head--model,
+  .tower__map {
+    top: 88px;
+  }
+
+  .tower__map {
+    width: 132px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .tower__map p {
+    display: grid;
+    gap: 0;
+    font-size: 14px;
+  }
+
+  .tower__veil {
+    background:
+      linear-gradient(180deg, rgb(33 26 61 / 0.88) 14%, rgb(33 26 61 / 0) 46%),
+      linear-gradient(0deg, rgb(33 26 61 / 0.7), rgb(33 26 61 / 0) 40%);
+  }
+
+  .tower__sheet {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding-block: 88px 16px;
+  }
+
+  .tower__side {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .tower__side > * {
+    grid-column: 1 / -1;
+  }
+
+  .tower__side > .tower__back {
+    grid-column: 1;
+  }
+
+  .tower__side > .tower__panel {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 4px;
+    border-radius: 16px;
+  }
+
+  .tower__kinds,
+  .tower__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+
+  .tower__kinds li {
+    grid-template-columns: 14px auto;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0;
+  }
+
+  .tower__facts div {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .tower__facts dt {
+    font-size: 13px;
+  }
+
+  .tower__card {
+    height: 100%;
+    border-radius: 20px;
+  }
+
+  .tower__card .plan {
+    padding: 10px;
+  }
+
+  .tower__cue {
+    height: 52px;
+    padding: 0 16px 0 18px;
+    font-size: 16px;
+  }
+
+  .tower__dock {
+    bottom: 16px;
+  }
+
+  .tower__dock .button {
+    flex: 1;
+    width: auto;
+    gap: 12px;
+    font-size: 16px;
+  }
+
+  .tower__floor {
+    flex: 1 1 100%;
+  }
+
+  .tower__floor input {
+    flex: 1;
+    width: auto;
+  }
+
+  .tower__pad {
+    bottom: 96px;
+  }
+}
+
+.tower__key--play {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+
+.walkthrough {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: var(--night);
+}
+
+.walkthrough[open] {
+  display: grid;
+  place-items: center;
+}
+
+.walkthrough::backdrop {
+  background: rgb(33 26 61 / 0.86);
+}
+
+.walkthrough__veil,
+.walkthrough__veil button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.walkthrough__veil button {
+  cursor: pointer;
+}
+
+/* As wide as the page allows, and never taller than the window with its foot in view. */
+.walkthrough__sheet {
+  position: relative;
+  width: min(1120px, 100%, (100dvh - 150px) * 16 / 9);
+  padding: 10px;
+  border-radius: 24px;
+  background: var(--plaster);
+}
+
+.walkthrough video {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  background: var(--night);
+  aspect-ratio: 16 / 9;
+}
+
+.walkthrough__foot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 0 10px;
+}
+
+.walkthrough__foot p {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --gutter: 40px;
+  }
+
+  .nav__links {
+    gap: 32px;
+  }
+
+  .film__chapter {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  }
+
+  .editor__head {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav__bar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .nav__links {
+    display: none;
+  }
+
+  .film__chapter {
+    top: 92px;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .film__line {
+    max-width: none;
+  }
+
+  .film__points {
+    gap: 10px 16px;
+  }
+
+  .film__points strong {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  /* There is room for the names here, and the home below says the rest. */
+  .film__points span {
+    display: none;
+  }
+
+  .film__points a {
+    min-height: 34px;
+  }
+
+  .film__bar ol {
+    gap: 6px;
+  }
+
+  .film__bar a:not([aria-current]) span {
+    visibility: hidden;
+  }
+
+  .get__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .early {
+    padding-bottom: 0;
+  }
+
+  .early__shot {
+    position: static;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    margin-top: 48px;
+  }
+
+  .footer__wrap {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .film__meta {
+    top: 92px;
+    grid-template-columns: 1fr auto;
+    font-size: 14px;
+  }
+
+  .film__meta span:nth-child(2) {
+    display: none;
+  }
+
+  :root {
+    --gutter: 20px;
+  }
+
+  .nav {
+    top: 10px;
+  }
+
+  .nav__bar {
+    height: 56px;
+    padding: 0 6px 0 14px;
+    border-radius: 18px;
+  }
+
+  .nav__logo img {
+    width: 118px;
+  }
+
+  .button--nav {
+    width: 158px;
+    font-size: 14px;
+  }
+
+  .film__hero .lead {
+    margin-top: 24px;
+  }
+
+  .film__actions .button {
+    width: 100%;
+  }
+
+  .sheet {
+    width: 78%;
+  }
+
+  .sheet__foot {
+    padding-right: 12px;
+    font-size: 9px;
+    line-height: 22px;
+  }
+
+  .footer__wrap {
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    height: auto;
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+
+  .footer ul {
+    gap: 28px;
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* ── Scroll ─────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 24%;
+    }
+
+    .reveal--late {
+      animation-range: cover 6% cover 30%;
+    }
+
+    .editor__shot {
+      transform-origin: 50% 0;
+      animation: open-up linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 38%;
+    }
+
+    .early__shot {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+
+@keyframes open-up {
+  from {
+    opacity: 0.35;
+    transform: translateY(72px) scale(0.9);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-4%) scale(1.09);
+  }
+
+  to {
+    transform: translateY(4%) scale(1.09);
+  }
+}
+
+/* The long, eased moves: the opening, each chapter's words and the tower's panels. */
+@media (prefers-reduced-motion: no-preference) {
+  .nav__bar {
+    animation: drop 1000ms var(--glide) 150ms both;
+  }
+
+  .film__hero .line > span {
+    animation: rise 1300ms var(--glide) 250ms both;
+  }
+
+  .film__hero .line + .line > span {
+    animation-delay: 370ms;
+  }
+
+  .film__hero .lead {
+    animation: lift 1100ms var(--glide) 620ms both;
+  }
+
+  .film__actions {
+    animation: lift 1100ms var(--glide) 760ms both;
+  }
+
+  .film__chapter h2,
+  .film__finale h2 {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.45em);
+    transition:
+      clip-path 260ms ease-in,
+      transform 260ms ease-in;
+  }
+
+  .film__chapter[data-on="true"] h2,
+  .film__finale[data-on="true"] h2 {
+    clip-path: inset(-0.1em -0.1em -0.25em -0.1em);
+    transform: none;
+    transition:
+      clip-path 1000ms var(--glide),
+      transform 1000ms var(--glide);
+  }
+
+  .film__points li {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 220ms ease-in,
+      transform 220ms ease-in;
+  }
+
+  .film__chapter[data-on="true"] .film__points li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 800ms var(--glide) 160ms,
+      transform 1000ms var(--glide) 160ms;
+  }
+
+  .film__chapter[data-on="true"] .film__points li:nth-child(2) {
+    transition-delay: 250ms;
+  }
+
+  .film__chapter[data-on="true"] .film__points li:nth-child(3) {
+    transition-delay: 340ms;
+  }
+
+  .film__chapter[data-on="true"] .film__points li[data-dim="true"] {
+    opacity: 0.55;
+  }
+
+  .film__chapter,
+  .film__finale {
+    transform: none;
+    transition:
+      opacity 280ms ease-in,
+      visibility 0s 280ms;
+  }
+
+  .film__chapter[data-on="true"],
+  .film__finale[data-on="true"] {
+    transition: opacity 500ms ease-out;
+  }
+
+  .film__bar {
+    transition:
+      opacity 600ms var(--glide),
+      transform 800ms var(--glide),
+      visibility 0s 600ms;
+  }
+
+  .tower__panel {
+    animation: lift 800ms var(--glide) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(112%);
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,1121 @@
+import * as THREE from 'three'
+import { buildWall, type Footprint, furnish } from './build'
+import { filmGrade } from './grade'
+import {
+  BALCONY,
+  DIMS_LEFT,
+  DIMS_TOP,
+  doorSwings,
+  HOUSE,
+  ITEMS,
+  LAMPS,
+  REAL,
+  ROOMS,
+  STAIR,
+  TERRACE_RAIL,
+  UPPER,
+  UPPER_ITEMS,
+  UPPER_LAMPS,
+  UPPER_WALLS,
+  WALK_PATH,
+  WALLS,
+} from './layout'
+import { loadModel, loadTexture, tinted, worldMapped } from './models'
+import { Site } from './site'
+import { Sky, scatter } from './sky'
+
+// Brand colours (guideline slide 18). Night is "walls on plans", Iris is "doors on plans".
+const NIGHT = '#211A3D'
+const IRIS = '#6449C4'
+const VIOLET = '#9274EA'
+const OAK = '#DDB49A'
+const LEAF = '#46724B'
+const CAP = '#7C62DE'
+const FLOOR = '#F6ECEF'
+
+// The finished house: rendered walls below, oak boards above, a slate roof. The boards and
+// slates are photographs laid over these, so the colours here are the light they are seen in.
+const RENDER = '#F4F1F2'
+const TIMBER = '#D9BFA6'
+const SLATE = '#4B4759'
+/** A window of the finished house by day: dark, with the sky lying across it. */
+const PANE = '#35404E'
+/**
+ * Where the sun stands over the finished house at each hour: in front and to one side, so
+ * it rakes the walls the camera sees and the roof and terrace throw shade down them.
+ */
+const SITE_SUN = [
+  [-9, 11, 11],
+  [-14, 4.2, 9],
+  [-9, 12, -4],
+] as const
+
+/**
+ * The three lights of the brand's Light page: soft daylight, a low warm sun with
+ * the lamps coming on, and every lamp on with blue outside. `behind` is the sheet
+ * the model stands on; `leaf` is the daylight left on the trees round the finished house.
+ */
+const LIGHTS = [
+  {
+    sun: '#FFFFFF',
+    sunPower: 2.05,
+    sunAt: [-12.5, 12, -3],
+    sky: '#FFFFFF',
+    earth: '#D8CFF6',
+    skyPower: 1.8,
+    wall: VIOLET,
+    wallOpacity: 0.42,
+    cap: CAP,
+    floor: FLOOR,
+    shade: IRIS,
+    shadePower: 0.32,
+    lamp: 0,
+    behind: '#E4E0F3',
+    leaf: '#FFFFFF',
+  },
+  {
+    sun: '#FFAE78',
+    sunPower: 1.75,
+    sunAt: [-15, 4.6, -6],
+    sky: '#F4B9C8',
+    earth: '#9A78D0',
+    skyPower: 1.2,
+    wall: '#A873DA',
+    wallOpacity: 0.5,
+    cap: '#4E3BA4',
+    floor: '#F4D6C6',
+    shade: '#5C3C9C',
+    shadePower: 0.36,
+    lamp: 0.45,
+    behind: '#B695C0',
+    leaf: '#C9A58C',
+  },
+  {
+    sun: '#8FA0FF',
+    sunPower: 0.5,
+    sunAt: [-9, 12, -4],
+    sky: '#5A64DC',
+    earth: '#241C5C',
+    skyPower: 1.15,
+    wall: '#6C52CE',
+    wallOpacity: 0.6,
+    cap: '#1D195C',
+    floor: '#EBC8AC',
+    shade: '#0C1050',
+    shadePower: 0.5,
+    lamp: 1,
+    behind: '#272D7C',
+    leaf: '#2E3A5E',
+  },
+] as const
+
+const DEG = Math.PI / 180
+const ORBIT_FOV = 16
+const WALK_FOV = 62
+
+/**
+ * Both framings are measured off the design's own pictures, so the live model
+ * lands exactly where the still image sat. `fit` is the stretch of ground, in
+ * metres, that has to fit inside the frame; `anchor` is the point at its centre.
+ */
+const PLAN_VIEW = { anchor: new THREE.Vector3(5.67, 0, 4.98), fit: [13.67, 12.05] as const }
+const MODEL_VIEW = {
+  azimuth: 38.8,
+  elevation: 34,
+  /** Top of the walls at the middle of the home, and where it sits from the frame centre (m). */
+  pivot: new THREE.Vector3(6, HOUSE.wallHeight, 4.5),
+  shift: [-0.156, 1.56] as const,
+  fit: [15.67, 13.4] as const,
+}
+
+/** The finished house in its plot, from low to the south-east, with the sky over the roof. */
+const SITE_VIEW = {
+  azimuth: 40,
+  elevation: 3,
+  fov: 34,
+  anchor: new THREE.Vector3(6.5, 0, 9.5),
+  fit: [21, 15.5] as const,
+}
+/** The last look: higher and further round, the whole plot in view. */
+const AERIAL_VIEW = {
+  azimuth: 58,
+  elevation: 17,
+  fov: 30,
+  anchor: new THREE.Vector3(5, 0, 8),
+  fit: [36, 23] as const,
+}
+
+const PLAN_PX_PER_M = 160
+const PLAN_BOUNDS = { x0: -1.6, z0: -1.6, x1: 13, z1: 11.4 }
+
+/**
+ * The drawing's pens. Ink on paper is the brand's plan (Night walls, Iris doors).
+ * The blueprint is the same drawing on Iris, a touch wider so it covers the ink.
+ */
+const INK = {
+  paper: '#E4E0F3',
+  wall: NIGHT,
+  furniture: 'rgba(33, 26, 61, 0.72)',
+  swing: 'rgba(185, 168, 236, 0.5)',
+  door: IRIS,
+  text: NIGHT,
+  spread: 0,
+}
+const BLUEPRINT: typeof INK = {
+  paper: IRIS,
+  wall: '#806AD6',
+  furniture: '#7C65D4',
+  swing: '#6C52CA',
+  door: '#8A75DA',
+  text: '#7B64D2',
+  spread: 0.012,
+}
+
+/** Trowelled render: fine grain and slow blotches about a mid grey, so it only varies a wall's colour. */
+function plaster() {
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (context) {
+    const random = scatter(7)
+    context.fillStyle = '#808080'
+    context.fillRect(0, 0, size, size)
+    for (let blot = 0; blot < 70; blot++) {
+      const x = random() * size
+      const y = random() * size
+      const reach = 18 + random() * 46
+      const tone = random() < 0.5 ? '0, 0, 0' : '255, 255, 255'
+      // Drawn again past each edge, so the tile meets itself.
+      for (const dx of [-size, 0, size]) {
+        for (const dy of [-size, 0, size]) {
+          const fill = context.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, reach)
+          fill.addColorStop(0, `rgba(${tone}, 0.022)`)
+          fill.addColorStop(1, `rgba(${tone}, 0)`)
+          context.fillStyle = fill
+          context.fillRect(x + dx - reach, y + dy - reach, reach * 2, reach * 2)
+        }
+      }
+    }
+    const image = context.getImageData(0, 0, size, size)
+    for (let at = 0; at < image.data.length; at += 4) {
+      const grain = (random() - 0.5) * 16
+      for (let channel = 0; channel < 3; channel++) image.data[at + channel]! += grain
+    }
+    context.putImageData(image, 0, 0)
+  }
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.RepeatWrapping
+  texture.anisotropy = 8
+  return texture
+}
+
+type Rect = { x: number; y: number; w: number; h: number }
+type Sheet = {
+  canvas: HTMLCanvasElement
+  texture: THREE.CanvasTexture
+  material: THREE.MeshBasicMaterial
+  pens: typeof INK
+}
+
+/** One moment of the film: where the home is in its story, and how the camera sees it. */
+export type Shot = {
+  /** 1 is the drawing as a blueprint, 0 is ink on paper. */
+  blueprint: number
+  /** 0 is the flat plan seen from above, 1 is the raised model. */
+  raise: number
+  /** Degrees the model has turned from its opening corner. */
+  turn: number
+  /** 0 is outside looking in, 1 is standing in the room. */
+  inside: number
+  /** How far round the walk, in laps. */
+  walk: number
+  /** 0 day, 1 dusk, 2 night, and anything between. */
+  light: number
+  /** 1 lifts the camera for the last look over the whole plot. */
+  lift: number
+  /** 1 has the upper floor and roof on; 0 has them lifted away to show the rooms. */
+  top: number
+  /** 0 is the model on its sheet, 1 is the finished house in its plot. */
+  site: number
+  /** 1 has the car parked on the forecourt. */
+  drive: number
+}
+const SHOT_KEYS = [
+  'blueprint',
+  'raise',
+  'turn',
+  'inside',
+  'walk',
+  'light',
+  'lift',
+  'top',
+  'site',
+  'drive',
+] as const
+
+export type HouseSceneOptions = {
+  canvas: HTMLCanvasElement
+  /** The box the home is fitted to. The canvas is the whole stage, so nothing clips as it turns. */
+  frame: HTMLElement
+  onReady: () => void
+}
+
+export class HouseScene {
+  private renderer: THREE.WebGLRenderer
+  private scene = new THREE.Scene()
+  private camera = new THREE.PerspectiveCamera(ORBIT_FOV, 1, 0.05, 2400)
+  private base = new THREE.Group()
+  private raised = new THREE.Group()
+  private furniture = new THREE.Group()
+  private upper = new THREE.Group()
+  /** Everything in the upper floor and roof that fades as they lift away. */
+  private lid: { material: THREE.Material; full: number }[] = []
+  private upperWallMaterial: THREE.MeshStandardMaterial
+  private roofMaterial = new THREE.MeshStandardMaterial({ color: CAP, roughness: 0.7 })
+  private glassMaterial = new THREE.MeshStandardMaterial({
+    color: '#FFFFFF',
+    emissive: '#FFC27D',
+    emissiveIntensity: 0,
+    transparent: true,
+    opacity: 0.3,
+    roughness: 0.1,
+    depthWrite: false,
+  })
+  /** The upper floor's windows. `full` is how solid they are with the lid fully on. */
+  private upperGlass = { material: this.glassMaterial.clone(), full: 0.3 }
+  private plaster = plaster()
+  private upperLamps: THREE.PointLight[] = []
+  private fog = new THREE.FogExp2('#F7F5FB', 0)
+  private backdrop: Sky
+  private site = new Site()
+  private grade: (amount: number) => void
+  /** How far the photographed boards and slates have come in over the model's flat colours. */
+  private dressed = { value: 0 }
+  private wallMaterial: THREE.MeshStandardMaterial
+  private capMaterial: THREE.MeshStandardMaterial
+  private floorMaterial: THREE.MeshStandardMaterial
+  private slabMaterial: THREE.MeshStandardMaterial
+  private lampMaterial = new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFC27D' })
+  private shadeMaterial = new THREE.ShadowMaterial({ color: IRIS, opacity: 0.32 })
+  private sun = new THREE.DirectionalLight('#FFFFFF', 2.05)
+  private sky = new THREE.HemisphereLight('#FFFFFF', '#D8CFF6', 1.8)
+  private lamps: THREE.PointLight[] = []
+  private sheets: Sheet[] = []
+  private path: THREE.CatmullRomCurve3
+  private footprints: Footprint[] = []
+
+  /** Where the film has been asked to be, and where the home has eased to so far. */
+  private goal: Shot = {
+    blueprint: 1,
+    raise: 0,
+    turn: 0,
+    inside: 0,
+    walk: 0,
+    light: 0,
+    lift: 0,
+    top: 0,
+    site: 0,
+    drive: 0,
+  }
+  private now: Shot = { ...this.goal }
+  private orbit = { azimuth: 0, elevation: 0 }
+  private yaw = 0
+  private readyAt = 0
+  private drag: { x: number; y: number; id: number } | null = null
+  private visible = true
+  private frame = 0
+  private last = 0
+  private disposed = false
+  private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  private resizeObserver: ResizeObserver
+  private viewObserver: IntersectionObserver
+
+  constructor(private options: HouseSceneOptions) {
+    const { canvas } = options
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.grade = filmGrade(this.renderer)
+    this.backdrop = new Sky(this.renderer)
+
+    this.wallMaterial = new THREE.MeshStandardMaterial({
+      color: VIOLET,
+      transparent: true,
+      opacity: 0.42,
+      emissive: VIOLET,
+      emissiveIntensity: 0.12,
+      roughness: 0.35,
+      depthWrite: false,
+    })
+    this.upperWallMaterial = worldMapped(
+      this.wallMaterial.clone(),
+      loadTexture('oak'),
+      '#A37554',
+      3.2,
+      this.dressed,
+    )
+    worldMapped(this.roofMaterial, loadTexture('slate'), '#787B78', 2.4, this.dressed)
+    worldMapped(this.wallMaterial, this.plaster, '#808080', 2.6, this.dressed)
+    this.capMaterial = new THREE.MeshStandardMaterial({ color: CAP, roughness: 0.6 })
+    this.floorMaterial = new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 0.95 })
+    this.slabMaterial = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 })
+
+    this.path = new THREE.CatmullRomCurve3(
+      WALK_PATH.map(([x, z]) => new THREE.Vector3(x, 1.5, z)),
+      true,
+      'catmullrom',
+      0.5,
+    )
+
+    this.buildLights()
+    this.buildShell()
+    this.buildUpper()
+    this.buildPlanSheets()
+    this.scene.fog = this.fog
+    this.scene.add(this.base, this.raised, this.upper, this.backdrop.group, this.site.group)
+    this.raised.add(this.furniture)
+
+    this.resizeObserver = new ResizeObserver(() => this.resize())
+    this.resizeObserver.observe(canvas)
+    this.resizeObserver.observe(options.frame)
+    this.viewObserver = new IntersectionObserver(
+      ([entry]) => {
+        this.visible = Boolean(entry?.isIntersecting)
+        if (this.visible) this.start()
+      },
+      { rootMargin: '120px' },
+    )
+    this.viewObserver.observe(canvas)
+
+    canvas.addEventListener('pointerdown', this.onPointerDown)
+    canvas.addEventListener('pointermove', this.onPointerMove)
+    canvas.addEventListener('pointerup', this.onPointerUp)
+    canvas.addEventListener('pointercancel', this.onPointerUp)
+    canvas.addEventListener('keydown', this.onKeyDown)
+
+    this.resize()
+    this.loadFurniture()
+  }
+
+  /** Moves the film to this moment. The home eases there, so the scrollbar never jerks it. */
+  setShot(shot: Shot) {
+    this.goal = shot
+    // Nothing has been seen before the furniture is in, so there is nothing to ease from.
+    if (!this.readyAt) this.now = { ...shot }
+    this.start()
+  }
+
+  dispose() {
+    this.disposed = true
+    cancelAnimationFrame(this.frame)
+    this.resizeObserver.disconnect()
+    this.viewObserver.disconnect()
+    const { canvas } = this.options
+    canvas.removeEventListener('pointerdown', this.onPointerDown)
+    canvas.removeEventListener('pointermove', this.onPointerMove)
+    canvas.removeEventListener('pointerup', this.onPointerUp)
+    canvas.removeEventListener('pointercancel', this.onPointerUp)
+    canvas.removeEventListener('keydown', this.onKeyDown)
+    this.scene.traverse((node) => {
+      const mesh = node as THREE.Mesh
+      if (mesh.isMesh) mesh.geometry.dispose()
+    })
+    for (const { texture } of this.sheets) texture.dispose()
+    this.plaster.dispose()
+    this.site.dispose()
+    this.backdrop.dispose()
+    this.renderer.dispose()
+  }
+
+  // ── Building ────────────────────────────────────────────────────────────
+
+  private buildLights() {
+    const { sun } = this
+    sun.target.position.set(6, 0, 4.5)
+    sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.camera.left = -24
+    sun.shadow.camera.right = 24
+    sun.shadow.camera.top = 24
+    sun.shadow.camera.bottom = -24
+    sun.shadow.camera.near = 1
+    sun.shadow.camera.far = 80
+    sun.shadow.bias = -0.0004
+    sun.shadow.normalBias = 0.03
+    sun.shadow.radius = 6
+    sun.shadow.intensity = 0.4
+    this.scene.add(sun, sun.target, this.sky)
+    for (const [x, y, z] of LAMPS) {
+      const lamp = new THREE.PointLight('#FFC27D', 0, 6.5, 1.7)
+      lamp.position.set(x, y, z)
+      this.lamps.push(lamp)
+      this.scene.add(lamp)
+    }
+  }
+
+  private buildShell() {
+    const { w, d, wallHeight } = HOUSE
+    const white = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.8 })
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), this.shadeMaterial)
+    ground.rotation.x = -Math.PI / 2
+    ground.position.set(w / 2, -0.16, d / 2)
+    ground.receiveShadow = true
+    this.scene.add(ground)
+
+    const deckWidth = BALCONY.x1 - BALCONY.x0
+    const deckDepth = BALCONY.z1 - d
+    const deckX = (BALCONY.x0 + BALCONY.x1) / 2
+    const block = (width: number, depth: number, x: number, z: number, top: boolean) => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(width, top ? 0.04 : 0.12, depth),
+        top ? this.floorMaterial : this.slabMaterial,
+      )
+      mesh.position.set(x, top ? -0.02 : -0.1, z)
+      mesh.castShadow = !top
+      mesh.receiveShadow = true
+      this.base.add(mesh)
+    }
+    block(w + 0.4, d + 0.4, w / 2, d / 2, false)
+    block(deckWidth + 0.2, deckDepth + 0.1, deckX, d + deckDepth / 2 + 0.05, false)
+    block(w, d, w / 2, d / 2, true)
+    block(deckWidth, deckDepth, deckX, d + deckDepth / 2, true)
+
+    const materials = {
+      wall: this.wallMaterial,
+      cap: this.capMaterial,
+      white,
+      glass: this.glassMaterial,
+    }
+    for (const wall of WALLS) this.raised.add(buildWall(wall, wallHeight, materials))
+    // Wall lamps. The table and floor lamps come in with the furniture.
+    for (const [x, y, z] of LAMPS.slice(3)) {
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), this.lampMaterial)
+      globe.position.set(x, y, z)
+      this.furniture.add(globe)
+    }
+  }
+
+  /** The upper floor, its terrace and the roof: one lid that lifts off the ground floor. */
+  private buildUpper() {
+    const { y, d, wallHeight, ridge, eave } = UPPER
+    const fading = <T extends THREE.Material>(material: T, full = 1) => {
+      material.transparent = true
+      this.lid.push({ material, full })
+      return material
+    }
+    const white = fading(new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.8 }))
+    const deck = fading(new THREE.MeshStandardMaterial({ color: OAK, roughness: 0.85 }))
+    const glass = this.upperGlass.material
+    this.lid.push(this.upperGlass)
+    // The terrace rail stays clear glass when the windows darken.
+    const rail = fading(this.glassMaterial.clone(), 0.3)
+    fading(this.roofMaterial)
+
+    const box = (
+      material: THREE.Material,
+      x0: number,
+      x1: number,
+      y0: number,
+      y1: number,
+      z0: number,
+      z1: number,
+    ) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), material)
+      mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+      mesh.castShadow = material !== rail
+      mesh.receiveShadow = true
+      this.upper.add(mesh)
+    }
+    // The slab, in three pieces round the stairwell.
+    const under = y - 0.2
+    box(white, -0.2, HOUSE.w + 0.2, under, y, -0.2, STAIR.z0 - 0.04)
+    box(white, STAIR.x1 + 0.05, HOUSE.w + 0.2, under, y, STAIR.z0 - 0.04, STAIR.z1 + 0.04)
+    box(white, -0.2, HOUSE.w + 0.2, under, y, STAIR.z1 + 0.04, HOUSE.d + 0.2)
+    box(deck, 0.1, HOUSE.w - 0.1, y, y + 0.02, d + 0.1, HOUSE.d - 0.1)
+
+    const materials = { wall: this.upperWallMaterial, white, glass }
+    for (const wall of UPPER_WALLS) {
+      const group = buildWall(wall, wallHeight, materials)
+      group.position.y = y
+      this.upper.add(group)
+    }
+    for (const [[ax, az], [bx, bz]] of TERRACE_RAIL) {
+      const x0 = Math.min(ax, bx)
+      const x1 = Math.max(ax, bx)
+      const z0 = Math.min(az, bz)
+      const z1 = Math.max(az, bz)
+      box(rail, x0 - 0.015, x1 + 0.015, y, y + 1.02, z0 - 0.015, z1 + 0.015)
+      box(white, x0 - 0.03, x1 + 0.03, y + 1.02, y + 1.06, z0 - 0.03, z1 + 0.03)
+    }
+
+    const eaves = y + wallHeight
+    const gable = new THREE.Shape()
+    gable.moveTo(0, 0)
+    gable.lineTo(d, 0)
+    gable.lineTo(d / 2, ridge)
+    const gableGeometry = new THREE.ExtrudeGeometry(gable, { depth: 0.2, bevelEnabled: false })
+    for (const x of [0, HOUSE.w]) {
+      const end = new THREE.Mesh(gableGeometry, this.upperWallMaterial)
+      end.rotation.y = -Math.PI / 2
+      end.position.set(x + 0.1, eaves, 0)
+      end.castShadow = true
+      this.upper.add(end)
+    }
+
+    const half = d / 2 + eave
+    const drop = (eave * ridge) / (d / 2)
+    const thick = 0.14
+    const chevron = new THREE.Shape()
+    chevron.moveTo(-half, -drop)
+    chevron.lineTo(0, ridge)
+    chevron.lineTo(half, -drop)
+    chevron.lineTo(half, -drop - thick)
+    chevron.lineTo(0, ridge - thick)
+    chevron.lineTo(-half, -drop - thick)
+    const overhang = 0.35
+    const roof = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(chevron, { depth: HOUSE.w + overhang * 2, bevelEnabled: false }),
+      this.roofMaterial,
+    )
+    roof.rotation.y = Math.PI / 2
+    roof.position.set(-overhang, eaves + thick + 0.02, d / 2)
+    roof.castShadow = true
+    roof.receiveShadow = true
+    this.upper.add(roof)
+
+    for (const [x, height, z] of UPPER_LAMPS) {
+      const lamp = new THREE.PointLight('#FFC27D', 0, 6.5, 1.7)
+      lamp.position.set(x, y + height, z)
+      this.upperLamps.push(lamp)
+      this.upper.add(lamp)
+    }
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), this.lampMaterial)
+    const [gx, gy, gz] = UPPER_LAMPS[2]!
+    globe.position.set(gx, y + gy, gz)
+    this.upper.add(globe)
+    this.upper.visible = false
+  }
+
+  private buildPlanSheets() {
+    const { x0, z0, x1, z1 } = PLAN_BOUNDS
+    // Ink below, blueprint above: fading the top sheet turns one drawing into the other.
+    for (const pens of [INK, BLUEPRINT]) {
+      const canvas = document.createElement('canvas')
+      canvas.width = (x1 - x0) * PLAN_PX_PER_M
+      canvas.height = (z1 - z0) * PLAN_PX_PER_M
+      const texture = new THREE.CanvasTexture(canvas)
+      texture.colorSpace = THREE.SRGBColorSpace
+      texture.anisotropy = 8
+      const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        toneMapped: false,
+        fog: false,
+      })
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), material)
+      sheet.rotation.x = -Math.PI / 2
+      sheet.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2)
+      sheet.renderOrder = 10 + this.sheets.length
+      this.scene.add(sheet)
+      this.sheets.push({ canvas, texture, material, pens })
+    }
+    this.drawPlans()
+    document.fonts?.load('600 16px "Instrument Sans"').then(() => {
+      if (!this.disposed) this.drawPlans()
+    })
+  }
+
+  private drawPlans() {
+    for (const sheet of this.sheets) this.drawPlan(sheet)
+    this.start()
+  }
+
+  /** What the drawing adds to the flat walls: openings, furniture, door swings, names, dimensions. */
+  private drawPlan({ canvas, texture, pens }: Sheet) {
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const s = PLAN_PX_PER_M
+    const { x0, z0 } = PLAN_BOUNDS
+    const thin = 0.02 + pens.spread
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.setTransform(s, 0, 0, s, -x0 * s, -z0 * s)
+    ctx.lineJoin = 'round'
+
+    for (const wall of WALLS) {
+      const dx = wall.b[0] - wall.a[0]
+      const dz = wall.b[1] - wall.a[1]
+      ctx.save()
+      ctx.translate(wall.a[0], wall.a[1])
+      ctx.rotate(Math.atan2(dz, dx))
+      for (const opening of wall.open ?? []) {
+        const half = wall.t / 2
+        ctx.fillStyle = pens.paper
+        ctx.fillRect(opening.at, -half - 0.02, opening.w, wall.t + 0.04)
+        if (opening.kind === 'door') continue
+        ctx.strokeStyle = pens.wall
+        ctx.lineWidth = thin
+        ctx.strokeRect(opening.at, -half + 0.01, opening.w, wall.t - 0.02)
+        ctx.beginPath()
+        ctx.moveTo(opening.at, 0)
+        ctx.lineTo(opening.at + opening.w, 0)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    ctx.lineWidth = thin
+    ctx.strokeStyle = pens.furniture
+    for (const { item, w, d } of this.footprints) {
+      ctx.save()
+      ctx.translate(item.at[0], item.at[1])
+      ctx.rotate((item.rot ?? 0) * DEG)
+      ctx.beginPath()
+      if (item.tone === 'plant' || item.model === 'floor-lamp') {
+        const r = Math.min(w, d, 0.6) / 2
+        ctx.arc(0, 0, r, 0, Math.PI * 2)
+        if (item.tone === 'plant') {
+          for (const turn of [0, 45, 90, 135]) {
+            const cos = Math.cos(turn * DEG) * r
+            const sin = Math.sin(turn * DEG) * r
+            ctx.moveTo(-cos, -sin)
+            ctx.lineTo(cos, sin)
+          }
+        }
+      } else {
+        ctx.rect(-w / 2, -d / 2, w, d)
+      }
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    // The stair: treads, and an arrow up.
+    const treads = 12
+    const going = (STAIR.x1 - STAIR.x0) / treads
+    const middle = (STAIR.z0 + STAIR.z1) / 2
+    ctx.beginPath()
+    ctx.rect(STAIR.x0, STAIR.z0, STAIR.x1 - STAIR.x0, STAIR.z1 - STAIR.z0)
+    for (let i = 1; i < treads; i++) {
+      ctx.moveTo(STAIR.x0 + going * i, STAIR.z0)
+      ctx.lineTo(STAIR.x0 + going * i, STAIR.z1)
+    }
+    ctx.moveTo(STAIR.x1 - going / 2, middle)
+    ctx.lineTo(STAIR.x0 + going, middle)
+    ctx.moveTo(STAIR.x0 + going * 1.8, middle - 0.18)
+    ctx.lineTo(STAIR.x0 + going, middle)
+    ctx.lineTo(STAIR.x0 + going * 1.8, middle + 0.18)
+    ctx.stroke()
+
+    for (const swing of doorSwings()) {
+      ctx.beginPath()
+      ctx.moveTo(swing.x, swing.z)
+      ctx.arc(swing.x, swing.z, swing.r, swing.from, swing.from + swing.sweep, swing.sweep < 0)
+      ctx.closePath()
+      ctx.fillStyle = pens.swing
+      ctx.fill()
+      ctx.strokeStyle = pens.door
+      ctx.lineWidth = thin + 0.005
+      ctx.stroke()
+    }
+
+    const text = (
+      label: string,
+      x: number,
+      z: number,
+      size: number,
+      weight: number,
+      color: string,
+      turn = 0,
+    ) => {
+      ctx.save()
+      ctx.translate(x, z)
+      ctx.rotate(turn)
+      ctx.font = `${weight} ${size}px "Instrument Sans", system-ui, sans-serif`
+      ctx.fillStyle = color
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(label, 0, 0)
+      ctx.restore()
+    }
+    for (const room of ROOMS) {
+      text(room.name, room.at[0], room.at[1], 0.2, 600, pens.text)
+      text(room.area, room.at[0], room.at[1] + 0.27, 0.17, 400, pens.text)
+    }
+
+    ctx.strokeStyle = pens.door
+    ctx.lineWidth = thin
+    const tick = 0.09
+    const off = 0.6
+    for (const [from, to, label] of DIMS_TOP) {
+      ctx.beginPath()
+      ctx.moveTo(from, -off)
+      ctx.lineTo(to, -off)
+      for (const x of [from, to]) {
+        ctx.moveTo(x - tick, -off + tick)
+        ctx.lineTo(x + tick, -off - tick)
+      }
+      ctx.stroke()
+      text(label, (from + to) / 2, -off - 0.25, 0.19, 500, pens.door)
+    }
+    for (const [from, to, label] of DIMS_LEFT) {
+      ctx.beginPath()
+      ctx.moveTo(-off, from)
+      ctx.lineTo(-off, to)
+      for (const z of [from, to]) {
+        ctx.moveTo(-off - tick, z + tick)
+        ctx.lineTo(-off + tick, z - tick)
+      }
+      ctx.stroke()
+      text(label, -off - 0.25, (from + to) / 2, 0.19, 500, pens.door, -Math.PI / 2)
+    }
+    texture.needsUpdate = true
+  }
+
+  private async loadFurniture() {
+    const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })
+    const upstairs = solid.clone()
+    upstairs.transparent = true
+    this.lid.push({ material: upstairs, full: 1 })
+    const [ground, upper, stair] = await Promise.all([
+      furnish(
+        ITEMS.filter((item) => !item.flatOnly),
+        { solid, lamp: this.lampMaterial },
+        { real: REAL },
+      ),
+      furnish(UPPER_ITEMS, { solid: upstairs, lamp: this.lampMaterial }, { real: REAL }),
+      loadModel('stairs').catch(() => null),
+    ])
+    if (this.disposed) return
+    this.furniture.add(...ground.pieces)
+    this.footprints = ground.footprints
+    for (const piece of upper.pieces) {
+      piece.position.y += UPPER.y
+      this.upper.add(piece)
+    }
+    // A scanned piece wears its own materials, which lift away with the upper floor too.
+    for (const { holder } of upper.stood.values()) {
+      holder.traverse((node) => {
+        const material = (node as THREE.Mesh).material as THREE.Material | undefined
+        if (!material) return
+        material.transparent = true
+        this.lid.push({ material, full: 1 })
+      })
+    }
+    if (stair) {
+      // The model climbs 4 m along its own z; here it climbs one storey from east to west.
+      const flight = new THREE.Mesh(
+        tinted(stair, () => OAK),
+        solid,
+      )
+      const run = (STAIR.x1 - STAIR.x0) / 5.08
+      flight.scale.set((STAIR.z1 - STAIR.z0) / 1.62, UPPER.y / 4, run)
+      flight.rotation.y = Math.PI / 2
+      flight.position.set(STAIR.x1 + 0.44 * run, 0, (STAIR.z0 + STAIR.z1) / 2)
+      flight.castShadow = true
+      flight.receiveShadow = true
+      this.furniture.add(flight)
+    }
+    this.drawPlans()
+    this.readyAt = performance.now()
+    await Promise.all([this.site.load(), this.backdrop.ready])
+    if (this.disposed) return
+    this.renderFrame(performance.now(), 0)
+    this.options.onReady()
+    this.start()
+  }
+
+  // ── Camera ──────────────────────────────────────────────────────────────
+
+  private rectOf(element: HTMLElement): Rect {
+    const box = element.getBoundingClientRect()
+    const origin = this.options.canvas.getBoundingClientRect()
+    return { x: box.left - origin.left, y: box.top - origin.top, w: box.width, h: box.height }
+  }
+
+  /** How far the camera drifts when the raised home is left alone, in degrees. */
+  private drift() {
+    if (this.reduced.matches || !this.readyAt) return 0
+    const { raise, lift, inside, site } = this.now
+    const { smoothstep } = THREE.MathUtils
+    const outside = smoothstep(raise * (1 - lift), 0.5, 1) * (1 - smoothstep(inside, 0, 0.5))
+    return 3 * outside * (1 - 0.6 * site)
+  }
+
+  /**
+   * Looking in from outside. Four views are blended: straight down on the plan, the
+   * model from its corner, the finished house from low in its plot, and the last look.
+   */
+  private outsidePose(view: Rect, frame: Rect, now: number) {
+    const { raise, lift, turn, site } = this.now
+    const { lerp } = THREE.MathUtils
+    const sway = Math.sin((now - this.readyAt) / 3200) * this.drift()
+    const mix = (plan: number, model: number, plot: number, last: number) =>
+      lerp(lerp(lerp(plan, model, raise), plot, site), last, lift)
+
+    const swing = this.orbit.azimuth + sway + turn
+    const azimuth =
+      mix(
+        0,
+        MODEL_VIEW.azimuth + swing,
+        SITE_VIEW.azimuth + swing,
+        AERIAL_VIEW.azimuth + this.orbit.azimuth,
+      ) * DEG
+    const elevation =
+      Math.max(
+        mix(
+          89.2,
+          MODEL_VIEW.elevation + this.orbit.elevation,
+          SITE_VIEW.elevation + this.orbit.elevation * 0.4,
+          AERIAL_VIEW.elevation + this.orbit.elevation * 0.4,
+        ),
+        1.2,
+      ) * DEG
+    const fov = lerp(lerp(ORBIT_FOV, SITE_VIEW.fov, site), AERIAL_VIEW.fov, lift)
+    const back = new THREE.Vector3(
+      Math.sin(azimuth) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.cos(azimuth) * Math.cos(elevation),
+    )
+    const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth))
+    const up = back.clone().cross(right)
+
+    const fit = (size: readonly [number, number]) => Math.min(frame.w / size[0], frame.h / size[1])
+    const pxPerMetre = mix(
+      fit(PLAN_VIEW.fit),
+      fit(MODEL_VIEW.fit),
+      fit(SITE_VIEW.fit),
+      fit(AERIAL_VIEW.fit),
+    )
+    const modelAnchor = MODEL_VIEW.pivot
+      .clone()
+      .addScaledVector(right, MODEL_VIEW.shift[0])
+      .addScaledVector(up, -MODEL_VIEW.shift[1])
+    const anchor = PLAN_VIEW.anchor
+      .clone()
+      .lerp(modelAnchor, raise)
+      .lerp(SITE_VIEW.anchor, site)
+      .lerp(AERIAL_VIEW.anchor, lift)
+
+    const target = anchor
+      .addScaledVector(right, (view.x + view.w / 2 - (frame.x + frame.w / 2)) / pxPerMetre)
+      .addScaledVector(up, -(view.y + view.h / 2 - (frame.y + frame.h / 2)) / pxPerMetre)
+    const distance = view.h / pxPerMetre / 2 / Math.tan((fov * DEG) / 2)
+    return { position: target.clone().addScaledVector(back, distance), target, fov }
+  }
+
+  private insidePose() {
+    // The walk is a loop, so a shot may run on past its end.
+    const along = this.now.walk % 1
+    const position = this.path.getPointAt(along)
+    const ahead = this.path.getTangentAt(along)
+    const heading = Math.atan2(ahead.x, ahead.z) + this.yaw
+    const target = new THREE.Vector3(
+      position.x + Math.sin(heading) * 4,
+      1.35,
+      position.z + Math.cos(heading) * 4,
+    )
+    return { position, target }
+  }
+
+  private resize() {
+    const { canvas } = this.options
+    if (!canvas.clientWidth || !canvas.clientHeight) return
+    this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
+    this.start()
+  }
+
+  private start() {
+    if (this.disposed || this.frame) return
+    this.last = performance.now()
+    this.frame = requestAnimationFrame(this.tick)
+  }
+
+  private tick = (now: number) => {
+    this.frame = 0
+    if (this.disposed) return
+    // A frame can be stamped a touch before the call that asked for it.
+    const dt = THREE.MathUtils.clamp((now - this.last) / 1000, 0, 0.05)
+    this.last = now
+    const moving = this.renderFrame(now, dt)
+    if (this.visible && moving) this.start()
+  }
+
+  /** Draws one frame and says whether another is needed. */
+  private renderFrame(now: number, dt: number) {
+    const { canvas } = this.options
+    const still = this.reduced.matches
+    let settled = true
+    for (const key of SHOT_KEYS) {
+      const gap = this.goal[key] - this.now[key]
+      if (still || Math.abs(gap) < 5e-4) {
+        this.now[key] = this.goal[key]
+      } else {
+        // The walk trails the scrollbar a little, so the steps feel taken.
+        this.now[key] += gap * (1 - Math.exp(-dt * (key === 'walk' ? 7 : 12)))
+        settled = false
+      }
+    }
+
+    const view = { x: 0, y: 0, w: canvas.clientWidth, h: canvas.clientHeight }
+    const k = THREE.MathUtils.smootherstep(this.now.inside, 0, 1)
+    const outside = this.outsidePose(view, this.rectOf(this.options.frame), now)
+    const inside = this.insidePose()
+    this.camera.position.lerpVectors(outside.position, inside.position, k)
+    this.camera.lookAt(outside.target.lerp(inside.target, k))
+    this.camera.fov = THREE.MathUtils.lerp(outside.fov, WALK_FOV, k)
+    this.camera.aspect = view.w / view.h
+    this.camera.updateProjectionMatrix()
+
+    const hour = Math.min(Math.floor(this.now.light), 1)
+    const from = LIGHTS[hour]!
+    const to = LIGHTS[hour + 1]!
+    const l = this.now.light - hour
+    const tint = (a: string, b: string) => new THREE.Color(a).lerp(new THREE.Color(b), l)
+    const level = (a: number, b: number) => a + (b - a) * l
+    this.sun.color.copy(tint(from.sun, to.sun))
+    // The film curve of the finished scene wants the sun a camera would see, not a studio's.
+    this.sun.intensity = level(from.sunPower, to.sunPower) * (1 + 1.5 * this.now.site)
+    const stand = (axis: 0 | 1 | 2) =>
+      THREE.MathUtils.lerp(
+        level(from.sunAt[axis], to.sunAt[axis]),
+        level(SITE_SUN[hour]![axis], SITE_SUN[hour + 1]![axis]),
+        this.now.site,
+      )
+    this.sun.position.set(6 + stand(0), stand(1), 4.5 + stand(2))
+    // The model's shade is a soft wash on its sheet. The house's is the dark a real sun leaves.
+    this.sun.shadow.intensity = THREE.MathUtils.lerp(0.4, 0.9, this.now.site)
+    this.sun.shadow.radius = THREE.MathUtils.lerp(6, 3, this.now.site)
+    this.sky.color.copy(tint(from.sky, to.sky))
+    this.sky.groundColor.copy(tint(from.earth, to.earth))
+    // Round the finished house the photographed sky does most of this light's work.
+    this.sky.intensity = level(from.skyPower, to.skyPower) * (1 - 0.72 * this.now.site)
+    const glow = level(from.lamp, to.lamp)
+    this.lampMaterial.emissiveIntensity = glow * 1.6
+    for (const lamp of this.lamps) lamp.intensity = glow * 9
+
+    const b = this.now.blueprint
+    const r = this.now.raise
+    const s = this.now.site
+    const lidOn = this.now.top
+    const lidFade = THREE.MathUtils.smoothstep(lidOn, 0, 0.6)
+    const paper = tint(from.behind, to.behind).lerp(new THREE.Color(BLUEPRINT.paper), b)
+    const flatWall = new THREE.Color(INK.wall).lerp(new THREE.Color(BLUEPRINT.wall), b)
+    this.renderer.setClearColor(paper, 1)
+    this.shadeMaterial.color.copy(tint(from.shade, to.shade))
+    this.shadeMaterial.opacity = level(from.shadePower, to.shadePower) * (1 - b) * (1 - s)
+    this.raised.scale.y = Math.max(r, 0.003)
+    this.furniture.visible = r > 0.01
+    this.base.visible = r > 0.002
+    const wallTint = tint(from.wall, to.wall)
+    const see = level(from.wallOpacity, to.wallOpacity)
+    this.wallMaterial.color.copy(flatWall).lerp(wallTint, r).lerp(new THREE.Color(RENDER), s)
+    this.wallMaterial.emissive.copy(wallTint)
+    this.wallMaterial.opacity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1, see, r), 1, s)
+    this.wallMaterial.emissiveIntensity = 0.12 * r * (1 - s)
+    this.wallMaterial.depthWrite = s > 0.5
+    this.wallMaterial.roughness = THREE.MathUtils.lerp(0.35, 0.92, s)
+    this.capMaterial.color.copy(flatWall).lerp(tint(from.cap, to.cap), r)
+    // By day a window is dark and mirrors the sky. As the lamps come on the room shows through.
+    const pane = 0.3 + s * (0.58 - 0.34 * glow)
+    for (const glass of [this.glassMaterial, this.upperGlass.material]) {
+      glass.color.set('#FFFFFF').lerp(new THREE.Color(PANE), s)
+      glass.metalness = 0.6 * s
+      glass.emissiveIntensity = glow * 0.55 * s
+    }
+    this.glassMaterial.opacity = pane
+    this.upperGlass.full = pane
+
+    // The lid drops on from above, and fades as it lifts away.
+    this.upper.visible = lidOn > 0.01 && r > 0.5
+    this.upper.position.y = (1 - lidOn) ** 2 * 7
+    for (const { material, full } of this.lid) material.opacity = full * lidFade
+    this.upperWallMaterial.color.copy(wallTint).lerp(new THREE.Color(TIMBER), s)
+    this.upperWallMaterial.emissive.copy(wallTint)
+    this.upperWallMaterial.emissiveIntensity = 0.12 * (1 - s)
+    this.upperWallMaterial.opacity = THREE.MathUtils.lerp(see, 1, s) * lidFade
+    this.upperWallMaterial.depthWrite = s > 0.5
+    this.upperWallMaterial.roughness = THREE.MathUtils.lerp(0.35, 0.8, s)
+    this.roofMaterial.color.copy(tint(from.cap, to.cap)).lerp(new THREE.Color(SLATE), s)
+    for (const lamp of this.upperLamps) lamp.intensity = glow * 9 * lidOn
+
+    this.backdrop.haze(this.now.light, this.fog.color)
+    this.fog.density = 0.004 * s
+    this.backdrop.update(
+      {
+        hour: this.now.light,
+        towards: this.sun.position.clone().sub(this.sun.target.position).normalize(),
+        fade: s,
+      },
+      this.camera,
+    )
+    this.backdrop.light(this.scene, this.now.light, s)
+    this.grade(s)
+    this.dressed.value = s
+    this.site.update({
+      fade: s,
+      drive: this.now.drive,
+      glow,
+      time: still ? 0 : now / 1000,
+      leaf: tint(from.leaf, to.leaf),
+    })
+    this.floorMaterial.color.copy(paper).lerp(tint(from.floor, to.floor), r)
+    this.slabMaterial.color.copy(paper).lerp(new THREE.Color('#FFFFFF'), r)
+    const drawn = 1 - THREE.MathUtils.smoothstep(r, 0.02, 0.45)
+    for (const { material, pens } of this.sheets) {
+      material.opacity = pens === BLUEPRINT ? drawn * b : drawn
+      material.visible = material.opacity > 0.01
+    }
+
+    this.renderer.render(this.scene, this.camera)
+    // The plot is alive: the leaves move.
+    return !settled || this.drift() > 0 || (s > 0.01 && !still)
+  }
+
+  // ── Input ───────────────────────────────────────────────────────────────
+
+  private onPointerDown = (event: PointerEvent) => {
+    // The flat plan has no other side to turn to.
+    if (this.now.raise < 0.5) return
+    this.drag = { x: event.clientX, y: event.clientY, id: event.pointerId }
+    this.options.canvas.setPointerCapture(event.pointerId)
+  }
+
+  private onPointerMove = (event: PointerEvent) => {
+    if (!this.drag || event.pointerId !== this.drag.id) return
+    const dx = event.clientX - this.drag.x
+    const dy = event.clientY - this.drag.y
+    this.drag.x = event.clientX
+    this.drag.y = event.clientY
+    if (this.now.inside > 0.5) {
+      this.yaw = THREE.MathUtils.clamp(this.yaw + dx * 0.006, -1.9, 1.9)
+    } else {
+      this.orbit.azimuth = THREE.MathUtils.clamp(this.orbit.azimuth - dx * 0.3, -80, 80)
+      this.orbit.elevation = THREE.MathUtils.clamp(this.orbit.elevation + dy * 0.2, -12, 28)
+    }
+    this.start()
+  }
+
+  private onPointerUp = (event: PointerEvent) => {
+    if (this.drag?.id === event.pointerId) this.drag = null
+  }
+
+  /** Left and right do what a drag does, so the model never needs a pointer. */
+  private onKeyDown = (event: KeyboardEvent) => {
+    const turn = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!turn || this.now.raise < 0.5) return
+    if (this.now.inside > 0.5) {
+      this.yaw = THREE.MathUtils.clamp(this.yaw - turn * 0.2, -1.9, 1.9)
+    } else {
+      this.orbit.azimuth = THREE.MathUtils.clamp(this.orbit.azimuth + turn * 8, -80, 80)
+    }
+    event.preventDefault()
+    this.start()
+  }
+}
