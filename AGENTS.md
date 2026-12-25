@@ -18,6 +18,7 @@ Beeaver turns 2D floor plans into 3D designs, for India and the UAE. It's built 
 | `packages/mcp` | MCP server and scene storage adapters |
 | `apps/editor` | Standalone editor app — composes `viewer` + `editor` + tools |
 | `apps/landing-page` | Public landing page for metasiti.com. Own app, no editor code; see its `README.md` |
+| `apps/dashboard` | Internal team dashboard (waitlist today). Own app, Supabase login; see its `README.md` |
 
 ## Where to look
 

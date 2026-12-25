@@ -127,6 +127,18 @@ on Pascal's site until step 4.
 Items keep their Pascal URLs until they move (F-07); move only items whose
 licence is known (G10).
 
+## Waitlist and team dashboard
+
+Same Supabase project ([decision 0022](./brain/decisions/0022-waitlist-and-team-dashboard.md)):
+
+1. Apply [`supabase/migrations/20261225090000_waitlist.sql`](./supabase/migrations/20261225090000_waitlist.sql).
+2. Deploy the function: `supabase functions deploy waitlist --no-verify-jwt`, then
+   `supabase secrets set WAITLIST_ALLOWED_ORIGINS=https://metasiti.com,https://www.metasiti.com`.
+   (`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to functions automatically.)
+3. Build the landing page with
+   `NEXT_PUBLIC_WAITLIST_ENDPOINT=https://<project>.supabase.co/functions/v1/waitlist`.
+4. Dashboard: see [`apps/dashboard/README.md`](./apps/dashboard/README.md) (env vars, inviting teammates, redirect URL).
+
 ## Troubleshooting
 
 **Build fails with `dotenv: ENOENT .env.local`** — fixed in this commit; the
