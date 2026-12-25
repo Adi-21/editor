@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CookieSettings } from './analytics'
-import { CONTACT_URL, PRIVACY_URL, SOCIAL } from './links'
+import { CONTACT_URL, CREDITS_URL, PRIVACY_URL, SOCIAL } from './links'
 import { Logo } from './logo'
 
 const CHANNELS: Record<keyof typeof SOCIAL, { name: string; icon: ReactNode }> = {
@@ -67,6 +67,9 @@ export function Footer() {
           </li>
           <li>
             <a href={PRIVACY_URL}>Privacy</a>
+          </li>
+          <li>
+            <a href={CREDITS_URL}>Credits</a>
           </li>
           <CookieSettings />
         </ul>
