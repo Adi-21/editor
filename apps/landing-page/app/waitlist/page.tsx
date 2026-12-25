@@ -54,9 +54,7 @@ export default function Waitlist() {
         </div>
       </main>
 
-      <div className="night night--foot">
-        <Footer />
-      </div>
+      <Footer />
     </>
   )
 }
