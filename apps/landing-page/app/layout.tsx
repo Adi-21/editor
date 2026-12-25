@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Analytics } from '@/components/analytics'
 import { SITE_URL, SOCIAL, X_HANDLE } from '@/components/links'
 import './globals.css'
 
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
         />
         {children}
+        <Analytics />
       </body>
     </html>
   )

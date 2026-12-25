@@ -3,7 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Arrow } from './arrow'
-import { WAITLIST_ENDPOINT } from './links'
+import { PRIVACY_URL, WAITLIST_ENDPOINT } from './links'
 
 const ROLES = [
   'Architect',
@@ -188,9 +188,14 @@ export function WaitlistForm() {
         <Arrow on="walnut" />
       </button>
       <p aria-live="polite" className="join__note" data-failed={state === 'failed'}>
-        {state === 'failed'
-          ? 'We couldn’t add you just now. Try again in a moment.'
-          : 'We’ll email you once when access opens.'}
+        {state === 'failed' ? (
+          'We couldn’t add you just now. Try again in a moment.'
+        ) : (
+          <>
+            We’ll email you once when access opens.{' '}
+            <a href={PRIVACY_URL}>How we use your details</a>
+          </>
+        )}
       </p>
     </form>
   )

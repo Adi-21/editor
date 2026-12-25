@@ -1687,6 +1687,132 @@ button.button:disabled {
   min-height: 44px;
 }
 
+/* ── Privacy page ───────────────────────────────────────────────────────── */
+
+.legal {
+  padding: 150px 0 96px;
+  background: var(--ms-plaster);
+}
+
+.legal__wrap {
+  max-width: 760px;
+}
+
+.legal h1 {
+  margin: 0 0 20px;
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.legal section {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ms-line);
+}
+
+.legal h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.legal p,
+.legal li {
+  color: var(--ms-text-soft);
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.legal p {
+  margin: 0 0 12px;
+}
+
+.legal ul {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.legal a,
+.join__note a,
+.consent a {
+  color: var(--ms-walnut);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Cookie question (only when a Google Analytics id is set) ────────────── */
+
+.consent {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: grid;
+  gap: 12px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid var(--ms-line);
+  border-radius: 20px;
+  background: var(--ms-white);
+  color: var(--ms-bark);
+  box-shadow: 0 16px 40px rgb(43 29 20 / 14%);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.consent p {
+  margin: 0;
+}
+
+.consent__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.consent__button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ms-ply);
+  color: var(--ms-bark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.consent__button:hover {
+  background: var(--ms-line);
+}
+
+.consent__button--yes {
+  background: var(--ms-bark);
+  color: var(--ms-white);
+}
+
+.consent__button--yes:hover {
+  background: var(--ms-walnut-dark);
+}
+
+.footer__cookies {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.footer__cookies:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
 /* ── Smaller screens ────────────────────────────────────────────────────── */
 
 /* ── One page ──────────────────────────────────────────────────────────── */

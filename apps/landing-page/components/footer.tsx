@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CookieSettings } from './analytics'
 import { CONTACT_URL, PRIVACY_URL, SOCIAL } from './links'
 import { Logo } from './logo'
 
@@ -67,6 +68,7 @@ export function Footer() {
           <li>
             <a href={PRIVACY_URL}>Privacy</a>
           </li>
+          <CookieSettings />
         </ul>
       </div>
     </footer>
