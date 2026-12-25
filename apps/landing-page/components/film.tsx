@@ -379,7 +379,9 @@ export function Film({ waitlist }: { waitlist: string }) {
       const veil = smooth(between(after, 0, 0.18))
       const cel = between(after, 0.06, 1) * (FRAMES - 1)
       if (at > 0.7375) footage.seek(cel)
-      if (veil > 0 && real.current) footage.paint(real.current, cel, width, height)
+      // At rest it is one whole picture: a blend of two doubles whatever moved between them.
+      const still = reached === wanted ? Math.round(cel) : cel
+      if (veil > 0 && real.current) footage.paint(real.current, still, width, height)
 
       root.style.setProperty('--leave', String(between(before, LEAVE[0], LEAVE[1])))
       root.style.setProperty('--inside', String(drawable ? shot.inside : 0))

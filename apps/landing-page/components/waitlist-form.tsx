@@ -1,23 +1,52 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { z } from 'zod'
 import { Arrow } from './arrow'
 import { WAITLIST_ENDPOINT } from './links'
 
-const ROLES = ['Architect', 'Interior designer', 'Developer or builder', 'Homeowner', 'Other']
+const ROLES = [
+  'Architect',
+  'Interior designer',
+  'Developer or builder',
+  'Homeowner',
+  'Other',
+] as const
 
-type State = 'idle' | 'sending' | 'joined' | 'already' | 'invalid' | 'failed'
+const BAD_EMAIL = 'That email doesn’t look right. Check it and try again.'
+const BAD_PHONE = 'That phone number doesn’t look right. Check it and try again.'
 
-/** What each answer from the endpoint means. Anything else, or no answer, is a failure. */
-function stateFor(status: number): State {
-  if (status >= 200 && status < 300) return 'joined'
-  if (status === 409) return 'already'
-  if (status === 400 || status === 422) return 'invalid'
-  return 'failed'
+/** What the form sends. The endpoint should check the same again: this runs in the browser. */
+const Entry = z.object({
+  name: z.string().trim().min(1, 'Enter your name.').max(120, 'Use a shorter name.'),
+  email: z.string().trim().pipe(z.email(BAD_EMAIL).max(254, BAD_EMAIL)),
+  // Seven to fifteen digits is every number the international plan allows.
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9\s().-]{7,20}$/, BAD_PHONE)
+    .refine((phone) => /^\d{7,15}$/.test(phone.replace(/\D/g, '')), BAD_PHONE),
+  role: z.enum(ROLES).nullable(),
+})
+
+const TYPED = ['name', 'email', 'phone'] as const
+type Typed = (typeof TYPED)[number]
+type Errors = Partial<Record<Typed, string>>
+
+type State = 'idle' | 'sending' | 'joined' | 'already' | 'failed'
+
+function Problem({ errors, field }: { errors: Errors; field: Typed }) {
+  if (!errors[field]) return null
+  return (
+    <span className="join__error" id={`join-${field}-error`}>
+      {errors[field]}
+    </span>
+  )
 }
 
 export function WaitlistForm() {
   const [state, setState] = useState<State>('idle')
+  const [errors, setErrors] = useState<Errors>({})
   const [email, setEmail] = useState('')
   const done = useRef<HTMLDivElement>(null)
   const listed = state === 'joined' || state === 'already'
@@ -27,21 +56,41 @@ export function WaitlistForm() {
     if (listed) done.current?.focus()
   }, [listed])
 
+  const flag = (field: Typed) => ({
+    'aria-describedby': errors[field] ? `join-${field}-error` : undefined,
+    'aria-invalid': Boolean(errors[field]),
+  })
+
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const fields = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const entry = Entry.safeParse({ ...Object.fromEntries(fields), role: fields.get('role') })
+    if (!entry.success) {
+      const found: Errors = {}
+      for (const issue of entry.error.issues) {
+        const field = TYPED.find((name) => name === issue.path[0])
+        if (field) found[field] ??= issue.message
+      }
+      setErrors(found)
+      const first = TYPED.find((field) => found[field])
+      if (first) form.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus()
+      return
+    }
+    setEmail(entry.data.email)
     setState('sending')
     try {
       const answer = await fetch(WAITLIST_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: String(fields.get('name')).trim(),
-          email: email.trim(),
-          role: fields.get('role'),
-        }),
+        body: JSON.stringify(entry.data),
       })
-      setState(stateFor(answer.status))
+      if (answer.ok) setState('joined')
+      else if (answer.status === 409) setState('already')
+      else if (answer.status === 400 || answer.status === 422) {
+        setErrors({ email: BAD_EMAIL })
+        setState('idle')
+      } else setState('failed')
     } catch {
       setState('failed')
     }
@@ -63,7 +112,7 @@ export function WaitlistForm() {
         </span>
         <h2>{state === 'joined' ? 'You’re on the list.' : 'You’re already on the list.'}</h2>
         <p className="lead">
-          We’ll email <strong>{email.trim()}</strong> once when access opens.
+          We’ll email <strong>{email}</strong> once when access opens.
         </p>
         <a className="button button--line" href="/">
           Back to the home page
@@ -75,33 +124,53 @@ export function WaitlistForm() {
 
   const sending = state === 'sending'
   return (
-    <form className="join__card" onSubmit={send}>
+    // The schema checks the form, so its messages show instead of the browser's own.
+    <form
+      className="join__card"
+      noValidate
+      onInput={(event) => {
+        const field = TYPED.find((name) => name === (event.target as HTMLInputElement).name)
+        if (field && errors[field]) setErrors({ ...errors, [field]: undefined })
+      }}
+      onSubmit={send}
+    >
       <label className="join__field">
         <span>Name</span>
-        <input autoComplete="name" maxLength={120} name="name" required type="text" />
+        <input
+          {...flag('name')}
+          autoComplete="name"
+          maxLength={120}
+          name="name"
+          required
+          type="text"
+        />
+        <Problem errors={errors} field="name" />
       </label>
       <label className="join__field">
         <span>Email</span>
         <input
-          aria-describedby={state === 'invalid' ? 'join-email-error' : undefined}
-          aria-invalid={state === 'invalid'}
+          {...flag('email')}
           autoComplete="email"
           inputMode="email"
           maxLength={254}
           name="email"
-          onChange={(event) => {
-            setEmail(event.target.value)
-            if (state === 'invalid') setState('idle')
-          }}
           required
           type="email"
-          value={email}
         />
-        {state === 'invalid' && (
-          <span className="join__error" id="join-email-error">
-            That email doesn’t look right. Check it and try again.
-          </span>
-        )}
+        <Problem errors={errors} field="email" />
+      </label>
+      <label className="join__field">
+        <span>Phone number</span>
+        <input
+          {...flag('phone')}
+          autoComplete="tel"
+          inputMode="tel"
+          maxLength={20}
+          name="phone"
+          required
+          type="tel"
+        />
+        <Problem errors={errors} field="phone" />
       </label>
       <fieldset className="join__roles">
         <legend>What do you do?</legend>

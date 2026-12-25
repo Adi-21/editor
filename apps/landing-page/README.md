@@ -20,7 +20,7 @@ It opens on http://localhost:3004. To check a change, run `bunx turbo run build 
 | Join the waitlist | The page and form are built (`app/waitlist/page.tsx`, `components/waitlist-form.tsx`). Nothing receives the form yet, so every visitor is told "We couldn't add you just now." | `WAITLIST_ENDPOINT` in `components/links.ts` |
 | Social channels | Four icons in the footer, each a link to `#` | `SOCIAL` in `components/links.ts` |
 | Contact | Link to `#` | `CONTACT_URL` in `components/links.ts` |
-| Privacy | Link to `#`, no page yet. Needed before we collect emails. | `PRIVACY_URL` in `components/links.ts` |
+| Privacy | Link to `#`, no page yet. Needed before we collect emails and phone numbers. | `PRIVACY_URL` in `components/links.ts` |
 | Analytics | None | |
 
 `NEXT_PUBLIC_WAITLIST_ENDPOINT`, `NEXT_PUBLIC_CONTACT_URL` and `NEXT_PUBLIC_PRIVACY_URL` set those three without a code change. They are read at build time.
@@ -33,10 +33,10 @@ The form sends one request and reads only the status of the answer:
 POST /api/waitlist            (or NEXT_PUBLIC_WAITLIST_ENDPOINT)
 Content-Type: application/json
 
-{ "name": "…", "email": "…", "role": "Architect" }
+{ "name": "…", "email": "…", "phone": "+1 555 010 0199", "role": "Architect" }
 ```
 
-`role` is one of `Architect`, `Interior designer`, `Developer or builder`, `Homeowner`, `Other`, or `null` when none is picked. `name` and `email` are trimmed and never empty.
+`role` is one of `Architect`, `Interior designer`, `Developer or builder`, `Homeowner`, `Other`, or `null` when none is picked. The form checks itself with the zod schema `Entry` in `components/waitlist-form.tsx` before it sends. `name`, `email` and `phone` are trimmed and never empty. `phone` is 7 to 20 digits, spaces, `+`, `-`, `.` and brackets, as the visitor typed it.
 
 | Answer | What the visitor sees |
 |---|---|
@@ -48,7 +48,7 @@ Content-Type: application/json
 - There is no waitlist table yet. Migrations live in `supabase/migrations/`.
 - **The page is a static export** (`output: 'export'` in `next.config.ts`), so Next.js API routes and server actions do not run here. The endpoint has to run elsewhere, such as a Supabase Edge Function or a Cloudflare Worker, or this app has to stop being a static export. On another origin it must allow this site's origin and the `Content-Type` header (CORS).
 - The page's code is public, so the Supabase service role key must never be used in it.
-- The table holds names and email addresses. Visitors must not be able to read it, and the endpoint needs a rate limit or a bot check. Check the email again on the server: the browser's check can be skipped.
+- The table holds names, email addresses and phone numbers. Visitors must not be able to read it, and the endpoint needs a rate limit or a bot check. Check the email again on the server: the browser's check can be skipped.
 - The page promises "We'll email you once when access opens."
 
 ## Where things are
@@ -63,6 +63,7 @@ Content-Type: application/json
 | `components/film.tsx` | The scroll film |
 | `components/hero-dock.tsx` | The 2D / 3D / Walk switch in the hero |
 | `components/reel.ts` | Plays the photoreal footage frame by frame |
+| `public/media/house/` | That footage: 61 frames at 1920×1080, upscaled from a 1280×720 clip |
 | `components/house/` | The 3D house in the film |
 | `components/ask.tsx`, `components/ask/sound.ts` | The "Ask MetaSiti" showing: a chat that types four requests and builds the house, with its sounds |
 | `components/house/stage.ts` | How the showing borrows the film's one 3D house instead of building a second |
