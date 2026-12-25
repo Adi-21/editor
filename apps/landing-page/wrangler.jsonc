@@ -4,5 +4,12 @@
   "assets": {
     "directory": "./out",
     "not_found_handling": "404-page"
-  }
+  },
+  // Served on metasiti.com (zone on the letsgoometasiti Cloudflare account). Kept here so a
+  // plain `wrangler deploy` doesn't detach the domains.
+  "routes": [
+    { "pattern": "metasiti.com", "custom_domain": true },
+    { "pattern": "www.metasiti.com", "custom_domain": true }
+  ],
+  "workers_dev": false
 }

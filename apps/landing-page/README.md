@@ -75,10 +75,10 @@ Brand rules come from the team's Figma file: Instrument Sans only, and the colou
 
 ## Deploy
 
-Not deployed yet. `wrangler.jsonc` is set up to serve the built files on Cloudflare as a Worker named `metasiti`. Run both from this folder:
+Live on https://metasiti.com since 2026-12-26: a Cloudflare Worker named `metasiti` serving the built files, on the letsgoometasiti Cloudflare account; `wrangler.jsonc` attaches `metasiti.com` and `www.metasiti.com`. Build with the waitlist endpoint, then deploy, both from this folder:
 
 ```bash
-bun run build
+NEXT_PUBLIC_WAITLIST_ENDPOINT=https://zctngmdubhhiaguwkutc.supabase.co/functions/v1/waitlist bun run build
 bunx wrangler@4 deploy
 ```
 
