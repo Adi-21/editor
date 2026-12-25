@@ -49,6 +49,9 @@ jobs:
       - name: Unit tests
         run: bun run test
 
+      - name: Supabase Edge Function tests
+        run: bun test supabase/functions
+
       - name: Install Playwright Chromium
         working-directory: apps/editor
         run: bunx playwright install --with-deps --only-shell chromium

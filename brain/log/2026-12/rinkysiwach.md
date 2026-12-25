@@ -1,3 +1,9 @@
+## 2026-12-25 · Waitlist backend and team dashboard
+
+- **Did:** migration `20261225090000_waitlist.sql` (waitlist, attempts, team_members, `join_waitlist`, RLS); Edge Function `supabase/functions/waitlist/` (+ 6 handler tests, added to CI); `apps/dashboard` (magic-link sign-in for invited teammates, waitlist table, search, CSV export; 3 CSV tests). Decision [0022](../../decisions/0022-waitlist-and-team-dashboard.md). `supabase/config.toml` added (`supabase init`) for local runs.
+- **Result (local Supabase via Docker):** all migrations apply, including #23's bucket. SQL: join / duplicate (any case) / invalid / 11th attempt rate-limited; anon can't call `join_waitlist`; anon and non-team users read 0 rows, team reads all, team can't insert. Function: preflight 204, join 201, repeat 409, bad email 422, other origin 403. Browser: landing form → "You're on the list", again → "already on the list"; dashboard sign-in via the emailed link shows the entry; search, CSV, sign-out; non-team user sees "not on the team list" and CSV 403; uninvited email gets no mail.
+- **Not done:** nothing applied to the live project (no keys here); privacy page (needed before launch); dashboard hosting.
+
 ## 2026-12-21 · F-07 · Asset storage on Supabase
 
 - **Decided (team, recorded by Rinky):** Supabase Storage, same project as the scene store. Decision [0021](../../decisions/0021-asset-storage-on-supabase.md).

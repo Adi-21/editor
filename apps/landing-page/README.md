@@ -17,7 +17,7 @@ It opens on http://localhost:3004. To check a change, run `bunx turbo run build 
 
 | Feature | Today | Where |
 |---|---|---|
-| Join the waitlist | The page and form are built (`app/waitlist/page.tsx`, `components/waitlist-form.tsx`). Nothing receives the form yet, so every visitor is told "We couldn't add you just now." | `WAITLIST_ENDPOINT` in `components/links.ts` |
+| Join the waitlist | Connected: the `waitlist` Supabase Edge Function (`supabase/functions/waitlist/`) saves entries. Set `NEXT_PUBLIC_WAITLIST_ENDPOINT` to `https://<project>.supabase.co/functions/v1/waitlist` at build time; without it the form posts to `/api/waitlist`, which doesn't exist on a static export. | `WAITLIST_ENDPOINT` in `components/links.ts` |
 | Social channels | Four icons in the footer, each a link to `#` | `SOCIAL` in `components/links.ts` |
 | Contact | Link to `#` | `CONTACT_URL` in `components/links.ts` |
 | Privacy | Link to `#`, no page yet. Needed before we collect emails and phone numbers. | `PRIVACY_URL` in `components/links.ts` |
@@ -45,7 +45,7 @@ Content-Type: application/json
 | 400 or 422 | "That email doesn't look right." under the email field |
 | Anything else, or no answer | "We couldn't add you just now. Try again in a moment." |
 
-- There is no waitlist table yet. Migrations live in `supabase/migrations/`.
+- **Done (decision 0022):** the `waitlist` table and `join_waitlist` (`supabase/migrations/20261225090000_waitlist.sql`) and the `waitlist` Edge Function: server-side checks, CORS for `WAITLIST_ALLOWED_ORIGINS`, 10 attempts per IP per hour, 409 for a repeat email. The team reads entries in `apps/dashboard`. The notes below are the requirements it was built to.
 - **The page is a static export** (`output: 'export'` in `next.config.ts`), so Next.js API routes and server actions do not run here. The endpoint has to run elsewhere, such as a Supabase Edge Function or a Cloudflare Worker, or this app has to stop being a static export. On another origin it must allow this site's origin and the `Content-Type` header (CORS).
 - The page's code is public, so the Supabase service role key must never be used in it.
 - The table holds names, email addresses and phone numbers. Visitors must not be able to read it, and the endpoint needs a rate limit or a bot check. Check the email again on the server: the browser's check can be skipped.
