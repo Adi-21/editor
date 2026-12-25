@@ -1,0 +1,62 @@
+/* MetaSiti tokens. Source of truth: wiki/brand/metasiti-theme.md */
+:root {
+  --ms-bark: #2b1d14;
+  --ms-walnut: #7a4a2b;
+  --ms-walnut-dark: #643a20;
+  --ms-oak: #a9713f;
+  --ms-light-oak: #d9b78e;
+  --ms-ply: #eae1d6;
+  --ms-plaster: #fbf7f1;
+  --ms-white: #ffffff;
+  --ms-amber: #f0a63a;
+  --ms-leaf: #46724b;
+  --ms-brick: #a5482c;
+  --ms-blueprint: #16283a;
+  --ms-text-soft: #6a5646;
+  --ms-line: #dccfbf;
+  --ms-control-line: #8f7965;
+
+  --ms-font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ms-font-hi: "Anek Devanagari", var(--ms-font);
+  --ms-font-ar: "IBM Plex Sans Arabic", var(--ms-font);
+
+  --ms-text-hero: clamp(42px, 6vw, 84px);
+  --ms-text-section: clamp(34px, 4vw, 56px);
+  --ms-text-card: 22px;
+  --ms-text-body: 16px;
+  --ms-text-body-site: 18px;
+  --ms-text-small: 14px;
+  --ms-tracking-large: -0.035em;
+
+  --ms-space-1: 4px;
+  --ms-space-2: 8px;
+  --ms-space-3: 16px;
+  --ms-space-4: 24px;
+  --ms-space-5: 40px;
+  --ms-space-6: 80px;
+
+  --ms-radius-control: 14px;
+  --ms-radius-card: 24px;
+  --ms-radius-tag: 999px;
+
+  --ms-control: 56px;
+  --ms-control-compact: 44px;
+  --ms-tag: 30px;
+
+  --ms-motion: 160ms ease-out;
+  --ms-focus: 0 0 0 3px var(--ms-plaster), 0 0 0 5px var(--ms-walnut);
+}
+
+:lang(hi) {
+  font-family: var(--ms-font-hi);
+}
+
+:lang(ar) {
+  font-family: var(--ms-font-ar);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ms-motion: 0ms linear;
+  }
+}

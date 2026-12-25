@@ -24,7 +24,13 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const path = request.nextUrl.pathname
-  if (!user && !path.startsWith('/login') && !path.startsWith('/auth')) {
+  // /design is the component gallery: no data, so no sign-in.
+  if (
+    !user &&
+    !path.startsWith('/login') &&
+    !path.startsWith('/auth') &&
+    !path.startsWith('/design')
+  ) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''
@@ -34,5 +40,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // Pages only: static files (logos, images) don't need a session.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)'],
 }
