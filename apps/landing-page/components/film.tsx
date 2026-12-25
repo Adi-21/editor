@@ -556,9 +556,9 @@ export function Film({ waitlist }: { waitlist: string }) {
             Draw to scale in your browser. Switch to 3D and walk through the home with your client.
           </p>
           <div className="film__actions">
-            <a className="button button--iris" href={waitlist}>
+            <a className="button button--walnut" href={waitlist}>
               Join the waitlist
-              <Arrow on="iris" />
+              <Arrow on="walnut" />
             </a>
             <a className="button button--line" href="#draw">
               Explore the plan

@@ -20,8 +20,8 @@ import {
 } from './plate'
 import { UNITS, type Unit } from './units'
 
-const IRIS = '#6449C4'
-const NIGHT = '#211A3D'
+const IRIS = '#7A4A2B'
+const NIGHT = '#2B1D14'
 const LAMP = '#FFC27D'
 const WALNUT = '#8A6244'
 const LINEN = '#EEE9DF'
@@ -178,7 +178,7 @@ export class Building {
 
   constructor() {
     const white = new THREE.MeshStandardMaterial({ color: '#FBFAFD', roughness: 0.6 })
-    const dark = new THREE.MeshStandardMaterial({ color: '#2A2733', roughness: 0.5 })
+    const dark = new THREE.MeshStandardMaterial({ color: '#2A2623', roughness: 0.5 })
     // Mirror-like, so every window carries the sky.
     const glazing = new THREE.MeshStandardMaterial({
       color: '#8FA1BA',
@@ -379,7 +379,7 @@ export class Building {
     })
     const spot = new THREE.CylinderGeometry(0.075, 0.075, 0.012, 20)
     const steel = new THREE.MeshStandardMaterial({
-      color: '#8E8AA0',
+      color: '#9A948C',
       roughness: 0.35,
       metalness: 0.6,
     })

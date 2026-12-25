@@ -11,11 +11,11 @@ const PAVED = -0.13
 export const carPaint: Paint = ({ x, y, z }) => {
   for (const axle of [-1.2, 1.5]) {
     const fromHub = Math.hypot(z - axle, y - 0.36)
-    if (fromHub < 0.38 && Math.abs(x) > 0.56) return fromHub < 0.2 ? '#B8B4C6' : '#231F36'
+    if (fromHub < 0.38 && Math.abs(x) > 0.56) return fromHub < 0.2 ? '#BDB6AC' : '#2A2623'
   }
-  if (y > 1.07 && Math.abs(x) < 0.9) return '#2B2750'
-  if (y < 0.2) return '#231F36'
-  return '#F7F5FB'
+  if (y > 1.07 && Math.abs(x) < 0.9) return '#2E2A26'
+  if (y < 0.2) return '#2A2623'
+  return '#FBF7F1'
 }
 
 const POOL = { x0: -10.6, x1: -4.2, z0: 3.6, z1: 9.4 }
@@ -228,7 +228,7 @@ export class Site {
     paved(15.4, 17.4, TERRACE.z1, 11.6)
 
     this.slab(this.surface('asphalt', 7.5, 520, 5, 0.9), 51, 58.5, -260, 260, PAVED)
-    const paint = this.fading(new THREE.MeshStandardMaterial({ color: '#E8E6EE', roughness: 0.7 }))
+    const paint = this.fading(new THREE.MeshStandardMaterial({ color: '#EAE5DD', roughness: 0.7 }))
     const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.01, 3), paint, 44)
     const place = new THREE.Object3D()
     for (let index = 0; index < 44; index++) {

@@ -32,12 +32,12 @@ const ORGANIZATION = {
   '@type': 'Organization',
   name: 'MetaSiti',
   url: SITE_URL,
-  logo: `${SITE_URL}/img/logo.png`,
+  logo: `${SITE_URL}/brand/metasiti-logo.png`,
   sameAs: Object.values(SOCIAL),
 }
 
 export const viewport: Viewport = {
-  themeColor: '#E4E0F3',
+  themeColor: '#FBF7F1',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

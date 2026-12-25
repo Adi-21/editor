@@ -1,5 +1,5 @@
 /** The arrow in its circle, which takes the opposite colour to the button it is `on`. */
-export function Arrow({ on, down = false }: { on: 'iris' | 'white'; down?: boolean }) {
+export function Arrow({ on, down = false }: { on: 'walnut' | 'white'; down?: boolean }) {
   return (
     <span aria-hidden="true" className="arrow" data-down={down} data-on-button={on}>
       <svg aria-hidden="true" fill="none" viewBox="0 0 13.9 13.9">

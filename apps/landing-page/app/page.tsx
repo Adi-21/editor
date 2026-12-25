@@ -33,7 +33,7 @@ export default function Page() {
             </ul>
             <a className="button button--nav" href={WAITLIST_URL}>
               Join the waitlist
-              <Arrow on="iris" />
+              <Arrow on="walnut" />
             </a>
           </nav>
         </div>

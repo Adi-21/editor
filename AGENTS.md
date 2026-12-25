@@ -22,6 +22,7 @@ Beeaver turns 2D floor plans into 3D designs, for India and the UAE. It's built 
 
 ## Where to look
 
+- **Brand and design** — `wiki/brand/metasiti-theme.md`: colours, type, components, voice and logo rules for every MetaSiti page, component and piece of text. Read it before any UI or copy change.
 - **Architecture rules** — `wiki/architecture/` (read on demand; index in `wiki/architecture/README.md`).
 - **Skills (ready workflows)** — `.agents/skills/<name>/SKILL.md`. Same content is reachable as `.claude/skills/`, `.cursor/skills/`, `.codex/skills/` (symlinks to `.agents/skills/`).
 - **Repo orientation for humans** — `README.md`, `SETUP.md`, `CONTRIBUTING.md`.

@@ -404,9 +404,13 @@ export function Tower() {
                 value={floor}
               />
             </label>
-            <button className="button button--iris" onClick={() => openFloor(floor)} type="button">
+            <button
+              className="button button--walnut"
+              onClick={() => openFloor(floor)}
+              type="button"
+            >
               Open floor {number}
-              <Arrow on="iris" />
+              <Arrow on="walnut" />
             </button>
             <Walkthrough disabled={view !== 'tower'} />
             <div aria-label="View" className="tower__look" role="group">
@@ -509,7 +513,7 @@ export function Tower() {
                 : live === false
                   ? 'This browser cannot draw the 3D model.'
                   : 'Building the 3D model'}
-              {live && <Arrow on="iris" />}
+              {live && <Arrow on="walnut" />}
             </span>
           </button>
         </div>
@@ -552,13 +556,13 @@ export function Tower() {
               <Stepper {...homes((next) => scene.current?.focusOn(next))} />
               <Stepper {...floors(ride, !above)} />
               <button
-                className="button button--iris"
+                className="button button--walnut"
                 disabled={!above}
                 onClick={walkIn}
                 type="button"
               >
                 Walk home {home.no}
-                <Arrow on="iris" />
+                <Arrow on="walnut" />
               </button>
             </div>
           ) : (

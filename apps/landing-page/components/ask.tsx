@@ -410,7 +410,7 @@ export function Ask() {
     <div className="ask__window" data-chat={chat} data-live={live} ref={root}>
       <div className="ask__chat" hidden={!chat} id="ask-chat">
         <div className="ask__title">
-          <img alt="" height={36} src="/img/mark.svg" width={36} />
+          <img alt="" height={36} src="/brand/metasiti-logo-small.svg" width={36} />
           <p>
             <strong>Ask MetaSiti</strong>
             <span>Palm Grove</span>
