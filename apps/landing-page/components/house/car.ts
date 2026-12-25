@@ -3,7 +3,7 @@ import { standing } from './models'
 
 /** The model is in its maker's units. This brings it to metres. */
 const SCALE = 0.02964
-const PAINT = '#F7F5FB'
+const PAINT = '#FBF7F1'
 
 /**
  * The car: a scanned SUV in Plaster paint with the MetaSiti mark on both front doors.
@@ -27,7 +27,7 @@ export async function brandedCar() {
     }
   })
 
-  const artwork = new THREE.TextureLoader().load('/img/logo.png')
+  const artwork = new THREE.TextureLoader().load('/brand/livery.png')
   artwork.colorSpace = THREE.SRGBColorSpace
   artwork.anisotropy = 8
   const livery = new THREE.MeshStandardMaterial({
@@ -44,7 +44,7 @@ export async function brandedCar() {
     probe.set(new THREE.Vector3(side * 3, 0.98, 0.42), new THREE.Vector3(-side, 0, 0))
     const [hit] = probe.intersectObject(body, true)
     if (!hit) continue
-    const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.26), livery)
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96 * (475 / 1758)), livery)
     mark.position.set(hit.point.x + side * 0.004, 0.98, 0.42)
     mark.rotation.y = (side * Math.PI) / 2
     car.add(mark)

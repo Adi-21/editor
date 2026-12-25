@@ -14,9 +14,9 @@ import { HOMES, offFloor, onFloor, PASSAGES, PODIUM, STEP } from './plate'
 import type { Unit } from './units'
 
 const DEG = Math.PI / 180
-const PLASTER = '#F7F5FB'
-const MIST = '#E4E0F3'
-const IRIS = '#6449C4'
+const PLASTER = '#FBF7F1'
+const MIST = '#EAE1D6'
+const IRIS = '#7A4A2B'
 
 /** Where the middle of the tower's floor stands. */
 const CENTRE = { x: 0, z: 0.5 }
@@ -124,9 +124,9 @@ const bay: Draw = (context, width, height) => {
   context.fillRect(0, 0, width, height)
   context.fillStyle = 'rgba(255, 255, 255, 0.16)'
   context.fillRect(width * 0.08, height * 0.26, width * 0.3, height * 0.56)
-  context.fillStyle = '#ECE9F3'
+  context.fillStyle = '#EEEAE4'
   context.fillRect(0, height * 0.84, width, height * 0.16)
-  context.fillStyle = '#2B2740'
+  context.fillStyle = '#2C2924'
   context.fillRect(0, 0, width * 0.035, height)
   context.fillRect(width * 0.965, 0, width * 0.035, height)
   context.fillRect(width * 0.47, 0, width * 0.025, height * 0.84)
@@ -153,14 +153,14 @@ const shopfront: Draw = (context, width, height) => {
   warm.addColorStop(1, 'rgba(255, 214, 160, 0)')
   context.fillStyle = warm
   context.fillRect(0, height * 0.24, width, height * 0.76)
-  context.fillStyle = '#1F1C2C'
+  context.fillStyle = '#211E1B'
   for (const x of [0.28, 0.5, 0.72]) context.fillRect(width * x - 2, height * 0.24, 4, height)
   context.fillRect(0, height * 0.44, width, 3)
-  context.fillStyle = '#F1EEF7'
+  context.fillStyle = '#F3EFE9'
   context.fillRect(0, 0, width, height * 0.2)
   context.fillStyle = IRIS
   context.fillRect(0, height * 0.2, width, height * 0.035)
-  context.fillStyle = '#DCD7E8'
+  context.fillStyle = '#DED8CF'
   context.fillRect(0, 0, width * 0.045, height)
   context.fillRect(width * 0.955, 0, width * 0.045, height)
   context.fillRect(0, height * 0.955, width, height * 0.045)
@@ -168,9 +168,9 @@ const shopfront: Draw = (context, width, height) => {
 
 /** The car park levels over the shops: slats with the dark showing between them. */
 const louvres: Draw = (context, width, height) => {
-  context.fillStyle = '#EDEAF4'
+  context.fillStyle = '#EFEBE5'
   context.fillRect(0, 0, width, height)
-  context.fillStyle = '#8A84A3'
+  context.fillStyle = '#8F887E'
   for (let y = 0; y < height; y += 16) context.fillRect(0, y + 10, width, 6)
 }
 
@@ -602,7 +602,7 @@ export class TowerScene {
     flat.rotateX(-Math.PI / 2)
     const paint = new THREE.InstancedMesh(
       flat,
-      new THREE.MeshStandardMaterial({ color: '#E9E7EE', roughness: 0.7 }),
+      new THREE.MeshStandardMaterial({ color: '#EAE6E0', roughness: 0.7 }),
       spots.length,
     )
     const place = new THREE.Object3D()
@@ -832,7 +832,7 @@ export class TowerScene {
     )
     const place = new THREE.Object3D()
     const tint = new THREE.Color()
-    const tones = ['#B9AE9D', '#A8A297', '#A19CA6', '#B5A58F', '#9A948B']
+    const tones = ['#B9AE9D', '#A8A297', '#A39D95', '#B5A58F', '#9A948B']
     const footprints: [number, number, number][] = []
     let placed = 0
     while (placed < blocks.count) {
@@ -929,7 +929,7 @@ export class TowerScene {
         metalness: 0.45,
       })
       // Two lanes each way under the railway. `lane` is the side of the road and its way along.
-      const paints = ['#F4F4F6', '#B9BCC6', '#3A3D46', '#FFFFFF', '#7C8798', '#C9C2DE', '#44527A']
+      const paints = ['#F4F4F6', '#B9BCC6', '#3A3D46', '#FFFFFF', '#7C8798', '#CFC6BA', '#44527A']
       this.traffic = Array.from({ length: 18 }, (_, index) => ({
         lane: index % 2 ? 1 : -1,
         start: index * 97,

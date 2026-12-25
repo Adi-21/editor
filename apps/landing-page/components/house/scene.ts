@@ -25,20 +25,21 @@ import { Services } from './services'
 import { Site } from './site'
 import { Sky, scatter } from './sky'
 
-// Brand colours (guideline slide 18). Night is "walls on plans", Iris is "doors on plans".
-const NIGHT = '#211A3D'
-const IRIS = '#6449C4'
-const VIOLET = '#9274EA'
+// Brand colours (wiki/brand/metasiti-theme.md). Bark draws walls on plans, walnut doors.
+const NIGHT = '#2B1D14'
+const IRIS = '#7A4A2B'
 const OAK = '#DDB49A'
 const LEAF = '#46724B'
-const CAP = '#7C62DE'
-const FLOOR = '#F6ECEF'
+// Walls stand as plain plaster (the theme: no wood walls); the cut tops read as a warm grey.
+const PLASTER_WALL = '#E3D9CC'
+const CAP = '#8F7965'
+const FLOOR = '#F3EBE0'
 
 // The finished house: rendered walls below, oak boards above, a slate roof. The boards and
 // slates are photographs laid over these, so the colours here are the light they are seen in.
-const RENDER = '#F4F1F2'
+const RENDER = '#F4F1EC'
 const TIMBER = '#D9BFA6'
-const SLATE = '#4B4759'
+const SLATE = '#4A4643'
 /** The floors of the finished house: oak boards. */
 const BOARDS = '#C9A27C'
 /** A window of the finished house by day: dark, with the sky lying across it. */
@@ -64,51 +65,51 @@ const LIGHTS = [
     sunPower: 2.05,
     sunAt: [-12.5, 12, -3],
     sky: '#FFFFFF',
-    earth: '#D8CFF6',
+    earth: '#EAE1D6',
     skyPower: 1.8,
-    wall: VIOLET,
+    wall: PLASTER_WALL,
     wallOpacity: 0.42,
     cap: CAP,
     floor: FLOOR,
-    shade: IRIS,
+    shade: NIGHT,
     shadePower: 0.32,
     lamp: 0,
-    behind: '#E4E0F3',
+    behind: '#EAE1D6',
     leaf: '#FFFFFF',
   },
   {
     sun: '#FFAE78',
     sunPower: 1.75,
     sunAt: [-15, 4.6, -6],
-    sky: '#F4B9C8',
-    earth: '#9A78D0',
+    sky: '#F2C9A0',
+    earth: '#B08A68',
     skyPower: 1.2,
-    wall: '#A873DA',
+    wall: '#E2C3A2',
     wallOpacity: 0.5,
-    cap: '#4E3BA4',
+    cap: '#7D6A5A',
     floor: '#F4D6C6',
-    shade: '#5C3C9C',
+    shade: '#6A5646',
     shadePower: 0.36,
     lamp: 0.45,
-    behind: '#B695C0',
+    behind: '#C9A98A',
     leaf: '#C9A58C',
   },
   {
-    sun: '#8FA0FF',
+    sun: '#9FB2C8',
     sunPower: 0.5,
     sunAt: [-9, 12, -4],
-    sky: '#5A64DC',
-    earth: '#241C5C',
+    sky: '#2A4058',
+    earth: '#16283A',
     skyPower: 1.15,
-    wall: '#6C52CE',
+    wall: '#4A5E73',
     wallOpacity: 0.6,
-    cap: '#1D195C',
+    cap: '#2B1D14',
     floor: '#EBC8AC',
-    shade: '#0C1050',
+    shade: '#0F1C29',
     shadePower: 0.5,
     lamp: 1,
-    behind: '#272D7C',
-    leaf: '#2E3A5E',
+    behind: '#1E3247',
+    leaf: '#23384D',
   },
 ] as const
 
@@ -151,12 +152,12 @@ const AERIAL_VIEW = {
 const PLAN_PX_PER_M = 160
 const PLAN_BOUNDS = { x0: -1.6, z0: -1.6, x1: 13, z1: 11.4 }
 
-/** The drawing's pens: the brand's plan, with Night walls and Iris doors. */
+/** The drawing's pens: the brand's plan, with bark walls and walnut doors. */
 const INK = {
-  paper: '#E4E0F3',
+  paper: '#EAE1D6',
   wall: NIGHT,
-  furniture: 'rgba(33, 26, 61, 0.72)',
-  swing: 'rgba(185, 168, 236, 0.5)',
+  furniture: 'rgba(43, 29, 20, 0.72)',
+  swing: 'rgba(217, 183, 142, 0.5)',
   door: IRIS,
   text: NIGHT,
 }
@@ -307,7 +308,7 @@ export class HouseScene {
   private upperGlass = { material: this.glassMaterial.clone(), full: 0.3 }
   private plaster = plaster()
   private upperLamps: THREE.PointLight[] = []
-  private fog = new THREE.FogExp2('#F7F5FB', 0)
+  private fog = new THREE.FogExp2('#FBF7F1', 0)
   private backdrop: Sky
   private site = new Site()
   private services = new Services()
@@ -319,9 +320,9 @@ export class HouseScene {
   private floorMaterial: THREE.MeshStandardMaterial
   private slabMaterial: THREE.MeshStandardMaterial
   private lampMaterial = new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFC27D' })
-  private shadeMaterial = new THREE.ShadowMaterial({ color: IRIS, opacity: 0.32 })
+  private shadeMaterial = new THREE.ShadowMaterial({ color: NIGHT, opacity: 0.32 })
   private sun = new THREE.DirectionalLight('#FFFFFF', 2.05)
-  private sky = new THREE.HemisphereLight('#FFFFFF', '#D8CFF6', 1.8)
+  private sky = new THREE.HemisphereLight('#FFFFFF', '#EAE1D6', 1.8)
   private lamps: THREE.PointLight[] = []
   private sheet!: Sheet
   private path: THREE.CatmullRomCurve3
@@ -383,10 +384,10 @@ export class HouseScene {
     this.backdrop = new Sky(this.renderer)
 
     this.wallMaterial = new THREE.MeshStandardMaterial({
-      color: VIOLET,
+      color: PLASTER_WALL,
       transparent: true,
       opacity: 0.42,
-      emissive: VIOLET,
+      emissive: PLASTER_WALL,
       emissiveIntensity: 0.12,
       roughness: 0.35,
       depthWrite: false,

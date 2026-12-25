@@ -183,9 +183,9 @@ export function WaitlistForm() {
           ))}
         </div>
       </fieldset>
-      <button className="button button--iris" disabled={sending} type="submit">
+      <button className="button button--walnut" disabled={sending} type="submit">
         {sending ? 'Joining' : 'Join the waitlist'}
-        <Arrow on="iris" />
+        <Arrow on="walnut" />
       </button>
       <p aria-live="polite" className="join__note" data-failed={state === 'failed'}>
         {state === 'failed'

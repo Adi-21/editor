@@ -9,15 +9,15 @@ const LEAF = '#46724B'
 export type Tones = Record<Tone, Paint>
 
 const TONES: Tones = {
-  white: () => '#FBFAFF',
-  lilac: () => '#C2B5F0',
+  white: () => '#FBF7F1',
+  lilac: () => '#D9B78E',
   oak: () => OAK,
-  bed: ({ y }) => (y < 0.3 ? OAK : '#FBFAFF'),
+  bed: ({ y }) => (y < 0.3 ? OAK : '#FBF7F1'),
   plant: ({ y, height }) => (y < Math.min(0.3, height * 0.24) ? '#C98F73' : LEAF),
-  island: ({ y, height }) => (y > height - 0.06 ? '#3B3166' : '#FBFAFF'),
-  steel: () => '#A9A5B8',
-  dark: () => '#3B3166',
-  shade: ({ y, height }) => (y > height * 0.72 ? '#C2B5F0' : '#FBFAFF'),
+  island: ({ y, height }) => (y > height - 0.06 ? '#2B1D14' : '#FBF7F1'),
+  steel: () => '#A8A39C',
+  dark: () => '#2B1D14',
+  shade: ({ y, height }) => (y > height * 0.72 ? '#D9B78E' : '#FBF7F1'),
 }
 
 export type WallMaterials = {
