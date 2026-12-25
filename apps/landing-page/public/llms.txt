@@ -1,0 +1,24 @@
+# MetaSiti
+
+> Draw to scale in your browser. Switch to 3D and walk through the home with your client.
+
+MetaSiti is a browser app for drawing home floor plans and turning them into a 3D home you can walk through. It is in early access: people join the waitlist at https://metasiti.com/waitlist and hear once when access opens.
+
+## What it does
+
+- Draw: set every wall to scale. Lengths and room areas are worked out for you. Place doors and windows on any wall.
+- Raise: the 3D home is built from the same plan. Add floors and set the roof on top.
+- Connect: run power and water behind the walls: lights, switches and sockets on their circuits, hot and cold lines to each tap, drainage to the main drain.
+- Furnish: place each piece at its real size and try fabrics before you choose.
+- Walk: go from room to room at eye level, the way your client will.
+- Light: see the home by day, at dusk and at night.
+- Share: a sheet for site and a view for your client.
+- Render: the same house as a photoreal film.
+
+## Links
+
+- Website: https://metasiti.com
+- Waitlist: https://metasiti.com/waitlist
+- Instagram: https://www.instagram.com/metasitii/
+- LinkedIn: https://www.linkedin.com/company/metasiti
+- X: https://x.com/Metasitii

@@ -6,6 +6,8 @@ import { WaitlistForm } from '@/components/waitlist-form'
 export const metadata: Metadata = {
   title: 'Join the waitlist. MetaSiti',
   description: 'Leave your email and we’ll tell you once when MetaSiti opens.',
+  alternates: { canonical: '/waitlist' },
+  openGraph: { url: '/waitlist', title: 'Join the waitlist. MetaSiti' },
 }
 
 export default function Waitlist() {
