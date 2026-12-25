@@ -32,6 +32,7 @@ Add the dashboard's `/auth/callback` URL to **Authentication → URL Configurati
 | `app/page.tsx` | Waitlist table and search |
 | `app/waitlist.csv/route.ts` | CSV export (spreadsheet formulas defused, `lib/csv.ts`) |
 | `lib/waitlist.ts` | The waitlist query and the team check |
+| `app/design/` | The MetaSiti component gallery (`@pascal-app/ui`), every component and state. Open without signing in: `/design` |
 
 ## Hosting
 

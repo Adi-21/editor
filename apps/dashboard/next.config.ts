@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
 
-const nextConfig: NextConfig = {}
+const nextConfig: NextConfig = { transpilePackages: ['@pascal-app/ui'] }
 
 export default nextConfig
