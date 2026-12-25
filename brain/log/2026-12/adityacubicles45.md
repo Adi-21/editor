@@ -1,3 +1,44 @@
+## 2026-12-25 — landing page: sharper photoreal footage, phone number on the waitlist
+
+**What changed.** In `apps/landing-page`:
+
+- The Render chapter's 61 frames (`public/media/house/`) and the tower
+  walkthrough (`public/media/tower-walkthrough.mp4` and its `.jpg` poster) are
+  now 1920×1080. They were 1280×720 and heavily compressed, then stretched over
+  a screen more than twice that size, which is why they looked blurry.
+- When the scroll rests, the Render chapter shows one whole frame. It used to
+  rest on a blend of two, which doubled the car and anything else that moved.
+- The waitlist form asks for a phone number, which is required, and checks
+  every field with a zod schema (`Entry` in `components/waitlist-form.tsx`).
+  Its messages show under the fields instead of the browser's own bubbles.
+
+**How.** The generated clips only exist at 1280×720. Each was upscaled 1.5× with
+macOS's own upscaler (VideoToolbox `VTLowLatencySuperResolutionScaler`, needs
+macOS 26 or later, nothing to download), then encoded: every second frame of
+the house film with `cwebp -q 68 -m 6 -preset photo`, and the three walkthrough
+clips joined with the same 0.625 s crossfades as before in H.264 at CRF 25. The
+upscaling tool was a throwaway Swift script and is not in the repo, and neither
+are the original clips.
+
+**Watch out.**
+
+- Weight went up: the frames are 12 MB together (were 2.5 MB) and the
+  walkthrough is 7.6 MB (was 2.9 MB). Both still load late: the frames only near
+  the end of the film, nearest first, and the video only when it is opened.
+- The frames are still made from a 720p clip. A sharper result than this needs
+  the clip generated again at a higher resolution.
+- The endpoint Rinky connects now receives `phone` as well, see the README. It
+  should check the fields again on the server, and the table now holds phone
+  numbers, so the Privacy page matters more.
+
+**Checked.** Biome, `tsc`, `bunx turbo run build --filter=landing-page` and
+`bun run test` pass. In the browser at 1440×900 the footage canvas is 1710×1080
+(was 1140×720), rests on a clean frame, and the walkthrough plays at 1920×1080.
+At 375 wide the footage still covers the screen. On `/waitlist` an empty form
+shows three messages and focuses the name, a bad email and a five digit phone
+are refused, and a good entry posts name, email, phone and role. Not checked on
+a real phone, where the larger frames use more memory.
+
 ## 2026-12-25 — landing page: the typed demo builds the whole house
 
 **What changed.** "Ask MetaSiti" in `apps/landing-page` was rebuilt
