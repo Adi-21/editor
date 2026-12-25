@@ -60,7 +60,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--ms-plaster);
+  /* Night from halfway, so no light edge shows under the footer. */
+  background: linear-gradient(var(--ms-plaster) 50%, var(--ms-bark) 50%);
   color: var(--ms-bark);
   font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
@@ -1393,105 +1394,50 @@ h3 {
 
 /* ── 06 Footer ──────────────────────────────────────────────────────────── */
 
-/* The footer: plaster and thin lines, like the rest of the site. */
-.footer {
-  padding-block: 80px 24px;
-  border-top: 1px solid var(--ms-line);
-  background: var(--ms-plaster);
-  color: var(--ms-bark);
-}
-
-.footer__top {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr 1.2fr;
-  gap: 40px;
-  padding-bottom: 56px;
-}
-
-.footer__brand {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-}
-
-.footer__brand p {
-  margin: 0;
-  color: var(--ms-text-soft);
-  font-size: 18px;
-}
-
-.footer__label {
-  margin: 0 0 12px;
-  color: var(--ms-text-soft);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.footer__col ul,
-.footer__base ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.footer__col a {
-  font-size: 16px;
-}
-
-/* Social channels as keys: a small white keycap that presses in. */
-.footer__keys {
+.footer__wrap {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 88px;
+  height: 116px;
 }
 
-.footer .footer__key {
+.footer p {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.footer .logo {
+  flex: none;
+}
+
+.footer__social {
+  display: flex;
   gap: 10px;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--ms-line);
-  border-bottom-width: 3px;
-  border-radius: 12px;
+  margin-left: auto;
+}
+
+.footer__social a {
+  justify-content: center;
+  width: 44px;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
+}
+
+.footer__social a:hover {
+  border-color: var(--ms-white);
   background: var(--ms-white);
   color: var(--ms-bark);
+}
+
+.footer__links {
+  display: flex;
+  gap: 56px;
+  padding-right: 5px;
   font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  transition:
-    transform var(--ease),
-    border-color var(--ease);
-}
-
-.footer .footer__key:hover {
-  border-color: var(--ms-control-line);
-  text-decoration: none;
-  transform: translateY(-1px);
-}
-
-.footer .footer__key:active {
-  border-bottom-width: 1px;
-  transform: translateY(2px);
-}
-
-.footer__base {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 40px;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 24px;
-  border-top: 1px solid var(--ms-line);
-  color: var(--ms-text-soft);
-  font-size: 14px;
-}
-
-.footer__base p {
-  margin: 0;
-}
-
-.footer__base ul {
-  display: flex;
-  gap: 32px;
 }
 
 /* ── The waitlist page ──────────────────────────────────────────────────── */
@@ -1726,6 +1672,11 @@ button.button:disabled {
 .join__done .arrow {
   background: var(--ms-walnut);
   color: var(--ms-white);
+}
+
+/* The footer alone, where no night section comes before it. */
+.night--foot {
+  background: var(--ms-bark);
 }
 
 .footer a,
@@ -2942,18 +2893,17 @@ button.button:disabled {
     translate: none;
   }
 
-  .footer {
-    padding-top: 56px;
+  .footer__wrap {
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    height: auto;
+    padding-top: 28px;
+    padding-bottom: 28px;
   }
 
-  .footer__top {
-    grid-template-columns: 1fr 1fr;
-    gap: 40px 24px;
-    padding-bottom: 40px;
-  }
-
-  .footer__brand {
-    grid-column: 1 / -1;
+  .footer__links {
+    gap: 28px;
+    width: 100%;
   }
 
   .join {
@@ -3030,8 +2980,13 @@ button.button:disabled {
     line-height: 22px;
   }
 
-  .footer__top {
-    grid-template-columns: 1fr;
+  .footer__wrap {
+    column-gap: 24px;
+  }
+
+  .footer__social {
+    width: 100%;
+    margin: 12px 0 4px;
   }
 
   .join__card {

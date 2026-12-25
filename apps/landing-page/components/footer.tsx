@@ -42,72 +42,32 @@ const CHANNELS: Record<keyof typeof SOCIAL, { name: string; icon: ReactNode }> =
   },
 }
 
-const EXPLORE = [
-  { label: 'How it works', href: '/#draw' },
-  { label: 'Editor', href: '/#editor' },
-  { label: 'What you get', href: '/#what-you-get' },
-  { label: 'Join the waitlist', href: '/waitlist' },
-]
-
 export function Footer() {
   return (
     <footer className="footer" role="contentinfo">
-      <div className="wrap">
-        <div className="footer__top">
-          <div className="footer__brand">
-            <Logo />
-            <p>Draw the plan. Walk the home.</p>
-          </div>
-
-          <nav aria-labelledby="footer-explore" className="footer__col">
-            <h2 className="footer__label" id="footer-explore">
-              Explore
-            </h2>
-            <ul>
-              {EXPLORE.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href}>{link.label}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="footer__col">
-            <h2 className="footer__label" id="footer-keys">
-              Keys to connect
-            </h2>
-            <ul aria-labelledby="footer-keys" className="footer__keys">
-              {(Object.keys(SOCIAL) as (keyof typeof SOCIAL)[]).map((channel) => (
-                <li key={channel}>
-                  <a
-                    className="footer__key"
-                    href={SOCIAL[channel]}
-                    rel="me noopener noreferrer"
-                    target="_blank"
-                  >
-                    <svg aria-hidden="true" height="18" viewBox="0 0 24 24" width="18">
-                      {CHANNELS[channel].icon}
-                    </svg>
-                    <span>{CHANNELS[channel].name}</span>
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div className="footer__base">
-          <p>© 2026 MetaSiti</p>
-          <ul>
-            <li>
-              <a href={CONTACT_URL}>Contact</a>
+      <div className="wrap footer__wrap">
+        <Logo light />
+        <p>© 2026 MetaSiti</p>
+        <ul className="footer__social">
+          {(Object.keys(SOCIAL) as (keyof typeof SOCIAL)[]).map((channel) => (
+            <li key={channel}>
+              <a href={SOCIAL[channel]} rel="me noopener noreferrer" target="_blank">
+                <svg aria-hidden="true" height="20" viewBox="0 0 24 24" width="20">
+                  {CHANNELS[channel].icon}
+                </svg>
+                <span className="sr-only">MetaSiti on {CHANNELS[channel].name}</span>
+              </a>
             </li>
-            <li>
-              <a href={PRIVACY_URL}>Privacy</a>
-            </li>
-          </ul>
-        </div>
+          ))}
+        </ul>
+        <ul className="footer__links">
+          <li>
+            <a href={CONTACT_URL}>Contact</a>
+          </li>
+          <li>
+            <a href={PRIVACY_URL}>Privacy</a>
+          </li>
+        </ul>
       </div>
     </footer>
   )
