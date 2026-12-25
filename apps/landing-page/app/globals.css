@@ -891,7 +891,8 @@ h3 {
 .ask__title span,
 .ask__ready span,
 .ask__done span {
-  opacity: 0.6;
+  /* Soft text colour, not transparency: keeps 4.5:1 on white (theme) */
+  color: var(--ms-text-soft);
 }
 
 .ask__title button,
@@ -1030,7 +1031,7 @@ h3 {
 }
 
 .ask__words[data-empty="true"] {
-  opacity: 0.5;
+  color: var(--ms-text-soft);
 }
 
 .ask__words i {
