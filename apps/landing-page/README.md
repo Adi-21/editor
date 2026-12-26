@@ -64,6 +64,7 @@ Content-Type: application/json
 | `components/hero-dock.tsx` | The 2D / 3D / Walk switch in the hero |
 | `components/reel.ts` | Plays the photoreal footage frame by frame |
 | `public/media/house/` | That footage: 61 frames at 1920×1080, upscaled from a 1280×720 clip |
+| `public/media/house-tall/` | The middle 756 px of those frames, full height, for phones held upright. Cut them again if the frames change. |
 | `components/house/` | The 3D house in the film |
 | `components/ask.tsx`, `components/ask/sound.ts` | The "Ask MetaSiti" showing: a chat that types four requests and builds the house, with its sounds |
 | `components/house/stage.ts` | How the showing borrows the film's one 3D house instead of building a second |

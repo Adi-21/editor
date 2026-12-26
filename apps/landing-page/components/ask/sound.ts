@@ -1,4 +1,6 @@
 const UNLOCKS = ['pointerdown', 'keydown', 'touchend'] as const
+/** How long the page has been still, in milliseconds, before the sound is set up. */
+const STILL = 250
 
 /**
  * The sounds of the build, made in the browser so there is nothing to download. A browser
@@ -10,6 +12,7 @@ export class Sounds {
   private out: AudioNode | null = null
   private hiss: AudioBuffer | null = null
   private wanted = false
+  private waiting = 0
 
   /** Whether sound is coming out now. */
   get heard() {
@@ -19,12 +22,31 @@ export class Sounds {
   want(wanted: boolean) {
     if (this.wanted === wanted) return
     this.wanted = wanted
-    if (wanted) this.open()
-    else this.context?.suspend()
+    if (!wanted) {
+      this.stopWaiting()
+      this.context?.suspend()
+    } else if (this.context) this.open()
+    else {
+      window.addEventListener('scroll', this.wait, { passive: true })
+      this.wait()
+    }
+  }
+
+  // The first sound on a page holds it up for about a tenth of a second while the browser starts
+  // its audio, so that waits until the visitor has stopped scrolling.
+  private wait = () => {
+    window.clearTimeout(this.waiting)
+    this.waiting = window.setTimeout(this.open, STILL)
+  }
+
+  private stopWaiting() {
+    window.clearTimeout(this.waiting)
+    window.removeEventListener('scroll', this.wait)
   }
 
   close() {
     this.wanted = false
+    this.stopWaiting()
     for (const press of UNLOCKS) window.removeEventListener(press, this.open)
     this.context?.close()
     this.context = null
@@ -101,6 +123,7 @@ export class Sounds {
   }
 
   private open = () => {
+    this.stopWaiting()
     for (const press of UNLOCKS) window.removeEventListener(press, this.open)
     if (!this.wanted) return
     // Before the first press a new context would only be refused, with a warning in the console.

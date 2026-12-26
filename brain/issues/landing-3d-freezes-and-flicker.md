@@ -24,5 +24,8 @@ Scrolling stopped for up to 2.6 s at several places. The tower's railway deck fl
 ## Tried (and failed)
 - `alphaToCoverage` on the tower's trees, to calm distant leaves: it made them flicker more.
 
+## Came back 2026-12-26
+A 0.1 to 0.2 s pause just before "Ask MetaSiti". The first `AudioContext` on a page takes about 0.1 s to create, and `components/ask/sound.ts` created it mid-scroll. It now waits until the page has been still for 250 ms.
+
 ## Prevent it next time
 Adding a light, or a new half-faded state, to the house needs a matching entry in `WARM`. Count `linkProgram` calls during a scroll: there should be none.

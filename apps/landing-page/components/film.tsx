@@ -146,7 +146,10 @@ const CHANGE = 1500
 /** How fast the hero walks round the rooms, in laps a second. */
 const STROLL = 0.022
 const FRAMES = 61
-const frameUrl = (index: number) => `/media/house/${String(index + 1).padStart(3, '0')}.webp`
+/** Windows this narrow for their height see only the middle of the footage, so they fetch only that. */
+const NARROW = 0.7
+const frameUrl = (folder: string) => (index: number) =>
+  `/media/${folder}/${String(index + 1).padStart(3, '0')}.webp`
 
 /**
  * The epilogue: the same house as photoreal footage, played frame by frame by the scroll.
@@ -313,7 +316,9 @@ export function Film({ waitlist }: { waitlist: string }) {
     let last = 0
     let primed = false
 
-    const footage = reel(frameUrl, FRAMES, () => play())
+    let tall = false
+    const load = () => reel(frameUrl(tall ? 'house-tall' : 'house'), FRAMES, () => play())
+    let footage = load()
 
     // The hero: the way of seeing the home that was chosen, how far the view has got towards
     // it, and how far round the rooms the walk is.
@@ -335,6 +340,10 @@ export function Film({ waitlist }: { waitlist: string }) {
       width = stage.current.clientWidth
       height = stage.current.clientHeight
       span = track.current.offsetHeight - height - OPENING - REAL - TAIL
+      if (tall === width / height < NARROW) return
+      tall = !tall
+      footage.close()
+      footage = load()
     }
 
     const draw = () => {

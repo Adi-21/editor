@@ -1,3 +1,16 @@
+## 2026-12-26 · F-15 · Landing page fixes after the walnut rebrand
+
+- **Did:** in `apps/landing-page`:
+  - The cookie question waits until the visitor scrolls past the hero, because it covered the 2D / 3D / Walk dock. The dock says 2D again instead of Plan.
+  - The sound for "Ask MetaSiti" is set up once scrolling stops, not during it.
+  - Pink and purple left in `hero-palm-grove.png`, `living-room.png`, `evening.png` and `editor.webp` is now oak.
+  - The recolouring had left green specks in the clouds of the 61 footage frames. The sky is the original again.
+  - `hero-wide.webp` and `hero-tall.webp` retaken from the live scene: the old ones had a green umbrella and wall edges.
+  - Phones held upright load `public/media/house-tall/`, 5.1 MB instead of 13.4 MB, at the same height.
+- **Result:** scripted full scroll on a Mac: no frame over 33 ms (0.1 to 0.2 s pause before). Typecheck and unit tests pass.
+- **Hit:** [the pause](../../issues/landing-3d-freezes-and-flicker.md).
+- **Next:** try it on a real Android phone. `wiki/brand/metasiti-theme.md` still names the first view Plan: agree on one word.
+
 ## 2026-12-25 · F-15 · Landing page hero, joins between sections and smooth scrolling
 
 - **Did:** in `apps/landing-page`:

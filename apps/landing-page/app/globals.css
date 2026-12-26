@@ -1763,6 +1763,11 @@ button.button:disabled {
   line-height: 1.45;
 }
 
+/* The hero's dock stands in the same corner: the question waits until the visitor scrolls on. */
+body:has(.film__hero[data-on="true"]) .consent {
+  visibility: hidden;
+}
+
 .consent p {
   margin: 0;
 }
